@@ -114,28 +114,73 @@ public sealed class Repositorio(Banco banco)
 
     // --------------------------------------------------------------- projetos
 
-    public List<Projeto> ListarProjetos(bool somenteAtivos = true)
+    /// <summary>Projeto com os números que o cartão mostra.</summary>
+    public sealed record ProjetoNoPainel(Projeto Projeto, int TarefasAbertas, int TarefasConcluidas);
+
+    private const string CamposProjeto =
+        "id, nome, codigo, cliente, situacao, inicio, entrega, criado_em";
+
+    private static Projeto LerProjeto(SqliteDataReader r) => new()
+    {
+        Id = r.GetInt32(0),
+        Nome = r.GetString(1),
+        Codigo = r.GetString(2),
+        Cliente = r.GetString(3),
+        Situacao = (SituacaoProjeto)r.GetInt32(4),
+        Inicio = r.IsDBNull(5) ? null : DateOnly.ParseExact(r.GetString(5), Iso),
+        Entrega = r.IsDBNull(6) ? null : DateOnly.ParseExact(r.GetString(6), Iso),
+        CriadoEm = DateTime.Parse(r.GetString(7))
+    };
+
+    /// <summary>
+    /// Usada nas listas de escolha e no quadro. Arquivados ficam de fora, mas
+    /// continuam no banco com todo o histórico.
+    /// </summary>
+    public List<Projeto> ListarProjetos(bool incluirArquivados = false)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = somenteAtivos
-            ? "SELECT id, nome, codigo, cliente, ativo, criado_em FROM projeto WHERE ativo = 1 ORDER BY nome;"
-            : "SELECT id, nome, codigo, cliente, ativo, criado_em FROM projeto ORDER BY nome;";
+        cmd.CommandText = incluirArquivados
+            ? $"SELECT {CamposProjeto} FROM projeto ORDER BY situacao, nome;"
+            : $"SELECT {CamposProjeto} FROM projeto WHERE situacao <> 3 ORDER BY situacao, nome;";
 
         var lista = new List<Projeto>();
         using var r = cmd.ExecuteReader();
         while (r.Read())
-        {
-            lista.Add(new Projeto
-            {
-                Id = r.GetInt32(0),
-                Nome = r.GetString(1),
-                Codigo = r.GetString(2),
-                Cliente = r.GetString(3),
-                Ativo = r.GetInt32(4) == 1,
-                CriadoEm = DateTime.Parse(r.GetString(5))
-            });
-        }
+            lista.Add(LerProjeto(r));
+        return lista;
+    }
+
+    public Projeto? ObterProjeto(int id)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = $"SELECT {CamposProjeto} FROM projeto WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+
+        using var r = cmd.ExecuteReader();
+        return r.Read() ? LerProjeto(r) : null;
+    }
+
+    public List<ProjetoNoPainel> ListarProjetosDoPainel(bool incluirArquivados)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT {string.Join(", ", CamposProjeto.Split(", ").Select(c => "p." + c))},
+                   (SELECT COUNT(*) FROM tarefa t
+                     WHERE t.projeto_id = p.id AND t.concluida_em IS NULL),
+                   (SELECT COUNT(*) FROM tarefa t
+                     WHERE t.projeto_id = p.id AND t.concluida_em IS NOT NULL)
+              FROM projeto p
+             {(incluirArquivados ? "" : "WHERE p.situacao <> 3")}
+             ORDER BY p.situacao, p.nome;
+            """;
+
+        var lista = new List<ProjetoNoPainel>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            lista.Add(new ProjetoNoPainel(LerProjeto(r), r.GetInt32(8), r.GetInt32(9)));
         return lista;
     }
 
@@ -144,8 +189,8 @@ public sealed class Repositorio(Banco banco)
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO projeto (nome, codigo, cliente, ativo, criado_em)
-            VALUES ($nome, $codigo, $cliente, 1, $criado);
+            INSERT INTO projeto (nome, codigo, cliente, situacao, criado_em)
+            VALUES ($nome, $codigo, $cliente, 0, $criado);
             SELECT last_insert_rowid();
             """;
         cmd.Parameters.AddWithValue("$nome", nome);
@@ -153,6 +198,52 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$cliente", cliente);
         cmd.Parameters.AddWithValue("$criado", DateTime.Now.ToString("o"));
         return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public void SalvarProjeto(Projeto p)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            UPDATE projeto
+               SET nome     = $nome,
+                   codigo   = $codigo,
+                   cliente  = $cliente,
+                   situacao = $situacao,
+                   inicio   = $inicio,
+                   entrega  = $entrega
+             WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$nome", p.Nome);
+        cmd.Parameters.AddWithValue("$codigo", p.Codigo);
+        cmd.Parameters.AddWithValue("$cliente", p.Cliente);
+        cmd.Parameters.AddWithValue("$situacao", (int)p.Situacao);
+        cmd.Parameters.AddWithValue("$inicio", p.Inicio is { } i ? i.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$entrega", p.Entrega is { } e ? e.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$id", p.Id);
+        cmd.ExecuteNonQuery();
+    }
+
+    public int ContarTarefasDoProjeto(int projetoId)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM tarefa WHERE projeto_id = $id;";
+        cmd.Parameters.AddWithValue("$id", projetoId);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    /// <summary>
+    /// Remove o projeto. As tarefas dele não são apagadas: perdem o vínculo e
+    /// continuam no quadro, para que nada de trabalho suma por engano.
+    /// </summary>
+    public void ExcluirProjeto(int id)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "DELETE FROM projeto WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
     }
 
     // ---------------------------------------------------------------- membros
@@ -470,6 +561,17 @@ public sealed class Repositorio(Banco banco)
         var membro = CriarMembro("Mayckon", "MV");
         var casa = CriarProjeto("Residência Vila Nova", "RVN", "Família Duarte");
         var loja = CriarProjeto("Reforma Loja Centro", "RLC", "Ótica Miraflores");
+
+        // datas de exemplo, para o cartão do projeto não nascer vazio
+        var pCasa = ObterProjeto(casa)!;
+        pCasa.Inicio = DateOnly.FromDateTime(DateTime.Today.AddDays(-45));
+        pCasa.Entrega = DateOnly.FromDateTime(DateTime.Today.AddDays(60));
+        SalvarProjeto(pCasa);
+
+        var pLoja = ObterProjeto(loja)!;
+        pLoja.Inicio = DateOnly.FromDateTime(DateTime.Today.AddDays(-20));
+        pLoja.Entrega = DateOnly.FromDateTime(DateTime.Today.AddDays(25));
+        SalvarProjeto(pLoja);
 
         var colunas = ListarColunas();
         int Col(string nome) => colunas.First(c => c.Nome == nome).Id;

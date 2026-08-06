@@ -113,7 +113,7 @@
                                Margin="26,16,26,20"
                                FontSize="10"
                                Foreground="{StaticResource TextMuted}"
-                               Text="v0.1 — marco zero" />
+                               Text="{Binding Versao}" />
 
                     <ListBox Classes="nav"
                              ItemsSource="{Binding Sections}"

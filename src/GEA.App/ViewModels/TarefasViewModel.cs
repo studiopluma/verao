@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GEA.Core.Modelos;
 using GEA.Data;
 
 namespace GEA.App.ViewModels;
@@ -11,6 +12,16 @@ public partial class TarefasViewModel : ViewModelBase
     private readonly Repositorio _repo;
 
     public ObservableCollection<ColunaViewModel> Colunas { get; } = [];
+
+    /// <summary>
+    /// Filtro do quadro. O primeiro item é "Todos os projetos", representado
+    /// por um projeto de id zero em vez de nulo — nulo em ComboBox significa
+    /// "nada selecionado", e a caixa apareceria vazia.
+    /// </summary>
+    public ObservableCollection<Projeto> FiltroProjetos { get; } = [];
+
+    [ObservableProperty]
+    public partial Projeto? ProjetoFiltrado { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TemAtrasadas))]
@@ -37,14 +48,42 @@ public partial class TarefasViewModel : ViewModelBase
         _repo = repo;
         Subtitulo = _repo.LerConfig("tarefas.subtitulo",
             "Quadro Kanban das atividades do escritório.");
+
+        RecarregarProjetos();
         Carregar();
     }
+
+    /// <summary>
+    /// Recarrega a lista do filtro. Chamada pelo módulo de Projetos sempre que
+    /// algo muda lá, para que o quadro nunca ofereça um projeto que não existe
+    /// mais nem esconda um recém-criado.
+    /// </summary>
+    public void RecarregarProjetos()
+    {
+        var escolhidoId = ProjetoFiltrado?.Id ?? 0;
+
+        FiltroProjetos.Clear();
+        FiltroProjetos.Add(new Projeto { Id = 0, Nome = "Todos os projetos" });
+
+        foreach (var p in _repo.ListarProjetos())
+            FiltroProjetos.Add(p);
+
+        ProjetoFiltrado = FiltroProjetos.FirstOrDefault(p => p.Id == escolhidoId)
+                          ?? FiltroProjetos[0];
+
+        Carregar();
+    }
+
+    partial void OnProjetoFiltradoChanged(Projeto? value) => Carregar();
 
     public void Carregar()
     {
         Colunas.Clear();
 
+        var filtro = ProjetoFiltrado?.Id ?? 0;
+
         var porColuna = _repo.ListarTarefasDoQuadro()
+            .Where(d => filtro == 0 || d.Tarefa.ProjetoId == filtro)
             .Select(d => new TarefaViewModel(d))
             .GroupBy(t => t.ColunaId)
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -171,8 +210,12 @@ public partial class TarefasViewModel : ViewModelBase
         if (string.IsNullOrEmpty(titulo))
             return;
 
-        var projeto = _repo.ListarProjetos().FirstOrDefault();
-        _repo.CriarTarefa(titulo, coluna.Id, projeto?.Id);
+        // Se o quadro está filtrado, a tarefa nova já nasce naquele projeto.
+        var projeto = ProjetoFiltrado is { Id: > 0 } escolhido
+            ? escolhido.Id
+            : _repo.ListarProjetos().FirstOrDefault()?.Id;
+
+        _repo.CriarTarefa(titulo, coluna.Id, projeto);
         coluna.NovaTarefa = "";
         Carregar();
     }

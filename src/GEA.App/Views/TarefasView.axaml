@@ -45,6 +45,17 @@
                             </StackPanel>
                         </Border>
 
+                        <ComboBox Classes="filtro"
+                                  MinWidth="176"
+                                  ItemsSource="{Binding FiltroProjetos}"
+                                  SelectedItem="{Binding ProjetoFiltrado, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="modelos:Projeto">
+                                    <TextBlock Text="{Binding Nome}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
                         <Button Classes="ghost" Content="+ coluna"
                                 Command="{Binding AdicionarColunaCommand}" />
                     </StackPanel>

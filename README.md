@@ -61,10 +61,19 @@ Versões anteriores nunca são reescritas.
 
 ## Estado atual — v0.2
 
+**Módulo de Projetos — funcional.**
+
+- Grade de cartões com código, cliente, situação, progresso das tarefas e entrega
+- Criar, editar e excluir; excluir um projeto não apaga as tarefas dele
+- Situação em Ativo, Pausado, Concluído ou Arquivado
+- Arquivados somem das listas e do filtro, mas continuam no banco
+- Entrega vencida destaca o cartão em terracota
+
 **Módulo de Tarefas — funcional.**
 
 Quadro:
 
+- Filtro por projeto; tarefa criada com o quadro filtrado já nasce naquele projeto
 - Colunas dividem a largura da janela; a janela recusa larguras que cortariam alguma
 - Arrastar cartões entre colunas, com cópia do cartão presa ao ponteiro
 - Criar coluna, renomear com duplo clique, apagar com confirmação
@@ -83,7 +92,6 @@ Painel de edição (clique no cartão):
 
 ## Próximos passos
 
-1. Módulo de Projetos: cadastro com nome, código, cliente e situação
-2. Módulo de Equipe
-3. Filtrar o quadro por projeto
-4. Módulo de Cronograma (Gantt) sobre a mesma base de dados
+1. Módulo de Equipe: cadastro de membros, hoje só existe o registro semeado
+2. Módulo de Cronograma (Gantt) sobre a mesma base de dados
+3. Vincular cliente do projeto ao futuro módulo de Contatos, hoje é texto livre

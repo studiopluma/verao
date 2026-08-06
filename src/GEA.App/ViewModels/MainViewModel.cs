@@ -18,6 +18,16 @@ public partial class MainViewModel : ViewModelBase
     public string Escritorio { get; }
     public string Usuario { get; }
 
+    /// <summary>Lida do próprio executável, para não haver dois lugares a atualizar.</summary>
+    public static string Versao
+    {
+        get
+        {
+            var v = typeof(MainViewModel).Assembly.GetName().Version;
+            return v is null ? "v0" : $"v{v.Major}.{v.Minor}.{v.Build}";
+        }
+    }
+
     public MainViewModel() : this(NovoRepositorioPadrao()) { }
 
     public MainViewModel(Repositorio repo)
@@ -25,13 +35,12 @@ public partial class MainViewModel : ViewModelBase
         Escritorio = repo.LerConfig("escritorio.nome", "Escritório de Exemplo");
         Usuario = repo.LerConfig("usuario.nome", "Mayckon Vares");
 
-        Adicionar("Projetos", "Os trabalhos do escritório e tudo que se pendura neles.",
-        [
-            "Cadastro com nome, código curto, cliente e situação",
-            "Etapa atual e datas de início e entrega",
-            "Painel do projeto reunindo tarefas, horas, documentos e valores",
-            "Arquivar projetos encerrados sem perder o histórico"
-        ]);
+        // Os dois módulos conversam: mexer num projeto atualiza o filtro do
+        // quadro, e o quadro alimenta a contagem no cartão do projeto.
+        var tarefas = new TarefasViewModel(repo);
+        var projetos = new ProjetosViewModel(repo, tarefas.RecarregarProjetos);
+
+        Sections.Add(new NavSection { Title = "Projetos", Conteudo = projetos });
 
         Adicionar("Equipe", "Quem executa o trabalho e a carga de cada um.",
         [
@@ -41,11 +50,7 @@ public partial class MainViewModel : ViewModelBase
             "Base para o acesso de cada um quando houver login"
         ]);
 
-        Sections.Add(new NavSection
-        {
-            Title = "Tarefas",
-            Conteudo = new TarefasViewModel(repo)
-        });
+        Sections.Add(new NavSection { Title = "Tarefas", Conteudo = tarefas });
 
         Adicionar("Cronograma", "Visão Gantt dos projetos ao longo do tempo.",
         [
@@ -95,7 +100,6 @@ public partial class MainViewModel : ViewModelBase
             "Vínculo de arquivos a tarefas e documentos"
         ]);
 
-        // Abre no quadro de tarefas, que é o único módulo pronto.
         SelectedSection = Sections.First(s => s.Title == "Tarefas");
     }
 

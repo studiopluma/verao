@@ -652,4 +652,124 @@
         <Setter Property="Stroke" Value="{StaticResource Accent}" />
     </Style>
 
+    <!-- ===== Tela de Projetos ===== -->
+
+    <Style Selector="Border.cartaoProjeto">
+        <Setter Property="Width" Value="268" />
+        <Setter Property="Margin" Value="0,0,14,14" />
+        <Setter Property="Padding" Value="18,16" />
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Border.cartaoProjeto:pointerover">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="Border.cartaoProjeto.apagado">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
+    <Style Selector="Border.cartaoProjeto.atrasado">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        <Setter Property="BorderThickness" Value="2,1,1,1" />
+    </Style>
+
+    <Style Selector="TextBlock.prazoProjeto">
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="TextBlock.prazoProjeto.vencido">
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <!-- Selo de situação -->
+    <Style Selector="Border.selo">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="7,2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Border.selo TextBlock.seloTexto">
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="Border.selo.pausado">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+    </Style>
+
+    <Style Selector="Border.selo.pausado TextBlock.seloTexto">
+        <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    </Style>
+
+    <Style Selector="Border.selo.concluido">
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="Border.selo.concluido TextBlock.seloTexto">
+        <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+    </Style>
+
+    <Style Selector="Border.selo.arquivado">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+    </Style>
+
+    <Style Selector="Border.selo.arquivado TextBlock.seloTexto">
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <!-- Caixa de marcar sobre o cabeçalho terracota -->
+    <Style Selector="CheckBox.claro">
+        <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+
+    <Style Selector="CheckBox.claro:unchecked /template/ Border#NormalRectangle">
+        <Setter Property="BorderBrush" Value="#8CFFFFFF" />
+        <Setter Property="Background" Value="#26FFFFFF" />
+    </Style>
+
+    <Style Selector="CheckBox.claro:checked /template/ Border#NormalRectangle">
+        <Setter Property="Background" Value="{StaticResource OnAccent}" />
+        <Setter Property="BorderBrush" Value="{StaticResource OnAccent}" />
+    </Style>
+
+    <Style Selector="CheckBox.claro:checked /template/ Path">
+        <Setter Property="Fill" Value="{StaticResource Accent}" />
+        <Setter Property="Stroke" Value="{StaticResource Accent}" />
+    </Style>
+
+    <!-- Seletor de filtro sobre o cabeçalho terracota -->
+    <Style Selector="ComboBox.filtro">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="11,6" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+        <Setter Property="Background" Value="#33FFFFFF" />
+        <Setter Property="BorderBrush" Value="#4DFFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector="ComboBox.filtro /template/ Border#Background">
+        <Setter Property="Background" Value="#33FFFFFF" />
+        <Setter Property="BorderBrush" Value="#4DFFFFFF" />
+    </Style>
+
+    <Style Selector="ComboBox.filtro:pointerover /template/ Border#Background">
+        <Setter Property="Background" Value="#4DFFFFFF" />
+    </Style>
+
+    <Style Selector="ComboBox.filtro /template/ Path">
+        <Setter Property="Fill" Value="{StaticResource OnAccent}" />
+    </Style>
+
 </Styles>

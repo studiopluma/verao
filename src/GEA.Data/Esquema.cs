@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 3;
+    private const int VersaoAtual = 4;
 
     public static void Garantir(Banco banco)
     {
@@ -29,6 +29,9 @@ public static class Esquema
 
         if (versao < 3)
             Versao3(con, tx);
+
+        if (versao < 4)
+            Versao4(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -158,6 +161,24 @@ public static class Esquema
                 ('escritorio.nome',   'Escritório de Exemplo'),
                 ('usuario.nome',      'Mayckon Vares'),
                 ('tarefas.subtitulo', 'Quadro Kanban das atividades do escritório.');
+            """);
+    }
+
+    /// <summary>
+    /// O projeto ganha situação, início e entrega. O campo booleano "ativo"
+    /// vira a situação: quem estava desligado passa a Arquivado. Depois ele é
+    /// removido, para não existirem duas formas de dizer a mesma coisa.
+    /// </summary>
+    private static void Versao4(SqliteConnection con, SqliteTransaction tx)
+    {
+        Executar(con, tx, """
+            ALTER TABLE projeto ADD COLUMN situacao INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE projeto ADD COLUMN inicio  TEXT;
+            ALTER TABLE projeto ADD COLUMN entrega TEXT;
+
+            UPDATE projeto SET situacao = CASE WHEN ativo = 1 THEN 0 ELSE 3 END;
+
+            ALTER TABLE projeto DROP COLUMN ativo;
             """);
     }
 
