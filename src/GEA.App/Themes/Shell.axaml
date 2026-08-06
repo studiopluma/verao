@@ -830,4 +830,43 @@
         <Setter Property="BorderBrush" Value="{StaticResource AccentSoft}" />
     </Style>
 
+    <!--
+        Itens de lista suspensa. O tema traz o azul de seleção do Windows;
+        aqui ele vira o terracota do aplicativo. Vale para todos os seletores
+        (filtro do quadro, projeto e responsável da tarefa), porque nenhum
+        deles deve destoar.
+    -->
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+    </Style>
+
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+    </Style>
+
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#EBD8D1" />
+    </Style>
+
+    <!-- Realce que o ComboBox pinta atrás do item escolhido -->
+    <Style Selector="ComboBox /template/ Border#HighlightBackground">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentSoft}" />
+    </Style>
+
+    <!--
+        Texto do filtro de projetos. Terracota puro sobre branco fica em 3,8
+        de contraste, abaixo dos 4,5 recomendados para texto pequeno; o tom
+        escuro sobe para 4,9. No item selecionado o fundo é terracota claro,
+        onde nenhum tom de terracota se sustenta, então o texto vira escuro.
+    -->
+    <Style Selector="TextBlock.itemFiltro">
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource AccentDark}" />
+    </Style>
+
+    <Style Selector="ComboBoxItem:selected TextBlock.itemFiltro">
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    </Style>
+
 </Styles>
