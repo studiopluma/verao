@@ -21,12 +21,18 @@
                                    Foreground="{StaticResource OnAccentSoft}" />
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                    <StackPanel Grid.Column="1" Orientation="Horizontal"
                                 VerticalAlignment="Center">
-                        <CheckBox Classes="claro"
-                                  Content="Arquivados"
+                        <CheckBox Classes="chipSituacao" Content="Ativos"
+                                  IsChecked="{Binding MostrarAtivos, Mode=TwoWay}" />
+                        <CheckBox Classes="chipSituacao" Content="Pausados"
+                                  IsChecked="{Binding MostrarPausados, Mode=TwoWay}" />
+                        <CheckBox Classes="chipSituacao" Content="Concluídos"
+                                  IsChecked="{Binding MostrarConcluidos, Mode=TwoWay}" />
+                        <CheckBox Classes="chipSituacao" Content="Arquivados"
                                   IsChecked="{Binding MostrarArquivados, Mode=TwoWay}" />
-                        <Button Classes="ghost" Content="+ projeto"
+
+                        <Button Classes="ghost" Content="+ projeto" Margin="6,0,0,0"
                                 Command="{Binding NovoProjetoCommand}" />
                     </StackPanel>
                 </Grid>

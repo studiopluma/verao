@@ -51,7 +51,11 @@
                                   SelectedItem="{Binding ProjetoFiltrado, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate x:DataType="modelos:Projeto">
-                                    <TextBlock Text="{Binding Nome}" />
+                                    <!-- Cor definida aqui e não no estilo: o mesmo molde
+                                         serve para a caixa fechada e para a lista aberta,
+                                         que ficam em ramos diferentes da árvore visual. -->
+                                    <TextBlock Text="{Binding Nome}"
+                                               Foreground="{StaticResource Accent}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>

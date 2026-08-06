@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GEA.Core.Modelos;
 using GEA.Data;
 
 namespace GEA.App.ViewModels;
@@ -18,8 +19,12 @@ public partial class ProjetosViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(TemProjetos))]
     public partial int Total { get; set; }
 
-    [ObservableProperty]
-    public partial bool MostrarArquivados { get; set; }
+    // Quais situações aparecem na grade. Arquivado começa desligado: é o
+    // estado de quem já saiu do radar.
+    [ObservableProperty] public partial bool MostrarAtivos { get; set; } = true;
+    [ObservableProperty] public partial bool MostrarPausados { get; set; } = true;
+    [ObservableProperty] public partial bool MostrarConcluidos { get; set; } = true;
+    [ObservableProperty] public partial bool MostrarArquivados { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PainelAberto))]
@@ -39,12 +44,23 @@ public partial class ProjetosViewModel : ViewModelBase
     {
         Projetos.Clear();
 
-        foreach (var p in _repo.ListarProjetosDoPainel(MostrarArquivados))
+        foreach (var p in _repo.ListarProjetosDoPainel().Where(p => Visivel(p.Projeto.Situacao)))
             Projetos.Add(new ProjetoCardViewModel(p));
 
         Total = Projetos.Count;
     }
 
+    private bool Visivel(SituacaoProjeto situacao) => situacao switch
+    {
+        SituacaoProjeto.Ativo => MostrarAtivos,
+        SituacaoProjeto.Pausado => MostrarPausados,
+        SituacaoProjeto.Concluido => MostrarConcluidos,
+        _ => MostrarArquivados
+    };
+
+    partial void OnMostrarAtivosChanged(bool value) => Carregar();
+    partial void OnMostrarPausadosChanged(bool value) => Carregar();
+    partial void OnMostrarConcluidosChanged(bool value) => Carregar();
     partial void OnMostrarArquivadosChanged(bool value) => Carregar();
 
     [RelayCommand]

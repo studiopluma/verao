@@ -747,29 +747,87 @@
         <Setter Property="Stroke" Value="{StaticResource Accent}" />
     </Style>
 
-    <!-- Seletor de filtro sobre o cabeçalho terracota -->
+    <!-- Seletor de filtro sobre o cabeçalho terracota: caixa clara com texto
+         terracota, para ter contraste dos dois lados -->
     <Style Selector="ComboBox.filtro">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="11,6" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
-        <Setter Property="Background" Value="#33FFFFFF" />
-        <Setter Property="BorderBrush" Value="#4DFFFFFF" />
-        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
         <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <Style Selector="ComboBox.filtro /template/ Border#Background">
-        <Setter Property="Background" Value="#33FFFFFF" />
-        <Setter Property="BorderBrush" Value="#4DFFFFFF" />
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource CardSolid}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <Style Selector="ComboBox.filtro:pointerover /template/ Border#Background">
-        <Setter Property="Background" Value="#4DFFFFFF" />
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentSoft}" />
+    </Style>
+
+    <Style Selector="ComboBox.filtro:pressed /template/ Border#Background">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentSoft}" />
     </Style>
 
     <Style Selector="ComboBox.filtro /template/ Path">
-        <Setter Property="Fill" Value="{StaticResource OnAccent}" />
+        <Setter Property="Fill" Value="{StaticResource Accent}" />
+    </Style>
+
+    <!--
+        Chaves de situação na tela de Projetos.
+
+        O rótulo é um TextBlock nomeado dentro do modelo, e não um
+        ContentPresenter: a cor do texto precisa ser dita explicitamente em
+        cada estado. Herdar a cor do controle não funciona aqui, porque o
+        estilo global de TextBlock aplica o tom escuro e vence a herança —
+        foi assim que as fichas marcadas nasceram brancas no branco.
+    -->
+    <Style Selector="CheckBox.chipSituacao">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="fundo"
+                        Background="#26FFFFFF"
+                        BorderBrush="#4DFFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="11,6">
+                    <TextBlock Name="rotulo"
+                               Text="{TemplateBinding Content}"
+                               FontSize="11.5"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="CheckBox.chipSituacao /template/ TextBlock#rotulo">
+        <Setter Property="Foreground" Value="{StaticResource OnAccentSoft}" />
+    </Style>
+
+    <Style Selector="CheckBox.chipSituacao:pointerover /template/ Border#fundo">
+        <Setter Property="Background" Value="#40FFFFFF" />
+    </Style>
+
+    <Style Selector="CheckBox.chipSituacao:checked /template/ Border#fundo">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource CardSolid}" />
+    </Style>
+
+    <Style Selector="CheckBox.chipSituacao:checked /template/ TextBlock#rotulo">
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style Selector="CheckBox.chipSituacao:checked:pointerover /template/ Border#fundo">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentSoft}" />
     </Style>
 
 </Styles>

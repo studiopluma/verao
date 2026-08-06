@@ -162,7 +162,11 @@ public sealed class Repositorio(Banco banco)
         return r.Read() ? LerProjeto(r) : null;
     }
 
-    public List<ProjetoNoPainel> ListarProjetosDoPainel(bool incluirArquivados)
+    /// <summary>
+    /// Devolve todos os projetos, inclusive arquivados. Quais situações ficam
+    /// visíveis é decisão da tela, não do banco.
+    /// </summary>
+    public List<ProjetoNoPainel> ListarProjetosDoPainel()
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
@@ -173,7 +177,6 @@ public sealed class Repositorio(Banco banco)
                    (SELECT COUNT(*) FROM tarefa t
                      WHERE t.projeto_id = p.id AND t.concluida_em IS NOT NULL)
               FROM projeto p
-             {(incluirArquivados ? "" : "WHERE p.situacao <> 3")}
              ORDER BY p.situacao, p.nome;
             """;
 
