@@ -23,6 +23,13 @@ public partial class TarefasViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool EditandoSubtitulo { get; set; }
 
+    /// <summary>Tarefa aberta no painel lateral. Nulo com o painel fechado.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PainelAberto))]
+    public partial EdicaoTarefaViewModel? Edicao { get; set; }
+
+    public bool PainelAberto => Edicao is not null;
+
     public bool TemAtrasadas => TotalAtrasadas > 0;
 
     public TarefasViewModel(Repositorio repo)
@@ -52,6 +59,42 @@ public partial class TarefasViewModel : ViewModelBase
         }
 
         TotalAtrasadas = Colunas.SelectMany(c => c.Tarefas).Count(t => t.Atrasada);
+    }
+
+    // ------------------------------------------------------------ painel lateral
+
+    public void AbrirTarefa(TarefaViewModel cartao)
+    {
+        var tarefa = _repo.ObterTarefa(cartao.Id);
+        if (tarefa is null)
+        {
+            Carregar();
+            return;
+        }
+
+        // O quadro é recarregado a cada alteração para que o cartão reflita na
+        // hora o que foi editado no painel.
+        Edicao = new EdicaoTarefaViewModel(tarefa, _repo, RecarregarMantendoPainel);
+    }
+
+    public void FecharPainel() => Edicao = null;
+
+    private void RecarregarMantendoPainel()
+    {
+        var aberta = Edicao;
+        Carregar();
+        Edicao = aberta;
+    }
+
+    [RelayCommand]
+    private void ExcluirTarefaAberta()
+    {
+        if (Edicao is null)
+            return;
+
+        _repo.ExcluirTarefa(Edicao.Id);
+        Edicao = null;
+        Carregar();
     }
 
     // ---------------------------------------------------------------- subtítulo

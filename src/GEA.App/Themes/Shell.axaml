@@ -412,4 +412,132 @@
         <Setter Property="Background" Value="{StaticResource Bg}" />
     </Style>
 
+    <!-- ===== Painel lateral de edição ===== -->
+    <Style Selector="Border.painel">
+        <Setter Property="Width" Value="392" />
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="18,0,0,18" />
+        <Setter Property="Padding" Value="24,22" />
+        <Setter Property="BoxShadow" Value="-8 0 32 0 #14000000" />
+    </Style>
+
+    <Style Selector="TextBlock.rotulo">
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="LetterSpacing" Value="1.2" />
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="TextBox.campo">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Padding" Value="11,9" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <Style Selector="TextBox.campo:focus">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="ComboBox.campo">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Padding" Value="11,8" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <Style Selector="CalendarDatePicker.campo">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <Style Selector="TextBox.itemCheck">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Padding" Value="6,5" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <Style Selector="TextBox.itemCheck:pointerover">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+    </Style>
+
+    <Style Selector="TextBox.itemCheck:focus">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+    </Style>
+
+    <!-- Prioridade: três botões que se comportam como um seletor -->
+    <Style Selector="RadioButton.nivel">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="0,7" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="fundo"
+                        Background="{StaticResource Bg}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="9"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="RadioButton.nivel:pointerover /template/ Border#fundo">
+        <Setter Property="Background" Value="#EFEBE6" />
+    </Style>
+
+    <Style Selector="RadioButton.nivel:checked /template/ Border#fundo">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="RadioButton.nivel:checked">
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <!-- Caixa de marcar em terracota, no lugar do azul padrão do tema -->
+    <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="CheckBox:checked:pointerover /template/ Border#NormalRectangle">
+        <Setter Property="Background" Value="{StaticResource AccentDark}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentDark}" />
+    </Style>
+
+    <Style Selector="CheckBox:unchecked:pointerover /template/ Border#NormalRectangle">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <!-- Item de checklist já feito fica apagado -->
+    <Style Selector="TextBox.itemCheck.feito">
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
 </Styles>

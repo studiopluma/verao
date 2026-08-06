@@ -312,6 +312,127 @@ public sealed class Repositorio(Banco banco)
     }
 
 
+    // -------------------------------------------------------- edição da tarefa
+
+    public Tarefa? ObterTarefa(int id)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, titulo, descricao, projeto_id, membro_id, coluna_id,
+                   prioridade, prazo, ordem, criada_em, concluida_em
+              FROM tarefa WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$id", id);
+
+        using var r = cmd.ExecuteReader();
+        if (!r.Read())
+            return null;
+
+        return new Tarefa
+        {
+            Id = r.GetInt32(0),
+            Titulo = r.GetString(1),
+            Descricao = r.GetString(2),
+            ProjetoId = r.IsDBNull(3) ? null : r.GetInt32(3),
+            MembroId = r.IsDBNull(4) ? null : r.GetInt32(4),
+            ColunaId = r.GetInt32(5),
+            Prioridade = (Prioridade)r.GetInt32(6),
+            Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
+            Ordem = r.GetInt32(8),
+            CriadaEm = DateTime.Parse(r.GetString(9)),
+            ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10))
+        };
+    }
+
+    /// <summary>Grava os campos editáveis. A coluna é mudada pelo arrasto, não aqui.</summary>
+    public void SalvarTarefa(Tarefa t)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            UPDATE tarefa
+               SET titulo     = $titulo,
+                   descricao  = $descricao,
+                   projeto_id = $projeto,
+                   membro_id  = $membro,
+                   prioridade = $prioridade,
+                   prazo      = $prazo
+             WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$titulo", t.Titulo);
+        cmd.Parameters.AddWithValue("$descricao", t.Descricao);
+        cmd.Parameters.AddWithValue("$projeto", (object?)t.ProjetoId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$membro", (object?)t.MembroId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$prioridade", (int)t.Prioridade);
+        cmd.Parameters.AddWithValue("$prazo", t.Prazo is { } p ? p.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$id", t.Id);
+        cmd.ExecuteNonQuery();
+    }
+
+    // ------------------------------------------------------------------ checklist
+
+    public List<ItemChecklist> ListarChecklist(int tarefaId)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, tarefa_id, texto, feito, ordem
+              FROM checklist_item WHERE tarefa_id = $t ORDER BY ordem, id;
+            """;
+        cmd.Parameters.AddWithValue("$t", tarefaId);
+
+        var lista = new List<ItemChecklist>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            lista.Add(new ItemChecklist
+            {
+                Id = r.GetInt32(0),
+                TarefaId = r.GetInt32(1),
+                Texto = r.GetString(2),
+                Feito = r.GetInt32(3) == 1,
+                Ordem = r.GetInt32(4)
+            });
+        }
+        return lista;
+    }
+
+    public int AdicionarItemChecklist(int tarefaId, string texto)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO checklist_item (tarefa_id, texto, feito, ordem)
+            VALUES ($t, $x, 0,
+                    COALESCE((SELECT MAX(ordem) + 1 FROM checklist_item WHERE tarefa_id = $t), 0));
+            SELECT last_insert_rowid();
+            """;
+        cmd.Parameters.AddWithValue("$t", tarefaId);
+        cmd.Parameters.AddWithValue("$x", texto);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public void SalvarItemChecklist(int id, string texto, bool feito)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "UPDATE checklist_item SET texto = $x, feito = $f WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$x", texto);
+        cmd.Parameters.AddWithValue("$f", feito ? 1 : 0);
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void ExcluirItemChecklist(int id)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "DELETE FROM checklist_item WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
     // ------------------------------------------------------- primeira abertura
 
     /// <summary>

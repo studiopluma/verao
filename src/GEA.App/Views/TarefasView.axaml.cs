@@ -21,6 +21,14 @@ public partial class TarefasView : UserControl
     /// <summary>Cartão de origem, esmaecido enquanto o fantasma está no ar.</summary>
     private Border? _origem;
 
+    /// <summary>Onde o ponteiro estava quando o cartão foi pressionado.</summary>
+    private Point _pontoInicial;
+
+    /// <summary>Vira verdadeiro se o ponteiro andou o bastante para ser arrasto.</summary>
+    private bool _houveMovimento;
+
+    private const double LimiarArrasto = 6;
+
     public TarefasView()
     {
         InitializeComponent();
@@ -100,6 +108,72 @@ public partial class TarefasView : UserControl
             Janela.Width = Janela.MinWidth;
     }
 
+    // -------------------------------------------------------- painel de edição
+
+    private void Veu_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        Modelo?.FecharPainel();
+        e.Handled = true;
+    }
+
+    private void FecharPainel_Click(object? sender, RoutedEventArgs e) => Modelo?.FecharPainel();
+
+    private async void ExcluirTarefa_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo?.Edicao is not { } edicao || Janela is null)
+            return;
+
+        var confirmou = await AvisoDialog.Perguntar(Janela,
+            $"Excluir “{edicao.Titulo}”?",
+            "A tarefa e todos os itens do checklist dela serão removidos. Esta ação não pode ser desfeita.",
+            "Excluir");
+
+        if (confirmou)
+            Modelo.ExcluirTarefaAbertaCommand.Execute(null);
+    }
+
+    private void Titulo_LostFocus(object? sender, RoutedEventArgs e) =>
+        Modelo?.Edicao?.ConfirmarTitulo();
+
+    private void Titulo_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Escape)
+        {
+            Modelo?.Edicao?.ConfirmarTitulo();
+            e.Handled = true;
+        }
+    }
+
+    private void Descricao_LostFocus(object? sender, RoutedEventArgs e) =>
+        Modelo?.Edicao?.ConfirmarDescricao();
+
+    private void ItemChecklist_LostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox { DataContext: ItemChecklistViewModel item })
+            item.ConfirmarTexto();
+    }
+
+    private void ItemChecklist_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Escape))
+            return;
+
+        if (sender is TextBox { DataContext: ItemChecklistViewModel item })
+        {
+            item.ConfirmarTexto();
+            e.Handled = true;
+        }
+    }
+
+    private void NovoItem_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+
+        Modelo?.Edicao?.AdicionarItemCommand.Execute(null);
+        e.Handled = true;
+    }
+
     // ------------------------------------------------ fechar edições em aberto
 
     private void AoClicarNaTela(object? sender, PointerPressedEventArgs e)
@@ -112,6 +186,18 @@ public partial class TarefasView : UserControl
             return;
 
         ConfirmarEdicoesPendentes();
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && Modelo?.PainelAberto == true)
+        {
+            Modelo.FecharPainel();
+            e.Handled = true;
+            return;
+        }
+
+        base.OnKeyDown(e);
     }
 
     private void ConfirmarEdicoesPendentes()
@@ -227,7 +313,10 @@ public partial class TarefasView : UserControl
         if (sender is not Border { DataContext: TarefaViewModel tarefa } cartao)
             return;
 
-        MostrarFantasma(tarefa, e.GetPosition(this));
+        _pontoInicial = e.GetPosition(this);
+        _houveMovimento = false;
+
+        MostrarFantasma(tarefa, _pontoInicial);
 
         _origem = cartao;
         _origem.Opacity = 0.3;   // valor local, desfeito com ClearValue mais abaixo
@@ -243,6 +332,11 @@ public partial class TarefasView : UserControl
         {
             EsconderFantasma();
         }
+
+        // A API de arrasto exige começar no pressionar, então clique e arrasto
+        // saem do mesmo evento. Se o ponteiro não andou, foi clique: abre o painel.
+        if (!_houveMovimento)
+            Modelo?.AbrirTarefa(tarefa);
     }
 
     private void MostrarFantasma(TarefaViewModel tarefa, Point posicao)
@@ -281,8 +375,13 @@ public partial class TarefasView : UserControl
 
     private void AoArrastarSobre(object? sender, DragEventArgs e)
     {
+        var posicao = e.GetPosition(this);
+
+        if (Math.Abs(posicao.X - _pontoInicial.X) + Math.Abs(posicao.Y - _pontoInicial.Y) > LimiarArrasto)
+            _houveMovimento = true;
+
         if (Fantasma.IsVisible)
-            PosicionarFantasma(e.GetPosition(this));
+            PosicionarFantasma(posicao);
 
         e.DragEffects = e.DataTransfer.Contains(FormatoTarefa) && ColunaSob(e) is not null
             ? DragDropEffects.Move

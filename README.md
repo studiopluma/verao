@@ -33,23 +33,36 @@ projeto — assim atualizar o aplicativo nunca apaga o trabalho.
 Para começar do zero, feche o aplicativo e apague esse arquivo. Na próxima
 abertura ele é recriado com os dados de exemplo.
 
+O esquema se atualiza sozinho: cada mudança entra como uma versão nova em
+`GEA.Data/Esquema.cs`, e bancos antigos passam por todos os passos que faltam.
+Versões anteriores nunca são reescritas.
+
 ## Estado atual
 
 **Módulo de Tarefas — funcional.**
 
-- Quadro Kanban com colunas roláveis
-- Arrastar cartões entre colunas, com gravação no banco
-- Criar coluna, renomear com duplo clique no nome
+Quadro:
+
+- Colunas dividem a largura da janela; a janela recusa larguras que cortariam alguma
+- Arrastar cartões entre colunas, com cópia do cartão presa ao ponteiro
+- Criar coluna, renomear com duplo clique, apagar com confirmação
 - Criar tarefa digitando no rodapé da coluna e pressionando Enter
-- Cartões com código do projeto, prioridade, prazo, responsável e progresso do checklist
-- Prazo vencido marcado em terracota em qualquer coluna
+- Prazo vencido pinta o cartão inteiro de terracota, em qualquer coluna
 - Coluna que encerra o trabalho grava a data de conclusão automaticamente
+
+Painel de edição (clique em um cartão):
+
+- Título, descrição, projeto, responsável, prioridade e prazo
+- Checklist com marcar, editar, adicionar e remover itens
+- Excluir a tarefa, com confirmação
+- Sem botão salvar: cada campo grava ao sair dele
+- Fecha com Esc, com o X ou clicando fora
 
 **Demais módulos** — apenas a tela de plano, sem funcionalidade.
 
-## Próximos passos do módulo de Tarefas
+## Próximos passos
 
-1. Painel de edição da tarefa: descrição, prioridade, prazo, responsável, checklist
-2. Cadastro de projetos e filtro do quadro por projeto
+1. Módulo de Projetos: cadastro com nome, código, cliente e situação
+2. Filtrar o quadro por projeto
 3. Reordenar cartões dentro da mesma coluna
-4. Excluir tarefa e coluna pela interface
+4. Módulo de Cronograma (Gantt) sobre a mesma base de dados

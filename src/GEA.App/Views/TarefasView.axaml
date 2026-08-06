@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GEA.App.ViewModels"
+             xmlns:modelos="using:GEA.Core.Modelos"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
@@ -187,6 +188,165 @@
                     </ItemsControl.ItemTemplate>
             </ItemsControl>
         </DockPanel>
+
+
+        <!-- ===== Painel lateral de edição ===== -->
+        <Panel IsVisible="{Binding PainelAberto}">
+
+            <!-- Véu: escurece o quadro e fecha o painel ao ser clicado -->
+            <Border Background="#26000000" PointerPressed="Veu_PointerPressed" />
+
+            <Border Classes="painel" HorizontalAlignment="Right">
+                <DockPanel>
+
+                    <!-- Cabeçalho -->
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,18">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Classes="eyebrow" Text="TAREFA" />
+                            <TextBlock Text="{Binding Edicao.Situacao}"
+                                       FontSize="12.5" FontWeight="Medium"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <Button Grid.Column="1" Classes="apagarColuna"
+                                ToolTip.Tip="Fechar" Click="FecharPainel_Click">
+                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                        </Button>
+                    </Grid>
+
+                    <!-- Rodapé -->
+                    <Button DockPanel.Dock="Bottom" Classes="secundario"
+                            HorizontalAlignment="Left" Margin="0,18,0,0"
+                            Content="Excluir tarefa" Click="ExcluirTarefa_Click" />
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="18" Margin="0,0,10,0">
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="rotulo" Text="TÍTULO" />
+                                <TextBox Classes="campo" AcceptsReturn="False"
+                                         Text="{Binding Edicao.Titulo, Mode=TwoWay}"
+                                         LostFocus="Titulo_LostFocus"
+                                         KeyDown="Titulo_KeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="rotulo" Text="DESCRIÇÃO" />
+                                <TextBox Classes="campo" AcceptsReturn="True"
+                                         MinHeight="86" TextWrapping="Wrap"
+                                         Text="{Binding Edicao.Descricao, Mode=TwoWay}"
+                                         LostFocus="Descricao_LostFocus" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="rotulo" Text="PROJETO" />
+                                <ComboBox Classes="campo"
+                                          HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding Edicao.Projetos}"
+                                          SelectedItem="{Binding Edicao.Projeto, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="modelos:Projeto">
+                                            <TextBlock Text="{Binding Nome}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="rotulo" Text="RESPONSÁVEL" />
+                                <ComboBox Classes="campo"
+                                          HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding Edicao.Membros}"
+                                          SelectedItem="{Binding Edicao.Responsavel, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="modelos:Membro">
+                                            <TextBlock Text="{Binding Nome}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="rotulo" Text="PRIORIDADE" />
+                                <UniformGrid Columns="3">
+                                    <RadioButton Classes="nivel" Content="Baixa"
+                                                 GroupName="prioridade"
+                                                 IsChecked="{Binding Edicao.PrioridadeBaixa, Mode=OneWay}"
+                                                 Command="{Binding Edicao.DefinirPrioridadeCommand}"
+                                                 CommandParameter="baixa" />
+                                    <RadioButton Classes="nivel" Content="Média"
+                                                 GroupName="prioridade"
+                                                 IsChecked="{Binding Edicao.PrioridadeMedia, Mode=OneWay}"
+                                                 Command="{Binding Edicao.DefinirPrioridadeCommand}"
+                                                 CommandParameter="media" />
+                                    <RadioButton Classes="nivel" Content="Alta"
+                                                 GroupName="prioridade"
+                                                 IsChecked="{Binding Edicao.PrioridadeAlta, Mode=OneWay}"
+                                                 Command="{Binding Edicao.DefinirPrioridadeCommand}"
+                                                 CommandParameter="alta" />
+                                </UniformGrid>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="rotulo" Text="PRAZO" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <CalendarDatePicker Grid.Column="0"
+                                                        Classes="campo"
+                                                        HorizontalAlignment="Stretch"
+                                                        SelectedDateFormat="Short"
+                                                        SelectedDate="{Binding Edicao.Prazo, Mode=TwoWay}" />
+                                    <Button Grid.Column="1" Classes="apagarColuna"
+                                            ToolTip.Tip="Remover prazo"
+                                            Command="{Binding Edicao.LimparPrazoCommand}">
+                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Spacing="8">
+                                <TextBlock Classes="rotulo" Text="CHECKLIST" />
+
+                                <ItemsControl ItemsSource="{Binding Edicao.Checklist}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="2" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:ItemChecklistViewModel">
+                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                <CheckBox Grid.Column="0"
+                                                          IsChecked="{Binding Feito, Mode=TwoWay}"
+                                                          VerticalAlignment="Center" />
+                                                <TextBox Grid.Column="1"
+                                                         Classes="itemCheck"
+                                                         Classes.feito="{Binding Feito}"
+                                                         Text="{Binding Texto, Mode=TwoWay}"
+                                                         LostFocus="ItemChecklist_LostFocus"
+                                                         KeyDown="ItemChecklist_KeyDown" />
+                                                <Button Grid.Column="2" Classes="apagarColuna"
+                                                        ToolTip.Tip="Remover item"
+                                                        Command="{Binding $parent[ItemsControl].((vm:EdicaoTarefaViewModel)DataContext).ExcluirItemCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <Path Data="M 0,0 L 8,8 M 8,0 L 0,8" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBox Classes="nova"
+                                         PlaceholderText="+ novo item"
+                                         Text="{Binding Edicao.NovoItem, Mode=TwoWay}"
+                                         KeyDown="NovoItem_KeyDown" />
+                            </StackPanel>
+
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Panel>
 
         <!-- ===== Fantasma que acompanha o mouse durante o arrasto ===== -->
         <Canvas x:Name="CamadaArrasto" IsHitTestVisible="False">
