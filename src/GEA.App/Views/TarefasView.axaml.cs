@@ -17,14 +17,20 @@ public partial class TarefasView : UserControl
     private static readonly DataFormat<TarefaViewModel> FormatoTarefa =
         DataFormat.CreateInProcessFormat<TarefaViewModel>("gea-tarefa");
 
+    /// <summary>Cartão de origem, esmaecido enquanto o fantasma está no ar.</summary>
+    private Border? _origem;
+
     public TarefasView()
     {
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, AoArrastarSobre);
         AddHandler(DragDrop.DropEvent, AoSoltar);
+        AddHandler(DragDrop.DragLeaveEvent, AoSairDaArea);
     }
 
     private TarefasViewModel? Modelo => DataContext as TarefasViewModel;
+
+    private Window? Janela => TopLevel.GetTopLevel(this) as Window;
 
     // ------------------------------------------------------------ nome da coluna
 
@@ -34,20 +40,15 @@ public partial class TarefasView : UserControl
             coluna.Editando = true;
     }
 
+    // Enter, Esc e clicar fora fazem a mesma coisa: gravam o nome digitado.
     private void NomeColuna_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (sender is not TextBox { DataContext: ColunaViewModel coluna })
+        if (e.Key is not (Key.Enter or Key.Escape))
             return;
 
-        if (e.Key == Key.Enter)
+        if (sender is TextBox { DataContext: ColunaViewModel coluna })
         {
             Modelo?.ConfirmarNomeColuna(coluna);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            coluna.Editando = false;
-            Modelo?.Carregar();
             e.Handled = true;
         }
     }
@@ -58,7 +59,7 @@ public partial class TarefasView : UserControl
             Modelo?.ConfirmarNomeColuna(coluna);
     }
 
-    // ---------------------------------------------------------------- nova tarefa
+    // --------------------------------------------------------------- nova tarefa
 
     private void NovaTarefa_KeyDown(object? sender, KeyEventArgs e)
     {
@@ -72,26 +73,97 @@ public partial class TarefasView : UserControl
         }
     }
 
-    // ------------------------------------------------------------ arrastar cartão
+    // ------------------------------------------------------------ apagar coluna
+
+    private async void ApagarColuna_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ColunaViewModel coluna }) return;
+        if (Modelo is null || Janela is null) return;
+
+        var quantas = Modelo.ContarTarefas(coluna);
+
+        if (quantas > 0)
+        {
+            await AvisoDialog.Informar(Janela,
+                $"A coluna “{coluna.Nome}” não está vazia",
+                quantas == 1
+                    ? "Ela ainda tem 1 tarefa. Mova ou apague essa tarefa antes de remover a coluna."
+                    : $"Ela ainda tem {quantas} tarefas. Mova ou apague essas tarefas antes de remover a coluna.");
+            return;
+        }
+
+        var confirmou = await AvisoDialog.Perguntar(Janela,
+            $"Apagar a coluna “{coluna.Nome}”?",
+            "A coluna está vazia e será removida do quadro. Esta ação não pode ser desfeita.");
+
+        if (confirmou)
+            Modelo.ExcluirColuna(coluna);
+    }
+
+    // ----------------------------------------------------------- arrastar cartão
 
     private async void Cartao_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
 
-        if (sender is not Border { DataContext: TarefaViewModel tarefa })
+        if (sender is not Border { DataContext: TarefaViewModel tarefa } cartao)
             return;
+
+        MostrarFantasma(tarefa, e.GetPosition(this));
+
+        _origem = cartao;
+        _origem.Opacity = 0.3;
 
         var transporte = new DataTransfer();
         transporte.Add(DataTransferItem.Create(FormatoTarefa, tarefa));
 
-        await DragDrop.DoDragDropAsync(e, transporte, DragDropEffects.Move);
+        try
+        {
+            await DragDrop.DoDragDropAsync(e, transporte, DragDropEffects.Move);
+        }
+        finally
+        {
+            EsconderFantasma();
+        }
     }
 
-    // --------------------------------------------------------------- soltar cartão
+    private void MostrarFantasma(TarefaViewModel tarefa, Point posicao)
+    {
+        FantasmaProjeto.Text = tarefa.ProjetoCodigo;
+        FantasmaProjeto.IsVisible = tarefa.TemProjeto;
+        FantasmaTitulo.Text = tarefa.Titulo;
+
+        Fantasma.IsVisible = true;
+        PosicionarFantasma(posicao);
+    }
+
+    private void PosicionarFantasma(Point posicao)
+    {
+        // Segura o cartão um pouco abaixo e à direita do ponteiro, para que o
+        // cursor não cubra o texto.
+        Canvas.SetLeft(Fantasma, posicao.X + 14);
+        Canvas.SetTop(Fantasma, posicao.Y + 10);
+    }
+
+    private void EsconderFantasma()
+    {
+        Fantasma.IsVisible = false;
+
+        if (_origem is not null)
+        {
+            _origem.Opacity = 1;
+            _origem = null;
+        }
+    }
+
+    // ------------------------------------------------------------ soltar cartão
 
     private void AoArrastarSobre(object? sender, DragEventArgs e)
     {
+        if (Fantasma.IsVisible)
+            PosicionarFantasma(e.GetPosition(this));
+
         e.DragEffects = e.DataTransfer.Contains(FormatoTarefa) && ColunaSob(e) is not null
             ? DragDropEffects.Move
             : DragDropEffects.None;
@@ -99,8 +171,12 @@ public partial class TarefasView : UserControl
         e.Handled = true;
     }
 
+    private void AoSairDaArea(object? sender, DragEventArgs e) => EsconderFantasma();
+
     private void AoSoltar(object? sender, DragEventArgs e)
     {
+        EsconderFantasma();
+
         var tarefa = e.DataTransfer.TryGetValue(FormatoTarefa);
         if (tarefa is null)
             return;

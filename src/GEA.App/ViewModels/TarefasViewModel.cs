@@ -55,7 +55,10 @@ public partial class TarefasViewModel : ViewModelBase
         Colunas.Add(vm);
     }
 
-    /// <summary>Grava o nome digitado no cabeçalho da coluna.</summary>
+    /// <summary>
+    /// Grava o nome digitado no cabeçalho da coluna. Enter, Esc e clicar fora
+    /// chamam este mesmo caminho — nenhum deles descarta o que foi escrito.
+    /// </summary>
     public void ConfirmarNomeColuna(ColunaViewModel coluna)
     {
         coluna.Editando = false;
@@ -71,8 +74,10 @@ public partial class TarefasViewModel : ViewModelBase
         _repo.RenomearColuna(coluna.Id, nome);
     }
 
-    [RelayCommand]
-    private void ExcluirColuna(ColunaViewModel coluna)
+    public int ContarTarefas(ColunaViewModel coluna) =>
+        _repo.ContarTarefasDaColuna(coluna.Id);
+
+    public void ExcluirColuna(ColunaViewModel coluna)
     {
         if (_repo.ExcluirColunaSeVazia(coluna.Id))
             Colunas.Remove(coluna);

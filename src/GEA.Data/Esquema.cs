@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 1;
+    private const int VersaoAtual = 2;
 
     public static void Garantir(Banco banco)
     {
@@ -23,6 +23,9 @@ public static class Esquema
 
         if (versao < 1)
             Versao1(con, tx);
+
+        if (versao < 2)
+            Versao2(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -91,6 +94,57 @@ public static class Esquema
                 ('Em atraso',    2, 0),
                 ('Concluído',    3, 1);
             """);
+    }
+
+    /// <summary>
+    /// Remove a coluna "Em atraso". Atraso é consequência do prazo, não um
+    /// estado que se escolhe — o cartão vencido passa a ser destacado em
+    /// qualquer coluna. As tarefas que estavam ali vão para "Em andamento",
+    /// ou para a primeira coluna que não encerra o trabalho.
+    ///
+    /// A versão 1 acima não é reescrita de propósito: ela registra o que os
+    /// bancos antigos realmente receberam. Cada mudança entra como um passo
+    /// novo, e é isso que permite atualizar sem perder nada.
+    /// </summary>
+    private static void Versao2(SqliteConnection con, SqliteTransaction tx)
+    {
+        var atrasoId = EscalarInt(con, tx,
+            "SELECT id FROM coluna WHERE nome = 'Em atraso' LIMIT 1;");
+
+        if (atrasoId is null)
+            return;
+
+        var destinoId = EscalarInt(con, tx,
+            "SELECT id FROM coluna WHERE nome = 'Em andamento' LIMIT 1;")
+            ?? EscalarInt(con, tx,
+                $"SELECT id FROM coluna WHERE conclui = 0 AND id <> {atrasoId} ORDER BY ordem LIMIT 1;");
+
+        if (destinoId is null)
+            return;
+
+        Executar(con, tx, $"""
+            UPDATE tarefa
+               SET coluna_id = {destinoId},
+                   ordem     = ordem + COALESCE((SELECT MAX(ordem) + 1 FROM tarefa WHERE coluna_id = {destinoId}), 0)
+             WHERE coluna_id = {atrasoId};
+
+            DELETE FROM coluna WHERE id = {atrasoId};
+            """);
+
+        // Fecha o buraco deixado na sequência das colunas.
+        Executar(con, tx, """
+            UPDATE coluna
+               SET ordem = (SELECT COUNT(*) FROM coluna c2 WHERE c2.ordem < coluna.ordem);
+            """);
+    }
+
+    private static int? EscalarInt(SqliteConnection con, SqliteTransaction tx, string sql)
+    {
+        using var cmd = con.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        var r = cmd.ExecuteScalar();
+        return r is null || r is DBNull ? null : Convert.ToInt32(r);
     }
 
     private static int LerVersao(SqliteConnection con)

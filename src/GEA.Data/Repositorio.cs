@@ -61,6 +61,15 @@ public sealed class Repositorio(Banco banco)
         cmd.ExecuteNonQuery();
     }
 
+    public int ContarTarefasDaColuna(int colunaId)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM tarefa WHERE coluna_id = $id;";
+        cmd.Parameters.AddWithValue("$id", colunaId);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
     /// <summary>Só remove se estiver vazia — evita apagar trabalho sem querer.</summary>
     public bool ExcluirColunaSeVazia(int id)
     {
@@ -278,6 +287,7 @@ public sealed class Repositorio(Banco banco)
         cmd.ExecuteNonQuery();
     }
 
+
     // ------------------------------------------------------- primeira abertura
 
     /// <summary>
@@ -330,7 +340,7 @@ public sealed class Repositorio(Banco banco)
         Nova("Estudo preliminar — implantação", "Em andamento", casa, Prioridade.Alta, 5,
              ["Definir recuos", "Estudo de insolação", "Fluxos internos"]);
         Nova("Detalhamento das esquadrias", "A fazer", casa, Prioridade.Baixa, 21, []);
-        Nova("Aprovação na prefeitura", "Em atraso", casa, Prioridade.Alta, -3,
+        Nova("Aprovação na prefeitura", "Em andamento", casa, Prioridade.Alta, -3,
              ["Montar prancha", "Protocolar"]);
         Nova("Medição da loja", "Concluído", loja, Prioridade.Media, -20, []);
         Nova("Layout comercial", "Em andamento", loja, Prioridade.Media, 9,

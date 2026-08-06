@@ -5,188 +5,188 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
              x:Class="GEA.App.Views.TarefasView"
-             x:DataType="vm:TarefasViewModel">
+             x:DataType="vm:TarefasViewModel"
+             DragDrop.AllowDrop="True">
 
-    <DockPanel Margin="6,6,0,0">
+    <Panel>
+        <DockPanel Margin="6,6,0,0">
 
-        <!-- Cabeçalho do módulo -->
-        <Border Classes="bento accent" DockPanel.Dock="Top"
-                Margin="0,0,30,14" Padding="26,18">
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="Tarefas" FontSize="25" FontWeight="Bold" />
-                    <TextBlock Text="Quadro Kanban das atividades do escritório."
-                               FontSize="12" Margin="0,6,0,0"
-                               Foreground="{StaticResource OnAccentSoft}" />
-                </StackPanel>
+            <!-- Cabeçalho do módulo -->
+            <Border Classes="bento accent" DockPanel.Dock="Top"
+                    Margin="0,0,30,14" Padding="26,18">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Tarefas" FontSize="25" FontWeight="Bold" />
+                        <TextBlock Text="Quadro Kanban das atividades do escritório."
+                                   FontSize="12" Margin="0,6,0,0"
+                                   Foreground="{StaticResource OnAccentSoft}" />
+                    </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
-                            VerticalAlignment="Center">
-                    <Border Background="#33FFFFFF" CornerRadius="8" Padding="12,7"
-                            IsVisible="{Binding TemAtrasadas}">
-                        <StackPanel Orientation="Horizontal" Spacing="7">
-                            <TextBlock Text="{Binding TotalAtrasadas}" FontWeight="Bold" FontSize="12" />
-                            <TextBlock Text="em atraso" FontSize="12"
-                                       Foreground="{StaticResource OnAccentSoft}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Button Classes="ghost" Content="+ coluna"
-                            Command="{Binding AdicionarColunaCommand}" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Quadro -->
-        <ScrollViewer HorizontalScrollBarVisibility="Auto"
-                      VerticalScrollBarVisibility="Disabled"
-                      Padding="0,0,0,14">
-            <ItemsControl ItemsSource="{Binding Colunas}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="12" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ColunaViewModel">
-
-                        <Border Classes="raia" Width="272" Tag="{Binding}" DragDrop.AllowDrop="True">
-                            <DockPanel>
-
-                                <!-- Cabeçalho da coluna -->
-                                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,2,4,12">
-
-                                    <TextBlock Grid.Column="0"
-                                               Text="{Binding Nome}"
-                                               FontSize="12.5" FontWeight="Bold"
-                                               VerticalAlignment="Center"
-                                               IsVisible="{Binding !Editando}"
-                                               DoubleTapped="Nome_DoubleTapped" />
-
-                                    <TextBox Grid.Column="0"
-                                             Text="{Binding Nome, Mode=TwoWay}"
-                                             Classes="inline"
-                                             IsVisible="{Binding Editando}"
-                                             KeyDown="NomeColuna_KeyDown"
-                                             LostFocus="NomeColuna_LostFocus" />
-
-                                    <Border Grid.Column="1"
-                                            Background="{StaticResource AccentSoft}"
-                                            CornerRadius="7" Padding="7,2"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Contagem}"
-                                                   FontSize="10.5" FontWeight="Medium"
-                                                   Foreground="{StaticResource Accent}" />
-                                    </Border>
-                                </Grid>
-
-                                <!-- Nova tarefa -->
-                                <TextBox DockPanel.Dock="Bottom"
-                                         Classes="nova"
-                                         Margin="0,10,0,0"
-                                         Watermark="+ nova tarefa"
-                                         Text="{Binding NovaTarefa, Mode=TwoWay}"
-                                         KeyDown="NovaTarefa_KeyDown" />
-
-                                <!-- Cartões -->
-                                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                              HorizontalScrollBarVisibility="Disabled">
-                                    <ItemsControl ItemsSource="{Binding Tarefas}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Spacing="8" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:TarefaViewModel">
-
-                                                <Border Classes="cartao"
-                                                        Classes.atrasado="{Binding Atrasada}"
-                                                        Classes.feito="{Binding Concluida}"
-                                                        Tag="{Binding}"
-                                                        PointerPressed="Cartao_PointerPressed">
-                                                    <StackPanel Spacing="9">
-
-                                                        <!-- Projeto e prioridade -->
-                                                        <Grid ColumnDefinitions="Auto,*,Auto">
-                                                            <Border Grid.Column="0"
-                                                                    IsVisible="{Binding TemProjeto}"
-                                                                    Background="{StaticResource Bg}"
-                                                                    CornerRadius="5" Padding="6,2">
-                                                                <TextBlock Text="{Binding ProjetoCodigo}"
-                                                                           FontSize="9.5" FontWeight="Medium"
-                                                                           Foreground="{StaticResource TextSecondary}" />
-                                                            </Border>
-
-                                                            <Border Grid.Column="2"
-                                                                    Width="7" Height="7" CornerRadius="3.5"
-                                                                    VerticalAlignment="Center"
-                                                                    IsVisible="{Binding PrioridadeAlta}"
-                                                                    ToolTip.Tip="Prioridade alta"
-                                                                    Background="{StaticResource Accent}" />
-
-                                                            <Border Grid.Column="2"
-                                                                    Width="7" Height="7" CornerRadius="3.5"
-                                                                    VerticalAlignment="Center"
-                                                                    IsVisible="{Binding PrioridadeMedia}"
-                                                                    ToolTip.Tip="Prioridade média"
-                                                                    Background="{StaticResource AccentSoft}"
-                                                                    BorderBrush="{StaticResource Accent}"
-                                                                    BorderThickness="1" />
-                                                        </Grid>
-
-                                                        <TextBlock Text="{Binding Titulo}"
-                                                                   FontSize="12.5" FontWeight="Medium"
-                                                                   TextWrapping="Wrap" LineHeight="18" />
-
-                                                        <!-- Checklist -->
-                                                        <StackPanel Spacing="5" IsVisible="{Binding TemChecklist}">
-                                                            <ProgressBar Height="3"
-                                                                         Minimum="0" Maximum="1"
-                                                                         Value="{Binding ChecklistFracao}"
-                                                                         Foreground="{StaticResource Accent}"
-                                                                         Background="{StaticResource Bg}" />
-                                                            <TextBlock Text="{Binding ChecklistTexto}"
-                                                                       FontSize="10"
-                                                                       Foreground="{StaticResource TextMuted}" />
-                                                        </StackPanel>
-
-                                                        <!-- Prazo e responsável -->
-                                                        <Grid ColumnDefinitions="*,Auto">
-                                                            <TextBlock Grid.Column="0"
-                                                                       Classes.vencido="{Binding Atrasada}"
-                                                                       Text="{Binding PrazoTexto}"
-                                                                       IsVisible="{Binding TemPrazo}"
-                                                                       FontSize="10.5"
-                                                                       VerticalAlignment="Center"
-                                                                       Foreground="{StaticResource TextMuted}" />
-
-                                                            <Border Grid.Column="1"
-                                                                    IsVisible="{Binding TemResponsavel}"
-                                                                    Width="21" Height="21" CornerRadius="10.5"
-                                                                    Background="{StaticResource AccentSoft}">
-                                                                <TextBlock Text="{Binding ResponsavelIniciais}"
-                                                                           FontSize="9" FontWeight="Medium"
-                                                                           HorizontalAlignment="Center"
-                                                                           VerticalAlignment="Center"
-                                                                           Foreground="{StaticResource Accent}" />
-                                                            </Border>
-                                                        </Grid>
-
-                                                    </StackPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-
-                            </DockPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                                VerticalAlignment="Center">
+                        <Border Background="#33FFFFFF" CornerRadius="8" Padding="12,7"
+                                IsVisible="{Binding TemAtrasadas}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <TextBlock Text="{Binding TotalAtrasadas}" FontWeight="Bold" FontSize="12" />
+                                <TextBlock Text="em atraso" FontSize="12"
+                                           Foreground="{StaticResource OnAccentSoft}" />
+                            </StackPanel>
                         </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
-    </DockPanel>
+
+                        <Button Classes="ghost" Content="+ coluna"
+                                Command="{Binding AdicionarColunaCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Quadro -->
+            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled"
+                          Padding="0,0,0,14">
+                <ItemsControl ItemsSource="{Binding Colunas}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ColunaViewModel">
+
+                            <Border Classes="raia" Width="272" Tag="{Binding}" DragDrop.AllowDrop="True">
+                                <DockPanel>
+
+                                    <!-- Cabeçalho da coluna -->
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="4,2,0,12">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Nome}"
+                                                   FontSize="12.5" FontWeight="Bold"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding !Editando}"
+                                                   ToolTip.Tip="Duplo clique para renomear"
+                                                   DoubleTapped="Nome_DoubleTapped" />
+
+                                        <TextBox Grid.Column="0"
+                                                 Text="{Binding Nome, Mode=TwoWay}"
+                                                 Classes="inline"
+                                                 IsVisible="{Binding Editando}"
+                                                 KeyDown="NomeColuna_KeyDown"
+                                                 LostFocus="NomeColuna_LostFocus" />
+
+                                        <Border Grid.Column="1"
+                                                Background="{StaticResource AccentSoft}"
+                                                CornerRadius="7" Padding="7,2"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Contagem}"
+                                                       FontSize="10.5" FontWeight="Medium"
+                                                       Foreground="{StaticResource Accent}" />
+                                        </Border>
+
+                                        <Button Grid.Column="2"
+                                                Classes="apagarColuna"
+                                                ToolTip.Tip="Apagar coluna"
+                                                Click="ApagarColuna_Click">
+                                            <Path Data="M 0,0 L 8,8 M 8,0 L 0,8" />
+                                        </Button>
+                                    </Grid>
+
+                                    <!-- Nova tarefa -->
+                                    <TextBox DockPanel.Dock="Bottom"
+                                             Classes="nova"
+                                             Margin="0,10,0,0"
+                                             Watermark="+ nova tarefa"
+                                             Text="{Binding NovaTarefa, Mode=TwoWay}"
+                                             KeyDown="NovaTarefa_KeyDown" />
+
+                                    <!-- Cartões -->
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsControl ItemsSource="{Binding Tarefas}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="8" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:TarefaViewModel">
+
+                                                    <Border Classes="cartao"
+                                                            Classes.atrasado="{Binding Atrasada}"
+                                                            Classes.feito="{Binding Concluida}"
+                                                            Tag="{Binding}"
+                                                            PointerPressed="Cartao_PointerPressed">
+                                                        <StackPanel Spacing="9">
+
+                                                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                                                <Border Grid.Column="0" Classes="chip"
+                                                                        IsVisible="{Binding TemProjeto}">
+                                                                    <TextBlock Classes="chipTexto"
+                                                                               Text="{Binding ProjetoCodigo}" />
+                                                                </Border>
+
+                                                                <Border Grid.Column="2" Classes="ponto"
+                                                                        IsVisible="{Binding PrioridadeAlta}"
+                                                                        ToolTip.Tip="Prioridade alta" />
+
+                                                                <Border Grid.Column="2" Classes="ponto meio"
+                                                                        IsVisible="{Binding PrioridadeMedia}"
+                                                                        ToolTip.Tip="Prioridade média" />
+                                                            </Grid>
+
+                                                            <TextBlock Classes="tituloCartao" Text="{Binding Titulo}" />
+
+                                                            <StackPanel Spacing="5" IsVisible="{Binding TemChecklist}">
+                                                                <ProgressBar Classes="check"
+                                                                             Minimum="0" Maximum="1"
+                                                                             Value="{Binding ChecklistFracao}" />
+                                                                <TextBlock Classes="meta" Text="{Binding ChecklistTexto}" />
+                                                            </StackPanel>
+
+                                                            <Grid ColumnDefinitions="*,Auto">
+                                                                <TextBlock Grid.Column="0" Classes="meta"
+                                                                           Text="{Binding PrazoTexto}"
+                                                                           IsVisible="{Binding TemPrazo}"
+                                                                           VerticalAlignment="Center" />
+
+                                                                <Border Grid.Column="1" Classes="avatar"
+                                                                        IsVisible="{Binding TemResponsavel}">
+                                                                    <TextBlock Classes="avatarTexto"
+                                                                               Text="{Binding ResponsavelIniciais}" />
+                                                                </Border>
+                                                            </Grid>
+
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ===== Fantasma que acompanha o mouse durante o arrasto ===== -->
+        <Canvas x:Name="CamadaArrasto" IsHitTestVisible="False">
+            <Panel x:Name="Fantasma" Width="244" IsVisible="False" Opacity="0.94">
+                <Border Background="{StaticResource CardSolid}" CornerRadius="11" Padding="13,12">
+                    <StackPanel Spacing="7">
+                        <TextBlock x:Name="FantasmaProjeto" Classes="chipTexto" />
+                        <TextBlock x:Name="FantasmaTitulo" Classes="tituloCartao" />
+                    </StackPanel>
+                </Border>
+                <Rectangle RadiusX="11" RadiusY="11"
+                           Stroke="{StaticResource Accent}"
+                           StrokeThickness="1.6"
+                           StrokeDashArray="4,3"
+                           StrokeLineCap="Round" />
+            </Panel>
+        </Canvas>
+    </Panel>
 </UserControl>
