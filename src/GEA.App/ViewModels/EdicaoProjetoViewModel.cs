@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GEA.Core.Modelos;
@@ -25,7 +26,20 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
 
     [ObservableProperty] public partial string Nome { get; set; } = "";
     [ObservableProperty] public partial string Codigo { get; set; } = "";
-    [ObservableProperty] public partial string Cliente { get; set; } = "";
+    /// <summary>
+    /// Texto digitado no campo de cliente. Pode ser um contato escolhido da
+    /// lista ou um nome solto — as duas coisas continuam valendo.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeCriarContato), nameof(SituacaoCliente))]
+    public partial string Cliente { get; set; } = "";
+
+    /// <summary>Contatos marcados como cliente, oferecidos na busca.</summary>
+    public ObservableCollection<Contato> Clientes { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeCriarContato), nameof(SituacaoCliente))]
+    public partial Contato? ClienteSelecionado { get; set; }
     [ObservableProperty] public partial SituacaoProjeto Situacao { get; set; }
     [ObservableProperty] public partial DateTime? Inicio { get; set; }
     [ObservableProperty] public partial DateTime? Entrega { get; set; }
@@ -38,7 +52,10 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
 
         Nome = projeto.Nome;
         Codigo = projeto.Codigo;
+
+        RecarregarClientes();
         Cliente = projeto.Cliente;
+        ClienteSelecionado = Clientes.FirstOrDefault(c => c.Id == projeto.ContatoId);
         Situacao = projeto.Situacao;
         Inicio = projeto.Inicio?.ToDateTime(TimeOnly.MinValue);
         Entrega = projeto.Entrega?.ToDateTime(TimeOnly.MinValue);
@@ -104,7 +121,58 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
     public void ConfirmarCliente()
     {
         Cliente = Cliente.Trim();
+
+        // Digitar o nome exato de um contato vale como escolher da lista.
+        ClienteSelecionado ??= Clientes.FirstOrDefault(
+            c => string.Equals(c.Nome, Cliente, StringComparison.CurrentCultureIgnoreCase));
+
+        // Apagar o texto desfaz o vínculo.
+        if (string.IsNullOrEmpty(Cliente))
+            ClienteSelecionado = null;
+
         Gravar();
+    }
+
+    partial void OnClienteSelecionadoChanged(Contato? value)
+    {
+        if (value is not null)
+            Cliente = value.Nome;
+
+        Gravar();
+    }
+
+    public bool ClienteVinculado => ClienteSelecionado is not null;
+
+    public bool PodeCriarContato =>
+        !string.IsNullOrWhiteSpace(Cliente) && ClienteSelecionado is null;
+
+    public string SituacaoCliente => ClienteSelecionado is not null
+        ? "ligado ao cadastro de contatos"
+        : string.IsNullOrWhiteSpace(Cliente)
+            ? ""
+            : "não está no cadastro";
+
+    /// <summary>
+    /// Cadastra o nome digitado como contato cliente e já o vincula. Evita a
+    /// ida e volta até o módulo de Contatos no meio da criação de um projeto.
+    /// </summary>
+    [RelayCommand]
+    private void CriarContatoCliente()
+    {
+        var nome = Cliente.Trim();
+        if (string.IsNullOrEmpty(nome))
+            return;
+
+        var id = _repo.CriarContato(nome);
+        RecarregarClientes();
+        ClienteSelecionado = Clientes.FirstOrDefault(c => c.Id == id);
+    }
+
+    private void RecarregarClientes()
+    {
+        Clientes.Clear();
+        foreach (var c in _repo.ListarContatosPorPapel(PapelContato.Cliente))
+            Clientes.Add(c);
     }
 
     public void ConfirmarTudo()
@@ -130,7 +198,8 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
 
         _projeto.Nome = Nome;
         _projeto.Codigo = Codigo;
-        _projeto.Cliente = Cliente;
+        _projeto.Cliente = ClienteSelecionado?.Nome ?? Cliente;
+        _projeto.ContatoId = ClienteSelecionado?.Id;
         _projeto.Situacao = Situacao;
         _projeto.Inicio = Inicio is { } i ? DateOnly.FromDateTime(i) : null;
         _projeto.Entrega = Entrega is { } e ? DateOnly.FromDateTime(e) : null;

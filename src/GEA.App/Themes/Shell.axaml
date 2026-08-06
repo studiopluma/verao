@@ -1011,4 +1011,43 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
+    <!-- Campo de busca com lista, usado no cliente do projeto -->
+    <Style Selector="AutoCompleteBox.campo">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+
+    <Style Selector="AutoCompleteBox.campo /template/ TextBox#PART_TextBox">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Padding" Value="11,9" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <Style Selector="AutoCompleteBox.campo /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    </Style>
+
+    <Style Selector="AutoCompleteBox.campo /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <!-- Dica sob o campo: cinza quando é texto solto, terracota quando ligado -->
+    <Style Selector="TextBlock.dica">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="TextBlock.dica.ligado">
+        <Setter Property="Foreground" Value="{StaticResource AccentDark}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style Selector="Button.compacto">
+        <Setter Property="Padding" Value="11,5" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+
 </Styles>

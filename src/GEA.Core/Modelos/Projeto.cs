@@ -10,10 +10,16 @@ public sealed class Projeto
     public string Codigo { get; set; } = "";
 
     /// <summary>
-    /// Nome do cliente em texto livre. Quando existir o módulo de Contatos,
-    /// isto vira um vínculo com o cadastro.
+    /// Nome do cliente. Quando há vínculo com um contato, guarda o nome dele
+    /// para que a lista continue legível sem consultar outra tabela; sem
+    /// vínculo, é texto livre.
     /// </summary>
     public string Cliente { get; set; } = "";
+
+    /// <summary>Contato ligado a este projeto, quando houver.</summary>
+    public int? ContatoId { get; set; }
+
+    public bool ClienteCadastrado => ContatoId is not null;
 
     public SituacaoProjeto Situacao { get; set; } = SituacaoProjeto.Ativo;
 

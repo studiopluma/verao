@@ -119,7 +119,7 @@ public sealed class Repositorio(Banco banco)
     public sealed record ProjetoNoPainel(Projeto Projeto, int TarefasAbertas, int TarefasConcluidas);
 
     private const string CamposProjeto =
-        "id, nome, codigo, cliente, situacao, inicio, entrega, criado_em";
+        "id, nome, codigo, cliente, situacao, inicio, entrega, criado_em, contato_id";
 
     private static Projeto LerProjeto(SqliteDataReader r) => new()
     {
@@ -130,7 +130,8 @@ public sealed class Repositorio(Banco banco)
         Situacao = (SituacaoProjeto)r.GetInt32(4),
         Inicio = r.IsDBNull(5) ? null : DateOnly.ParseExact(r.GetString(5), Iso),
         Entrega = r.IsDBNull(6) ? null : DateOnly.ParseExact(r.GetString(6), Iso),
-        CriadoEm = DateTime.Parse(r.GetString(7))
+        CriadoEm = DateTime.Parse(r.GetString(7)),
+        ContatoId = r.IsDBNull(8) ? null : r.GetInt32(8)
     };
 
     /// <summary>
@@ -184,7 +185,7 @@ public sealed class Repositorio(Banco banco)
         var lista = new List<ProjetoNoPainel>();
         using var r = cmd.ExecuteReader();
         while (r.Read())
-            lista.Add(new ProjetoNoPainel(LerProjeto(r), r.GetInt32(8), r.GetInt32(9)));
+            lista.Add(new ProjetoNoPainel(LerProjeto(r), r.GetInt32(9), r.GetInt32(10)));
         return lista;
     }
 
@@ -210,17 +211,19 @@ public sealed class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
             UPDATE projeto
-               SET nome     = $nome,
-                   codigo   = $codigo,
-                   cliente  = $cliente,
-                   situacao = $situacao,
-                   inicio   = $inicio,
-                   entrega  = $entrega
+               SET nome       = $nome,
+                   codigo     = $codigo,
+                   cliente    = $cliente,
+                   contato_id = $contato,
+                   situacao   = $situacao,
+                   inicio     = $inicio,
+                   entrega    = $entrega
              WHERE id = $id;
             """;
         cmd.Parameters.AddWithValue("$nome", p.Nome);
         cmd.Parameters.AddWithValue("$codigo", p.Codigo);
         cmd.Parameters.AddWithValue("$cliente", p.Cliente);
+        cmd.Parameters.AddWithValue("$contato", (object?)p.ContatoId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$situacao", (int)p.Situacao);
         cmd.Parameters.AddWithValue("$inicio", p.Inicio is { } i ? i.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$entrega", p.Entrega is { } e ? e.ToString(Iso) : DBNull.Value);
@@ -608,6 +611,10 @@ public sealed class Repositorio(Banco banco)
             lista.Add(LerContato(r));
         return lista;
     }
+
+    /// <summary>Contatos de um papel específico, para os campos de escolha.</summary>
+    public List<Contato> ListarContatosPorPapel(PapelContato papel) =>
+        ListarContatos(papel: papel);
 
     public int CriarContato(string nome = "Novo contato")
     {

@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 5;
+    private const int VersaoAtual = 6;
 
     public static void Garantir(Banco banco)
     {
@@ -35,6 +35,9 @@ public static class Esquema
 
         if (versao < 5)
             Versao5(con, tx);
+
+        if (versao < 6)
+            Versao6(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -214,6 +217,27 @@ public static class Esquema
 
             CREATE INDEX ix_contato_nome ON contato(nome);
             CREATE INDEX ix_contato_doc  ON contato(documento);
+            """);
+    }
+
+    /// <summary>
+    /// O cliente do projeto passa a poder apontar para o cadastro de contatos.
+    /// O texto livre continua existindo: projetos antigos, ou clientes que
+    /// ninguém quis cadastrar, seguem funcionando sem vínculo.
+    ///
+    /// Projetos cujo texto bate exatamente com o nome de um contato já saem
+    /// amarrados — o resto fica para o usuário escolher quando abrir o projeto.
+    /// </summary>
+    private static void Versao6(SqliteConnection con, SqliteTransaction tx)
+    {
+        Executar(con, tx, """
+            ALTER TABLE projeto ADD COLUMN contato_id INTEGER
+                REFERENCES contato(id) ON DELETE SET NULL;
+
+            UPDATE projeto
+               SET contato_id = (SELECT c.id FROM contato c
+                                  WHERE c.nome = projeto.cliente LIMIT 1)
+             WHERE cliente <> '';
             """);
     }
 

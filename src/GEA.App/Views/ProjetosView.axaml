@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GEA.App.ViewModels"
+             xmlns:modelos="using:GEA.Core.Modelos"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
@@ -175,9 +176,45 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Classes="rotulo" Text="CLIENTE" />
-                                <TextBox Classes="campo"
-                                         Text="{Binding Edicao.Cliente, Mode=TwoWay}"
-                                         LostFocus="Cliente_LostFocus" KeyDown="Cliente_KeyDown" />
+
+                                <!-- Busca sobre os contatos marcados como cliente.
+                                     Aceita também um nome que não esteja no cadastro. -->
+                                <AutoCompleteBox Classes="campo"
+                                                 FilterMode="ContainsOrdinal"
+                                                 MinimumPrefixLength="0"
+                                                 MaxDropDownHeight="220"
+                                                 PlaceholderText="buscar ou digitar"
+                                                 ItemsSource="{Binding Edicao.Clientes}"
+                                                 ValueMemberBinding="{Binding Nome}"
+                                                 Text="{Binding Edicao.Cliente, Mode=TwoWay}"
+                                                 SelectedItem="{Binding Edicao.ClienteSelecionado, Mode=TwoWay}"
+                                                 LostFocus="Cliente_LostFocus"
+                                                 KeyDown="Cliente_KeyDown">
+                                    <AutoCompleteBox.ItemTemplate>
+                                        <DataTemplate x:DataType="modelos:Contato">
+                                            <StackPanel Spacing="1" Margin="0,2">
+                                                <TextBlock Text="{Binding Nome}" FontSize="12.5" />
+                                                <TextBlock Text="{Binding Cidade}"
+                                                           FontSize="10.5"
+                                                           Foreground="{StaticResource TextMuted}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </AutoCompleteBox.ItemTemplate>
+                                </AutoCompleteBox>
+
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Edicao.SituacaoCliente}"
+                                               Classes="dica"
+                                               Classes.ligado="{Binding Edicao.ClienteVinculado}"
+                                               VerticalAlignment="Center" />
+
+                                    <Button Grid.Column="1"
+                                            Classes="secundario compacto"
+                                            Content="cadastrar contato"
+                                            IsVisible="{Binding Edicao.PodeCriarContato}"
+                                            Command="{Binding Edicao.CriarContatoClienteCommand}" />
+                                </Grid>
                             </StackPanel>
 
                             <StackPanel Spacing="6">
