@@ -1,0 +1,25 @@
+namespace GEA.Core.Modelos;
+
+public sealed class Tarefa
+{
+    public int Id { get; set; }
+    public string Titulo { get; set; } = "";
+    public string Descricao { get; set; } = "";
+
+    public int? ProjetoId { get; set; }
+    public int? MembroId { get; set; }
+    public int ColunaId { get; set; }
+
+    public Prioridade Prioridade { get; set; } = Prioridade.Media;
+    public DateOnly? Prazo { get; set; }
+
+    /// <summary>Posição dentro da coluna. Menor number aparece em cima.</summary>
+    public int Ordem { get; set; }
+
+    public DateTime CriadaEm { get; set; } = DateTime.Now;
+    public DateTime? ConcluidaEm { get; set; }
+
+    /// <summary>Vencida e ainda não concluída.</summary>
+    public bool EstaAtrasada(DateOnly hoje) =>
+        ConcluidaEm is null && Prazo is { } p && p < hoje;
+}

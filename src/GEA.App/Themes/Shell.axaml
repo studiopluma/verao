@@ -116,4 +116,91 @@
         <Setter Property="Stroke" Value="{StaticResource AccentDark}" />
     </Style>
 
+    <!-- ===== Quadro de tarefas ===== -->
+
+    <!-- Raia (coluna do quadro) -->
+    <Style Selector="Border.raia">
+        <Setter Property="Background" Value="#66FFFFFF" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+
+    <!-- Cartão de tarefa -->
+    <Style Selector="Border.cartao">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="11" />
+        <Setter Property="Padding" Value="13,12" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Border.cartao:pointerover">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <!-- Prazo vencido: faixa terracota à esquerda, em qualquer coluna -->
+    <Style Selector="Border.cartao.atrasado">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        <Setter Property="BorderThickness" Value="2,1,1,1" />
+    </Style>
+
+    <Style Selector="Border.cartao.feito">
+        <Setter Property="Opacity" Value="0.62" />
+    </Style>
+
+    <Style Selector="TextBlock.vencido">
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <!-- Caixa de texto discreta, usada no cabeçalho da coluna -->
+    <Style Selector="TextBox.inline">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Padding" Value="4,2" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <!-- Caixa de nova tarefa no rodapé da coluna -->
+    <Style Selector="TextBox.nova">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <Style Selector="TextBox.nova:focus">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <!-- Botão discreto sobre o cabeçalho terracota -->
+    <Style Selector="Button.ghost">
+        <Setter Property="Background" Value="#33FFFFFF" />
+        <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="13,7" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <Style Selector="Button.ghost /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#33FFFFFF" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="#4DFFFFFF" />
+    </Style>
+
 </Styles>

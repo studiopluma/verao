@@ -121,88 +121,10 @@
 
                 </DockPanel>
 
-                <!-- Grade bentô -->
-                <Grid Grid.Column="1"
-                      Margin="6,6,30,30"
-                      ColumnDefinitions="*,*,*"
-                      RowDefinitions="Auto,*,0.9*"
-                      ColumnSpacing="14"
-                      RowSpacing="14">
+                <!-- Conteúdo do módulo selecionado -->
+                <ContentControl Grid.Column="1"
+                                Content="{Binding SelectedSection.Conteudo}" />
 
-                    <!-- Cabeçalho do módulo -->
-                    <Border Classes="bento accent" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
-                            Padding="26,20">
-                        <StackPanel>
-                            <TextBlock Text="{Binding SelectedSection.Title}"
-                                       FontSize="25"
-                                       FontWeight="Bold" />
-                            <TextBlock Text="{Binding SelectedSection.Subtitle}"
-                                       FontSize="12"
-                                       Margin="0,6,0,0"
-                                       TextWrapping="Wrap"
-                                       Foreground="{StaticResource OnAccentSoft}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Três previstos -->
-                    <Border Classes="bento" Grid.Row="1" Grid.Column="0">
-                        <StackPanel>
-                            <TextBlock Classes="num" Text="01" />
-                            <TextBlock Text="{Binding SelectedSection.Planned[0]}"
-                                       FontSize="12.5" Margin="0,10,0,0"
-                                       TextWrapping="Wrap" LineHeight="19"
-                                       Foreground="{StaticResource TextSecondary}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Classes="bento" Grid.Row="1" Grid.Column="1">
-                        <StackPanel>
-                            <TextBlock Classes="num" Text="02" />
-                            <TextBlock Text="{Binding SelectedSection.Planned[1]}"
-                                       FontSize="12.5" Margin="0,10,0,0"
-                                       TextWrapping="Wrap" LineHeight="19"
-                                       Foreground="{StaticResource TextSecondary}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Classes="bento" Grid.Row="1" Grid.Column="2">
-                        <StackPanel>
-                            <TextBlock Classes="num" Text="03" />
-                            <TextBlock Text="{Binding SelectedSection.Planned[2]}"
-                                       FontSize="12.5" Margin="0,10,0,0"
-                                       TextWrapping="Wrap" LineHeight="19"
-                                       Foreground="{StaticResource TextSecondary}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Quarto previsto, largo -->
-                    <Border Classes="bento" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Classes="num" Text="04" />
-                            <TextBlock Text="{Binding SelectedSection.Planned[3]}"
-                                       FontSize="12.5" Margin="0,10,0,0"
-                                       TextWrapping="Wrap" LineHeight="19"
-                                       Foreground="{StaticResource TextSecondary}" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Estado -->
-                    <Border Classes="bento" Grid.Row="2" Grid.Column="2">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Classes="eyebrow" Text="ESTADO" />
-                            <TextBlock Text="Não construído"
-                                       FontSize="14"
-                                       FontWeight="Bold"
-                                       Margin="0,9,0,0" />
-                            <TextBlock Text="A janela confirma o ambiente."
-                                       FontSize="11"
-                                       Margin="0,5,0,0"
-                                       TextWrapping="Wrap"
-                                       Foreground="{StaticResource TextMuted}" />
-                        </StackPanel>
-                    </Border>
-
-                </Grid>
             </Grid>
         </DockPanel>
     </Panel>

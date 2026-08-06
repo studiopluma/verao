@@ -1,0 +1,112 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GEA.Data;
+
+namespace GEA.App.ViewModels;
+
+/// <summary>O quadro Kanban.</summary>
+public partial class TarefasViewModel : ViewModelBase
+{
+    private readonly Repositorio _repo;
+
+    public ObservableCollection<ColunaViewModel> Colunas { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemAtrasadas))]
+    public partial int TotalAtrasadas { get; set; }
+
+    public bool TemAtrasadas => TotalAtrasadas > 0;
+
+    public TarefasViewModel(Repositorio repo)
+    {
+        _repo = repo;
+        Carregar();
+    }
+
+    public void Carregar()
+    {
+        Colunas.Clear();
+
+        var porColuna = _repo.ListarTarefasDoQuadro()
+            .Select(d => new TarefaViewModel(d))
+            .GroupBy(t => t.ColunaId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        foreach (var c in _repo.ListarColunas())
+        {
+            var vm = new ColunaViewModel(c.Id, c.Nome, c.Conclui);
+            if (porColuna.TryGetValue(c.Id, out var tarefas))
+                foreach (var t in tarefas)
+                    vm.Tarefas.Add(t);
+            Colunas.Add(vm);
+        }
+
+        TotalAtrasadas = Colunas.SelectMany(c => c.Tarefas).Count(t => t.Atrasada);
+    }
+
+    // ------------------------------------------------------------------ colunas
+
+    [RelayCommand]
+    private void AdicionarColuna()
+    {
+        var id = _repo.CriarColuna("Nova coluna");
+        var vm = new ColunaViewModel(id, "Nova coluna", false) { Editando = true };
+        Colunas.Add(vm);
+    }
+
+    /// <summary>Grava o nome digitado no cabeçalho da coluna.</summary>
+    public void ConfirmarNomeColuna(ColunaViewModel coluna)
+    {
+        coluna.Editando = false;
+
+        var nome = coluna.Nome.Trim();
+        if (string.IsNullOrEmpty(nome))
+        {
+            Carregar();
+            return;
+        }
+
+        coluna.Nome = nome;
+        _repo.RenomearColuna(coluna.Id, nome);
+    }
+
+    [RelayCommand]
+    private void ExcluirColuna(ColunaViewModel coluna)
+    {
+        if (_repo.ExcluirColunaSeVazia(coluna.Id))
+            Colunas.Remove(coluna);
+    }
+
+    // ------------------------------------------------------------------ tarefas
+
+    /// <summary>Cria a tarefa digitada no rodapé da coluna.</summary>
+    public void AdicionarTarefa(ColunaViewModel coluna)
+    {
+        var titulo = coluna.NovaTarefa.Trim();
+        if (string.IsNullOrEmpty(titulo))
+            return;
+
+        var projeto = _repo.ListarProjetos().FirstOrDefault();
+        _repo.CriarTarefa(titulo, coluna.Id, projeto?.Id);
+        coluna.NovaTarefa = "";
+        Carregar();
+    }
+
+    /// <summary>Move um cartão para outra coluna.</summary>
+    public void MoverTarefa(TarefaViewModel tarefa, ColunaViewModel destino)
+    {
+        if (tarefa.ColunaId == destino.Id)
+            return;
+
+        _repo.MoverTarefa(tarefa.Id, destino.Id, destino.Conclui);
+        Carregar();
+    }
+
+    [RelayCommand]
+    private void ExcluirTarefa(TarefaViewModel tarefa)
+    {
+        _repo.ExcluirTarefa(tarefa.Id);
+        Carregar();
+    }
+}

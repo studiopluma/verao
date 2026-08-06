@@ -1,0 +1,340 @@
+using GEA.Core.Modelos;
+using Microsoft.Data.Sqlite;
+
+namespace GEA.Data;
+
+/// <summary>
+/// Leitura e gravação de tudo que o quadro de tarefas precisa.
+/// Sem framework de ORM de propósito: o SQL fica visível e o aplicativo
+/// continua leve. Datas são guardadas como texto ISO para não depender do
+/// idioma da máquina.
+/// </summary>
+public sealed class Repositorio(Banco banco)
+{
+    private readonly Banco _banco = banco;
+
+    private const string Iso = "yyyy-MM-dd";
+
+    // ---------------------------------------------------------------- colunas
+
+    public List<Coluna> ListarColunas()
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT id, nome, ordem, conclui FROM coluna ORDER BY ordem, id;";
+
+        var lista = new List<Coluna>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            lista.Add(new Coluna
+            {
+                Id = r.GetInt32(0),
+                Nome = r.GetString(1),
+                Ordem = r.GetInt32(2),
+                Conclui = r.GetInt32(3) == 1
+            });
+        }
+        return lista;
+    }
+
+    public int CriarColuna(string nome)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO coluna (nome, ordem, conclui)
+            VALUES ($nome, COALESCE((SELECT MAX(ordem) + 1 FROM coluna), 0), 0);
+            SELECT last_insert_rowid();
+            """;
+        cmd.Parameters.AddWithValue("$nome", nome);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public void RenomearColuna(int id, string nome)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "UPDATE coluna SET nome = $nome WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$nome", nome);
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Só remove se estiver vazia — evita apagar trabalho sem querer.</summary>
+    public bool ExcluirColunaSeVazia(int id)
+    {
+        using var con = _banco.Abrir();
+
+        using var conta = con.CreateCommand();
+        conta.CommandText = "SELECT COUNT(*) FROM tarefa WHERE coluna_id = $id;";
+        conta.Parameters.AddWithValue("$id", id);
+        if (Convert.ToInt32(conta.ExecuteScalar()) > 0)
+            return false;
+
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "DELETE FROM coluna WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+        return true;
+    }
+
+    // --------------------------------------------------------------- projetos
+
+    public List<Projeto> ListarProjetos(bool somenteAtivos = true)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = somenteAtivos
+            ? "SELECT id, nome, codigo, cliente, ativo, criado_em FROM projeto WHERE ativo = 1 ORDER BY nome;"
+            : "SELECT id, nome, codigo, cliente, ativo, criado_em FROM projeto ORDER BY nome;";
+
+        var lista = new List<Projeto>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            lista.Add(new Projeto
+            {
+                Id = r.GetInt32(0),
+                Nome = r.GetString(1),
+                Codigo = r.GetString(2),
+                Cliente = r.GetString(3),
+                Ativo = r.GetInt32(4) == 1,
+                CriadoEm = DateTime.Parse(r.GetString(5))
+            });
+        }
+        return lista;
+    }
+
+    public int CriarProjeto(string nome, string codigo = "", string cliente = "")
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO projeto (nome, codigo, cliente, ativo, criado_em)
+            VALUES ($nome, $codigo, $cliente, 1, $criado);
+            SELECT last_insert_rowid();
+            """;
+        cmd.Parameters.AddWithValue("$nome", nome);
+        cmd.Parameters.AddWithValue("$codigo", codigo);
+        cmd.Parameters.AddWithValue("$cliente", cliente);
+        cmd.Parameters.AddWithValue("$criado", DateTime.Now.ToString("o"));
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    // ---------------------------------------------------------------- membros
+
+    public List<Membro> ListarMembros()
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT id, nome, iniciais, email, ativo FROM membro WHERE ativo = 1 ORDER BY nome;";
+
+        var lista = new List<Membro>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            lista.Add(new Membro
+            {
+                Id = r.GetInt32(0),
+                Nome = r.GetString(1),
+                Iniciais = r.GetString(2),
+                Email = r.GetString(3),
+                Ativo = r.GetInt32(4) == 1
+            });
+        }
+        return lista;
+    }
+
+    public int CriarMembro(string nome, string iniciais = "", string email = "")
+    {
+        if (string.IsNullOrWhiteSpace(iniciais))
+            iniciais = Iniciais(nome);
+
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO membro (nome, iniciais, email, ativo)
+            VALUES ($nome, $iniciais, $email, 1);
+            SELECT last_insert_rowid();
+            """;
+        cmd.Parameters.AddWithValue("$nome", nome);
+        cmd.Parameters.AddWithValue("$iniciais", iniciais);
+        cmd.Parameters.AddWithValue("$email", email);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public static string Iniciais(string nome)
+    {
+        var partes = nome.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (partes.Length == 0) return "?";
+        if (partes.Length == 1) return partes[0][..Math.Min(2, partes[0].Length)].ToUpperInvariant();
+        return $"{partes[0][0]}{partes[^1][0]}".ToUpperInvariant();
+    }
+
+    // ---------------------------------------------------------------- tarefas
+
+    /// <summary>Uma tarefa junto com os dados que o cartão mostra.</summary>
+    public sealed record TarefaNoQuadro(
+        Tarefa Tarefa,
+        string ProjetoNome,
+        string ProjetoCodigo,
+        string ResponsavelIniciais,
+        int ChecklistTotal,
+        int ChecklistFeitos);
+
+    public List<TarefaNoQuadro> ListarTarefasDoQuadro()
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            SELECT  t.id, t.titulo, t.descricao, t.projeto_id, t.membro_id, t.coluna_id,
+                    t.prioridade, t.prazo, t.ordem, t.criada_em, t.concluida_em,
+                    COALESCE(p.nome, ''), COALESCE(p.codigo, ''), COALESCE(m.iniciais, ''),
+                    (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id),
+                    (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id AND c.feito = 1)
+            FROM tarefa t
+            LEFT JOIN projeto p ON p.id = t.projeto_id
+            LEFT JOIN membro  m ON m.id = t.membro_id
+            ORDER BY t.coluna_id, t.ordem, t.id;
+            """;
+
+        var lista = new List<TarefaNoQuadro>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            var tarefa = new Tarefa
+            {
+                Id = r.GetInt32(0),
+                Titulo = r.GetString(1),
+                Descricao = r.GetString(2),
+                ProjetoId = r.IsDBNull(3) ? null : r.GetInt32(3),
+                MembroId = r.IsDBNull(4) ? null : r.GetInt32(4),
+                ColunaId = r.GetInt32(5),
+                Prioridade = (Prioridade)r.GetInt32(6),
+                Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
+                Ordem = r.GetInt32(8),
+                CriadaEm = DateTime.Parse(r.GetString(9)),
+                ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10))
+            };
+
+            lista.Add(new TarefaNoQuadro(
+                tarefa, r.GetString(11), r.GetString(12), r.GetString(13),
+                r.GetInt32(14), r.GetInt32(15)));
+        }
+        return lista;
+    }
+
+    public int CriarTarefa(string titulo, int colunaId, int? projetoId = null)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        // Se a tarefa já nasce numa coluna que encerra o trabalho, ela também já
+        // nasce concluída — senão apareceria como atrasada para sempre.
+        cmd.CommandText = """
+            INSERT INTO tarefa (titulo, descricao, projeto_id, coluna_id, prioridade, ordem, criada_em, concluida_em)
+            VALUES ($titulo, '', $projeto, $coluna, 1,
+                    COALESCE((SELECT MAX(ordem) + 1 FROM tarefa WHERE coluna_id = $coluna), 0),
+                    $criada,
+                    CASE WHEN (SELECT conclui FROM coluna WHERE id = $coluna) = 1
+                         THEN $criada ELSE NULL END);
+            SELECT last_insert_rowid();
+            """;
+        cmd.Parameters.AddWithValue("$titulo", titulo);
+        cmd.Parameters.AddWithValue("$projeto", (object?)projetoId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$coluna", colunaId);
+        cmd.Parameters.AddWithValue("$criada", DateTime.Now.ToString("o"));
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    /// <summary>
+    /// Move a tarefa para outra coluna. Se a coluna de destino encerra o
+    /// trabalho, grava a data de conclusão; ao sair dela, a data é apagada.
+    /// </summary>
+    public void MoverTarefa(int tarefaId, int colunaDestinoId, bool destinoConclui)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            UPDATE tarefa
+               SET coluna_id    = $coluna,
+                   ordem        = COALESCE((SELECT MAX(ordem) + 1 FROM tarefa WHERE coluna_id = $coluna), 0),
+                   concluida_em = CASE WHEN $conclui = 1 THEN COALESCE(concluida_em, $agora) ELSE NULL END
+             WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$coluna", colunaDestinoId);
+        cmd.Parameters.AddWithValue("$conclui", destinoConclui ? 1 : 0);
+        cmd.Parameters.AddWithValue("$agora", DateTime.Now.ToString("o"));
+        cmd.Parameters.AddWithValue("$id", tarefaId);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void ExcluirTarefa(int id)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "DELETE FROM tarefa WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    // ------------------------------------------------------- primeira abertura
+
+    /// <summary>
+    /// Na primeira vez, deixa o quadro com um exemplo de cada coisa para você
+    /// enxergar o formato. Some assim que existirem dados de verdade.
+    /// </summary>
+    public void SemearSePrimeiraVez()
+    {
+        using var con = _banco.Abrir();
+        using var conta = con.CreateCommand();
+        conta.CommandText = "SELECT COUNT(*) FROM tarefa;";
+        if (Convert.ToInt32(conta.ExecuteScalar()) > 0)
+            return;
+
+        var membro = CriarMembro("Mayckon", "MV");
+        var casa = CriarProjeto("Residência Vila Nova", "RVN", "Família Duarte");
+        var loja = CriarProjeto("Reforma Loja Centro", "RLC", "Ótica Miraflores");
+
+        var colunas = ListarColunas();
+        int Col(string nome) => colunas.First(c => c.Nome == nome).Id;
+
+        void Nova(string titulo, string coluna, int projeto, Prioridade p, int? diasAtePrazo, string[] check)
+        {
+            var id = CriarTarefa(titulo, Col(coluna), projeto);
+
+            using var con2 = _banco.Abrir();
+            using var up = con2.CreateCommand();
+            up.CommandText = "UPDATE tarefa SET prioridade = $p, prazo = $prazo, membro_id = $m WHERE id = $id;";
+            up.Parameters.AddWithValue("$p", (int)p);
+            up.Parameters.AddWithValue("$prazo", diasAtePrazo is null
+                ? DBNull.Value
+                : DateOnly.FromDateTime(DateTime.Today.AddDays(diasAtePrazo.Value)).ToString(Iso));
+            up.Parameters.AddWithValue("$m", membro);
+            up.Parameters.AddWithValue("$id", id);
+            up.ExecuteNonQuery();
+
+            for (var i = 0; i < check.Length; i++)
+            {
+                using var ci = con2.CreateCommand();
+                ci.CommandText = "INSERT INTO checklist_item (tarefa_id, texto, feito, ordem) VALUES ($t, $x, $f, $o);";
+                ci.Parameters.AddWithValue("$t", id);
+                ci.Parameters.AddWithValue("$x", check[i]);
+                ci.Parameters.AddWithValue("$f", i == 0 ? 1 : 0);
+                ci.Parameters.AddWithValue("$o", i);
+                ci.ExecuteNonQuery();
+            }
+        }
+
+        Nova("Levantamento do terreno", "Concluído", casa, Prioridade.Media, -12, []);
+        Nova("Estudo preliminar — implantação", "Em andamento", casa, Prioridade.Alta, 5,
+             ["Definir recuos", "Estudo de insolação", "Fluxos internos"]);
+        Nova("Detalhamento das esquadrias", "A fazer", casa, Prioridade.Baixa, 21, []);
+        Nova("Aprovação na prefeitura", "Em atraso", casa, Prioridade.Alta, -3,
+             ["Montar prancha", "Protocolar"]);
+        Nova("Medição da loja", "Concluído", loja, Prioridade.Media, -20, []);
+        Nova("Layout comercial", "Em andamento", loja, Prioridade.Media, 9,
+             ["Vitrine", "Balcão de atendimento", "Depósito", "Iluminação"]);
+        Nova("Orçamento de marcenaria", "A fazer", loja, Prioridade.Alta, 14, []);
+    }
+}

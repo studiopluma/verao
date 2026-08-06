@@ -1,0 +1,74 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using GEA.Core.Modelos;
+using GEA.Data;
+
+namespace GEA.App.ViewModels;
+
+/// <summary>Um cartão do quadro.</summary>
+public partial class TarefaViewModel : ViewModelBase
+{
+    public int Id { get; }
+    public string Titulo { get; }
+    public string ProjetoNome { get; }
+    public string ProjetoCodigo { get; }
+    public string ResponsavelIniciais { get; }
+    public Prioridade Prioridade { get; }
+    public DateOnly? Prazo { get; }
+    public int ChecklistTotal { get; }
+    public int ChecklistFeitos { get; }
+    public bool Concluida { get; }
+
+    [ObservableProperty]
+    public partial int ColunaId { get; set; }
+
+    public TarefaViewModel(Repositorio.TarefaNoQuadro dados)
+    {
+        var t = dados.Tarefa;
+        Id = t.Id;
+        Titulo = t.Titulo;
+        ColunaId = t.ColunaId;
+        Prioridade = t.Prioridade;
+        Prazo = t.Prazo;
+        Concluida = t.ConcluidaEm is not null;
+        ProjetoNome = dados.ProjetoNome;
+        ProjetoCodigo = dados.ProjetoCodigo;
+        ResponsavelIniciais = dados.ResponsavelIniciais;
+        ChecklistTotal = dados.ChecklistTotal;
+        ChecklistFeitos = dados.ChecklistFeitos;
+
+        var hoje = DateOnly.FromDateTime(DateTime.Today);
+        Atrasada = t.EstaAtrasada(hoje);
+        PrazoTexto = FormatarPrazo(t.Prazo, hoje, Concluida);
+    }
+
+    public bool Atrasada { get; }
+    public string PrazoTexto { get; }
+
+    public bool TemProjeto => !string.IsNullOrWhiteSpace(ProjetoCodigo);
+    public bool TemPrazo => Prazo is not null;
+    public bool TemResponsavel => !string.IsNullOrWhiteSpace(ResponsavelIniciais);
+    public bool TemChecklist => ChecklistTotal > 0;
+    public string ChecklistTexto => $"{ChecklistFeitos}/{ChecklistTotal}";
+    public double ChecklistFracao => ChecklistTotal == 0 ? 0 : (double)ChecklistFeitos / ChecklistTotal;
+
+    public bool PrioridadeAlta => Prioridade == Prioridade.Alta;
+    public bool PrioridadeMedia => Prioridade == Prioridade.Media;
+    public bool PrioridadeBaixa => Prioridade == Prioridade.Baixa;
+
+    private static string FormatarPrazo(DateOnly? prazo, DateOnly hoje, bool concluida)
+    {
+        if (prazo is not { } p) return "";
+        if (concluida) return p.ToString("dd MMM");
+
+        var dias = p.DayNumber - hoje.DayNumber;
+        return dias switch
+        {
+            0 => "hoje",
+            1 => "amanhã",
+            -1 => "ontem",
+            < 0 => $"{-dias} dias atrás",
+            <= 7 => $"em {dias} dias",
+            _ => p.ToString("dd MMM")
+        };
+    }
+}
