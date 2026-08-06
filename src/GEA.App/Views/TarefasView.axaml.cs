@@ -264,6 +264,12 @@ public partial class TarefasView : UserControl
         }
     }
 
+    private void ExcluirItemChecklist_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ItemChecklistViewModel item })
+            Modelo?.Edicao?.ExcluirItemCommand.Execute(item);
+    }
+
     private void NovoItem_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter)

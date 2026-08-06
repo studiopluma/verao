@@ -465,10 +465,14 @@
         <Setter Property="Width" Value="34" />
         <Setter Property="Template">
             <ControlTemplate>
+                <!-- Realce menor que a caixa, para não cobrir a borda dela -->
                 <Border Name="fundo"
+                        Width="26" Height="22"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
                         Background="Transparent"
-                        CornerRadius="7"
-                        Margin="0,0,2,0">
+                        CornerRadius="6"
+                        Margin="0,0,4,0">
                     <Canvas Width="14" Height="14"
                             HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Rectangle Canvas.Left="0.6" Canvas.Top="2.2"
