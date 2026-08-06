@@ -142,7 +142,14 @@
         <Setter Property="Padding" Value="13,9" />
     </Style>
 
-    <!-- Subtítulo editável sobre o cabeçalho terracota -->
+    <!--
+        Subtítulo editável sobre o cabeçalho terracota.
+
+        Atenção ao estado de foco: o tema do Avalonia pinta o fundo direto em
+        PART_BorderElement, ignorando a propriedade Background do controle.
+        Por isso todo estado de foco daqui em diante mira a parte interna. Sem
+        isso, o campo ficava branco com texto branco ao ser clicado.
+    -->
     <Style Selector="TextBox.subtitulo">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="7,4" />
@@ -153,6 +160,22 @@
         <Setter Property="BorderBrush" Value="#66FFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="7" />
+    </Style>
+
+    <Style Selector="TextBox.subtitulo:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="#40FFFFFF" />
+        <Setter Property="BorderBrush" Value="#8CFFFFFF" />
+    </Style>
+
+    <!-- Ao editar, vira uma caixa clara com texto escuro: sempre legível -->
+    <Style Selector="TextBox.subtitulo:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource OnAccent}" />
+    </Style>
+
+    <Style Selector="TextBox.subtitulo:focus">
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+        <Setter Property="CaretBrush" Value="{StaticResource TextPrimary}" />
     </Style>
 
 
@@ -296,6 +319,11 @@
     </Style>
 
     <!-- ===== Campos e botões do quadro ===== -->
+    <Style Selector="TextBox.inline:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
     <Style Selector="TextBox.inline">
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="FontWeight" Value="Bold" />
@@ -317,7 +345,7 @@
         <Setter Property="CornerRadius" Value="9" />
     </Style>
 
-    <Style Selector="TextBox.nova:focus">
+    <Style Selector="TextBox.nova:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{StaticResource CardSolid}" />
         <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
     </Style>
@@ -440,7 +468,7 @@
         <Setter Property="CornerRadius" Value="9" />
     </Style>
 
-    <Style Selector="TextBox.campo:focus">
+    <Style Selector="TextBox.campo:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{StaticResource CardSolid}" />
         <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
     </Style>
@@ -512,12 +540,14 @@
         <Setter Property="CornerRadius" Value="6" />
     </Style>
 
-    <Style Selector="TextBox.itemCheck:pointerover">
+    <Style Selector="TextBox.itemCheck:pointerover /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{StaticResource Bg}" />
     </Style>
 
-    <Style Selector="TextBox.itemCheck:focus">
-        <Setter Property="Background" Value="{StaticResource Bg}" />
+    <Style Selector="TextBox.itemCheck:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
     </Style>
 
     <!-- Prioridade: três botões que se comportam como um seletor -->
