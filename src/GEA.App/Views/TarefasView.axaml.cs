@@ -4,7 +4,6 @@ using Avalonia.Interactivity;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using Forma = Avalonia.Controls.Shapes;
 using GEA.App.ViewModels;
 
 namespace GEA.App.Views;
@@ -152,16 +151,38 @@ public partial class TarefasView : UserControl
 
         // Só o pegador inicia o arrasto; clicar no texto ou na caixa continua
         // fazendo o de sempre.
-        if (e.Source is not Forma.Path { Classes: var classes } || !classes.Contains("pegador"))
+        if (!VeioDoPegador(e.Source))
             return;
 
         if (sender is not Border { DataContext: ItemChecklistViewModel item })
             return;
 
+        MostrarFantasma(item.Texto, null, 300, e.GetPosition(this));
+
         var transporte = new DataTransfer();
         transporte.Add(DataTransferItem.Create(FormatoItem, item));
 
-        await DragDrop.DoDragDropAsync(e, transporte, DragDropEffects.Move);
+        try
+        {
+            await DragDrop.DoDragDropAsync(e, transporte, DragDropEffects.Move);
+        }
+        finally
+        {
+            EsconderFantasma();
+        }
+    }
+
+    /// <summary>O clique nasceu dentro do pegador de arrasto?</summary>
+    private static bool VeioDoPegador(object? origem)
+    {
+        var atual = origem as Visual;
+        while (atual is not null)
+        {
+            if (atual is Border b && b.Classes.Contains("pegador"))
+                return true;
+            atual = atual.GetVisualParent();
+        }
+        return false;
     }
 
     private static ItemChecklistViewModel? ItemSob(DragEventArgs e)
@@ -396,7 +417,7 @@ public partial class TarefasView : UserControl
         _pontoInicial = e.GetPosition(this);
         _houveMovimento = false;
 
-        MostrarFantasma(tarefa, _pontoInicial);
+        MostrarFantasma(tarefa.Titulo, tarefa.TemProjeto ? tarefa.ProjetoCodigo : null, 244, _pontoInicial);
 
         _origem = cartao;
         _origem.Opacity = 0.3;   // valor local, desfeito com ClearValue mais abaixo
@@ -419,12 +440,17 @@ public partial class TarefasView : UserControl
             Modelo?.AbrirTarefa(tarefa);
     }
 
-    private void MostrarFantasma(TarefaViewModel tarefa, Point posicao)
+    /// <summary>
+    /// Cópia do que está sendo arrastado, presa ao ponteiro. Serve tanto para
+    /// o cartão do quadro quanto para o item do checklist.
+    /// </summary>
+    private void MostrarFantasma(string titulo, string? etiqueta, double largura, Point posicao)
     {
-        FantasmaProjeto.Text = tarefa.ProjetoCodigo;
-        FantasmaProjeto.IsVisible = tarefa.TemProjeto;
-        FantasmaTitulo.Text = tarefa.Titulo;
+        FantasmaProjeto.Text = etiqueta ?? "";
+        FantasmaProjeto.IsVisible = !string.IsNullOrEmpty(etiqueta);
+        FantasmaTitulo.Text = titulo;
 
+        Fantasma.Width = largura;
         Fantasma.IsVisible = true;
         PosicionarFantasma(posicao);
     }

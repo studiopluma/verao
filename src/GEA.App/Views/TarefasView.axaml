@@ -331,10 +331,11 @@
                                                     DragDrop.AllowDrop="True"
                                                     PointerPressed="ItemChecklist_PointerPressed">
                                             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-                                                <Path Grid.Column="0"
-                                                      Classes="pegador"
-                                                      Data="M 0,0 H 8 M 0,3 H 8 M 0,6 H 8"
-                                                      ToolTip.Tip="Arraste para reordenar" />
+                                                <Border Grid.Column="0"
+                                                        Classes="pegador"
+                                                        ToolTip.Tip="Arraste para reordenar">
+                                                    <Path Data="M 0,0 H 11 M 0,3.5 H 11 M 0,7 H 11" />
+                                                </Border>
                                                 <CheckBox Grid.Column="1"
                                                           IsChecked="{Binding Feito, Mode=TwoWay}"
                                                           VerticalAlignment="Center" />
@@ -370,7 +371,7 @@
 
         <!-- ===== Fantasma que acompanha o mouse durante o arrasto ===== -->
         <Canvas x:Name="CamadaArrasto" IsHitTestVisible="False">
-            <Panel x:Name="Fantasma" Width="244" IsVisible="False" Opacity="0.94">
+            <Panel x:Name="Fantasma" IsVisible="False" Opacity="0.94">
                 <Border Background="{StaticResource CardSolid}" CornerRadius="11" Padding="13,12">
                     <StackPanel Spacing="7">
                         <TextBlock x:Name="FantasmaProjeto" Classes="chipTexto" />
