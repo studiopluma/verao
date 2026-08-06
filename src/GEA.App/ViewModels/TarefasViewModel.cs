@@ -65,6 +65,8 @@ public partial class TarefasViewModel : ViewModelBase
 
     public void AbrirTarefa(TarefaViewModel cartao)
     {
+        Edicao?.Encerrar();
+
         var tarefa = _repo.ObterTarefa(cartao.Id);
         if (tarefa is null)
         {
@@ -77,7 +79,11 @@ public partial class TarefasViewModel : ViewModelBase
         Edicao = new EdicaoTarefaViewModel(tarefa, _repo, RecarregarMantendoPainel);
     }
 
-    public void FecharPainel() => Edicao = null;
+    public void FecharPainel()
+    {
+        Edicao?.Encerrar();
+        Edicao = null;
+    }
 
     private void RecarregarMantendoPainel()
     {
@@ -92,8 +98,11 @@ public partial class TarefasViewModel : ViewModelBase
         if (Edicao is null)
             return;
 
-        _repo.ExcluirTarefa(Edicao.Id);
+        var id = Edicao.Id;
+        Edicao.Encerrar();
         Edicao = null;
+
+        _repo.ExcluirTarefa(id);
         Carregar();
     }
 
@@ -178,9 +187,14 @@ public partial class TarefasViewModel : ViewModelBase
         Carregar();
     }
 
-    [RelayCommand]
-    private void ExcluirTarefa(TarefaViewModel tarefa)
+    public void ExcluirTarefa(TarefaViewModel tarefa)
     {
+        if (Edicao?.Id == tarefa.Id)
+        {
+            Edicao.Encerrar();
+            Edicao = null;
+        }
+
         _repo.ExcluirTarefa(tarefa.Id);
         Carregar();
     }

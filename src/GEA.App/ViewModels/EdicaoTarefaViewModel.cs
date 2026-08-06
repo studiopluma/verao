@@ -16,8 +16,13 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     private readonly Tarefa _tarefa;
     private readonly Action _aoMudar;
 
-    /// <summary>Enquanto verdadeiro, mudanças de campo não gravam (carga inicial).</summary>
-    private bool _carregando = true;
+    /// <summary>
+    /// Enquanto verdadeiro, mudanças de campo não gravam. Vale na carga inicial
+    /// e depois que o painel é encerrado — sem isso, ao fechar o painel os
+    /// seletores perdem a lista de opções, limpam a seleção sozinhos, e essa
+    /// limpeza seria gravada por cima do que o usuário havia escolhido.
+    /// </summary>
+    private bool _silencioso = true;
 
     public int Id => _tarefa.Id;
 
@@ -70,7 +75,7 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
             Checklist.Add(new ItemChecklistViewModel(item, repo, aoMudar));
 
         AtualizarSituacao();
-        _carregando = false;
+        _silencioso = false;
     }
 
     // ------------------------------------------------------------ prioridade
@@ -155,11 +160,57 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
         _aoMudar();
     }
 
+    // ------------------------------------------------------------ encerramento
+
+    /// <summary>
+    /// Chamado antes de o painel sumir. Grava o que estiver pendente e depois
+    /// ignora qualquer eco vindo dos controles sendo desmontados.
+    /// </summary>
+    public void Encerrar()
+    {
+        ConfirmarTudo();
+        _silencioso = true;
+    }
+
+    /// <summary>
+    /// Confirma todos os campos de texto de uma vez. Regravar o mesmo valor é
+    /// inofensivo, então não precisamos rastrear qual campo foi alterado.
+    /// </summary>
+    public void ConfirmarTudo()
+    {
+        if (_silencioso)
+            return;
+
+        ConfirmarTitulo();
+        ConfirmarDescricao();
+
+        foreach (var item in Checklist)
+            item.ConfirmarTexto();
+    }
+
+    // -------------------------------------------------- ordem do checklist
+
+    /// <summary>Move um item para a posição de outro e regrava a ordem.</summary>
+    public void MoverItem(ItemChecklistViewModel arrastado, ItemChecklistViewModel alvo)
+    {
+        if (ReferenceEquals(arrastado, alvo))
+            return;
+
+        var de = Checklist.IndexOf(arrastado);
+        var para = Checklist.IndexOf(alvo);
+        if (de < 0 || para < 0)
+            return;
+
+        Checklist.Move(de, para);
+        _repo.ReordenarChecklist(Checklist.Select(i => i.Id));
+        _aoMudar();
+    }
+
     // ----------------------------------------------------------------- apoio
 
     private void Gravar()
     {
-        if (_carregando)
+        if (_silencioso)
             return;
 
         _tarefa.Titulo = Titulo;

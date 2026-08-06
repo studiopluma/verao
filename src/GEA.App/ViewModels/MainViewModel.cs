@@ -25,6 +25,22 @@ public partial class MainViewModel : ViewModelBase
         Escritorio = repo.LerConfig("escritorio.nome", "Escritório de Exemplo");
         Usuario = repo.LerConfig("usuario.nome", "Mayckon Vares");
 
+        Adicionar("Projetos", "Os trabalhos do escritório e tudo que se pendura neles.",
+        [
+            "Cadastro com nome, código curto, cliente e situação",
+            "Etapa atual e datas de início e entrega",
+            "Painel do projeto reunindo tarefas, horas, documentos e valores",
+            "Arquivar projetos encerrados sem perder o histórico"
+        ]);
+
+        Adicionar("Equipe", "Quem executa o trabalho e a carga de cada um.",
+        [
+            "Cadastro de membros com função e contato",
+            "Distribuição das tarefas entre as pessoas",
+            "Horas lançadas por membro e por período",
+            "Base para o acesso de cada um quando houver login"
+        ]);
+
         Sections.Add(new NavSection
         {
             Title = "Tarefas",
@@ -79,7 +95,8 @@ public partial class MainViewModel : ViewModelBase
             "Vínculo de arquivos a tarefas e documentos"
         ]);
 
-        SelectedSection = Sections[0];
+        // Abre no quadro de tarefas, que é o único módulo pronto.
+        SelectedSection = Sections.First(s => s.Title == "Tarefas");
     }
 
     private void Adicionar(string titulo, string subtitulo, string[] previsto) =>

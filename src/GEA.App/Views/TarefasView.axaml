@@ -134,7 +134,17 @@
                                                             Classes.atrasado="{Binding Atrasada}"
                                                             Classes.feito="{Binding Concluida}"
                                                             Tag="{Binding}"
-                                                            PointerPressed="Cartao_PointerPressed">
+                                                            PointerPressed="Cartao_PointerPressed"
+                                                            ContextRequested="Cartao_ContextRequested">
+                                                        <Border.ContextMenu>
+                                                            <ContextMenu>
+                                                                <MenuItem Header="Editar tarefa"
+                                                                          Click="MenuEditar_Click" />
+                                                                <Separator />
+                                                                <MenuItem Header="Excluir tarefa"
+                                                                          Click="MenuExcluir_Click" />
+                                                            </ContextMenu>
+                                                        </Border.ContextMenu>
                                                         <StackPanel Spacing="9">
 
                                                             <Grid ColumnDefinitions="Auto,*,Auto">
@@ -236,7 +246,8 @@
                                 <TextBox Classes="campo" AcceptsReturn="True"
                                          MinHeight="86" TextWrapping="Wrap"
                                          Text="{Binding Edicao.Descricao, Mode=TwoWay}"
-                                         LostFocus="Descricao_LostFocus" />
+                                         LostFocus="Descricao_LostFocus"
+                                         KeyDown="Descricao_KeyDown" />
                             </StackPanel>
 
                             <StackPanel Spacing="6">
@@ -315,23 +326,32 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:ItemChecklistViewModel">
-                                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                                <CheckBox Grid.Column="0"
+                                            <Border Classes="linhaCheck"
+                                                    Tag="{Binding}"
+                                                    DragDrop.AllowDrop="True"
+                                                    PointerPressed="ItemChecklist_PointerPressed">
+                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                                <Path Grid.Column="0"
+                                                      Classes="pegador"
+                                                      Data="M 0,0 H 8 M 0,3 H 8 M 0,6 H 8"
+                                                      ToolTip.Tip="Arraste para reordenar" />
+                                                <CheckBox Grid.Column="1"
                                                           IsChecked="{Binding Feito, Mode=TwoWay}"
                                                           VerticalAlignment="Center" />
-                                                <TextBox Grid.Column="1"
+                                                <TextBox Grid.Column="2"
                                                          Classes="itemCheck"
                                                          Classes.feito="{Binding Feito}"
                                                          Text="{Binding Texto, Mode=TwoWay}"
                                                          LostFocus="ItemChecklist_LostFocus"
                                                          KeyDown="ItemChecklist_KeyDown" />
-                                                <Button Grid.Column="2" Classes="apagarColuna"
+                                                <Button Grid.Column="3" Classes="apagarColuna"
                                                         ToolTip.Tip="Remover item"
                                                         Command="{Binding $parent[ItemsControl].((vm:EdicaoTarefaViewModel)DataContext).ExcluirItemCommand}"
                                                         CommandParameter="{Binding}">
                                                     <Path Data="M 0,0 L 8,8 M 8,0 L 0,8" />
                                                 </Button>
                                             </Grid>
+                                            </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

@@ -540,4 +540,29 @@
         <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
     </Style>
 
+    <!-- Linha do checklist: alvo do arrasto de reordenação -->
+    <Style Selector="Border.linhaCheck">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Padding" Value="2,1" />
+    </Style>
+
+    <Style Selector="Border.linhaCheck:pointerover">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+    </Style>
+
+    <Style Selector="Path.pegador">
+        <Setter Property="Stroke" Value="{StaticResource TextMuted}" />
+        <Setter Property="StrokeThickness" Value="1.2" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="Margin" Value="2,0,8,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+
+    <Style Selector="Border.linhaCheck:pointerover Path.pegador">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
 </Styles>

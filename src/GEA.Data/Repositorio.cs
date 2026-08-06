@@ -424,6 +424,26 @@ public sealed class Repositorio(Banco banco)
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>Regrava a ordem de todos os itens de uma vez.</summary>
+    public void ReordenarChecklist(IEnumerable<int> idsNaOrdem)
+    {
+        using var con = _banco.Abrir();
+        using var tx = con.BeginTransaction();
+
+        var ordem = 0;
+        foreach (var id in idsNaOrdem)
+        {
+            using var cmd = con.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "UPDATE checklist_item SET ordem = $o WHERE id = $id;";
+            cmd.Parameters.AddWithValue("$o", ordem++);
+            cmd.Parameters.AddWithValue("$id", id);
+            cmd.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+    }
+
     public void ExcluirItemChecklist(int id)
     {
         using var con = _banco.Abrir();

@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using Forma = Avalonia.Controls.Shapes;
 using GEA.App.ViewModels;
 
 namespace GEA.App.Views;
@@ -17,6 +18,12 @@ public partial class TarefasView : UserControl
     /// </summary>
     private static readonly DataFormat<TarefaViewModel> FormatoTarefa =
         DataFormat.CreateInProcessFormat<TarefaViewModel>("gea-tarefa");
+
+    private static readonly DataFormat<ItemChecklistViewModel> FormatoItem =
+        DataFormat.CreateInProcessFormat<ItemChecklistViewModel>("gea-item-checklist");
+
+    /// <summary>Tarefa sobre a qual o menu de contexto foi aberto.</summary>
+    private TarefaViewModel? _tarefaDoMenu;
 
     /// <summary>Cartão de origem, esmaecido enquanto o fantasma está no ar.</summary>
     private Border? _origem;
@@ -108,6 +115,67 @@ public partial class TarefasView : UserControl
             Janela.Width = Janela.MinWidth;
     }
 
+    // ------------------------------------------------------- menu de contexto
+
+    private void Cartao_ContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (sender is Border { DataContext: TarefaViewModel tarefa })
+            _tarefaDoMenu = tarefa;
+    }
+
+    private void MenuEditar_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_tarefaDoMenu is { } tarefa)
+            Modelo?.AbrirTarefa(tarefa);
+    }
+
+    private async void MenuExcluir_Click(object? sender, RoutedEventArgs e)
+    {
+        if (_tarefaDoMenu is not { } tarefa || Modelo is null || Janela is null)
+            return;
+
+        var confirmou = await AvisoDialog.Perguntar(Janela,
+            $"Excluir “{tarefa.Titulo}”?",
+            "A tarefa e todos os itens do checklist dela serão removidos. Esta ação não pode ser desfeita.",
+            "Excluir");
+
+        if (confirmou)
+            Modelo.ExcluirTarefa(tarefa);
+    }
+
+    // ------------------------------------------- reordenar itens do checklist
+
+    private async void ItemChecklist_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+
+        // Só o pegador inicia o arrasto; clicar no texto ou na caixa continua
+        // fazendo o de sempre.
+        if (e.Source is not Forma.Path { Classes: var classes } || !classes.Contains("pegador"))
+            return;
+
+        if (sender is not Border { DataContext: ItemChecklistViewModel item })
+            return;
+
+        var transporte = new DataTransfer();
+        transporte.Add(DataTransferItem.Create(FormatoItem, item));
+
+        await DragDrop.DoDragDropAsync(e, transporte, DragDropEffects.Move);
+    }
+
+    private static ItemChecklistViewModel? ItemSob(DragEventArgs e)
+    {
+        var alvo = e.Source as Visual;
+        while (alvo is not null)
+        {
+            if (alvo is Border { Tag: ItemChecklistViewModel item })
+                return item;
+            alvo = alvo.GetVisualParent();
+        }
+        return null;
+    }
+
     // -------------------------------------------------------- painel de edição
 
     private void Veu_PointerPressed(object? sender, PointerPressedEventArgs e)
@@ -146,6 +214,16 @@ public partial class TarefasView : UserControl
 
     private void Descricao_LostFocus(object? sender, RoutedEventArgs e) =>
         Modelo?.Edicao?.ConfirmarDescricao();
+
+    // Enter aqui quebra linha, então só Esc confirma.
+    private void Descricao_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+
+        Modelo?.Edicao?.ConfirmarDescricao();
+        e.Handled = true;
+    }
 
     private void ItemChecklist_LostFocus(object? sender, RoutedEventArgs e)
     {
@@ -210,6 +288,8 @@ public partial class TarefasView : UserControl
 
         if (Modelo.EditandoSubtitulo)
             Modelo.ConfirmarSubtitulo();
+
+        Modelo.Edicao?.ConfirmarTudo();
     }
 
     // ------------------------------------------------------------- subtítulo
@@ -383,6 +463,13 @@ public partial class TarefasView : UserControl
         if (Fantasma.IsVisible)
             PosicionarFantasma(posicao);
 
+        if (e.DataTransfer.Contains(FormatoItem))
+        {
+            e.DragEffects = ItemSob(e) is not null ? DragDropEffects.Move : DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
+
         e.DragEffects = e.DataTransfer.Contains(FormatoTarefa) && ColunaSob(e) is not null
             ? DragDropEffects.Move
             : DragDropEffects.None;
@@ -393,6 +480,15 @@ public partial class TarefasView : UserControl
     private void AoSoltar(object? sender, DragEventArgs e)
     {
         EsconderFantasma();
+
+        if (e.DataTransfer.TryGetValue(FormatoItem) is { } item)
+        {
+            if (ItemSob(e) is { } alvo)
+                Modelo?.Edicao?.MoverItem(item, alvo);
+
+            e.Handled = true;
+            return;
+        }
 
         var tarefa = e.DataTransfer.TryGetValue(FormatoTarefa);
         if (tarefa is null)
