@@ -1,0 +1,21 @@
+# Normaliza as quebras de linha: LF no repositório, CRLF no Windows.
+* text=auto
+
+# Código e configuração
+*.cs      text diff=csharp
+*.axaml   text
+*.csproj  text
+*.slnx    text
+*.md      text
+*.json    text
+*.xml     text
+
+# Binários — nunca converter
+*.ttf     binary
+*.otf     binary
+*.ico     binary
+*.png     binary
+*.jpg     binary
+*.pdf     binary
+*.docx    binary
+*.xlsx    binary

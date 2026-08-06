@@ -1,0 +1,209 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GEA.App.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="760"
+        x:Class="GEA.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="GEA"
+        Width="1180" Height="760"
+        MinWidth="980" MinHeight="640"
+        Background="Transparent"
+        TransparencyLevelHint="AcrylicBlur, Mica, Blur, None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        WindowDecorations="BorderOnly">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Panel x:Name="Root">
+
+        <!-- ===== Vidro =====
+             O raio do desfoque é do compositor do Windows e não pode ser alterado.
+             O que se ajusta é o quanto dele atravessa:
+
+               MaterialOpacity  quanto do tom sólido cobre o desfoque.
+                                0.50 = bem transparente · 0.80 = discreto · 1.00 = sem vidro
+               TintOpacity      força da cor sobre o desfoque. Deixe em 1.
+               TintColor        a cor do vidro. É o cinza quente do app.
+
+             Para um vidro muito mais calmo, sem desfoque ao vivo das janelas
+             de trás, troque o TransparencyLevelHint lá em cima por:
+                 TransparencyLevelHint="Mica, AcrylicBlur, None"
+
+             Como a área do cliente foi estendida até as bordas, o vidro cobre
+             também o topo da janela — não existe mais barra de título do sistema.
+        -->
+        <ExperimentalAcrylicBorder IsHitTestVisible="False">
+            <ExperimentalAcrylicBorder.Material>
+                <ExperimentalAcrylicMaterial
+                    BackgroundSource="Digger"
+                    TintColor="#F6F4F1"
+                    TintOpacity="1"
+                    MaterialOpacity="0.5" />
+            </ExperimentalAcrylicBorder.Material>
+        </ExperimentalAcrylicBorder>
+
+        <DockPanel>
+
+            <!-- ===== Barra de título própria ===== -->
+            <Border DockPanel.Dock="Top"
+                    Height="42"
+                    Background="Transparent"
+                    PointerPressed="TitleBar_PointerPressed">
+                <Grid ColumnDefinitions="*,Auto">
+
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="2"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center">
+
+                        <!-- Minimizar -->
+                        <Button Classes="caption" Click="Minimize_Click" ToolTip.Tip="Minimizar">
+                            <Path Data="M 0,0 H 10" />
+                        </Button>
+
+                        <!-- Ampliar -->
+                        <Button Classes="caption" Click="Maximize_Click" ToolTip.Tip="Ampliar">
+                            <Border Width="10" Height="10"
+                                    CornerRadius="2.5"
+                                    BorderThickness="1.3"
+                                    BorderBrush="{StaticResource Accent}" />
+                        </Button>
+
+                        <!-- Fechar -->
+                        <Button Classes="caption" Click="Close_Click" ToolTip.Tip="Fechar">
+                            <Path Data="M 0,0 L 9.5,9.5 M 9.5,0 L 0,9.5" />
+                        </Button>
+
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ===== Corpo ===== -->
+            <Grid ColumnDefinitions="228,*">
+
+                <!-- Barra lateral -->
+                <DockPanel Grid.Column="0">
+
+                    <StackPanel DockPanel.Dock="Top" Margin="26,6,26,24">
+                        <StackPanel Orientation="Horizontal" Spacing="9">
+                            <Border Width="9" Height="9" CornerRadius="2.5"
+                                    VerticalAlignment="Center"
+                                    Background="{StaticResource Accent}" />
+                            <TextBlock Text="GEA" FontSize="16" FontWeight="SemiBold" LetterSpacing="0.4" />
+                        </StackPanel>
+                        <TextBlock Text="Gestão de escritório"
+                                   FontSize="10.5"
+                                   Margin="18,4,0,0"
+                                   Foreground="{StaticResource TextMuted}" />
+                    </StackPanel>
+
+                    <TextBlock DockPanel.Dock="Bottom"
+                               Margin="26,16,26,20"
+                               FontSize="10"
+                               Foreground="{StaticResource TextMuted}"
+                               Text="v0.1 — marco zero" />
+
+                    <ListBox Classes="nav"
+                             ItemsSource="{Binding Sections}"
+                             SelectedItem="{Binding SelectedSection}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NavSection">
+                                <TextBlock Text="{Binding Title}" FontSize="12.5" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                </DockPanel>
+
+                <!-- Grade bentô -->
+                <Grid Grid.Column="1"
+                      Margin="6,6,30,30"
+                      ColumnDefinitions="*,*,*"
+                      RowDefinitions="Auto,*,0.9*"
+                      ColumnSpacing="14"
+                      RowSpacing="14">
+
+                    <!-- Cabeçalho do módulo -->
+                    <Border Classes="bento accent" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
+                            Padding="26,20">
+                        <StackPanel>
+                            <TextBlock Text="{Binding SelectedSection.Title}"
+                                       FontSize="25"
+                                       FontWeight="Bold" />
+                            <TextBlock Text="{Binding SelectedSection.Subtitle}"
+                                       FontSize="12"
+                                       Margin="0,6,0,0"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource OnAccentSoft}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Três previstos -->
+                    <Border Classes="bento" Grid.Row="1" Grid.Column="0">
+                        <StackPanel>
+                            <TextBlock Classes="num" Text="01" />
+                            <TextBlock Text="{Binding SelectedSection.Planned[0]}"
+                                       FontSize="12.5" Margin="0,10,0,0"
+                                       TextWrapping="Wrap" LineHeight="19"
+                                       Foreground="{StaticResource TextSecondary}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="bento" Grid.Row="1" Grid.Column="1">
+                        <StackPanel>
+                            <TextBlock Classes="num" Text="02" />
+                            <TextBlock Text="{Binding SelectedSection.Planned[1]}"
+                                       FontSize="12.5" Margin="0,10,0,0"
+                                       TextWrapping="Wrap" LineHeight="19"
+                                       Foreground="{StaticResource TextSecondary}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Classes="bento" Grid.Row="1" Grid.Column="2">
+                        <StackPanel>
+                            <TextBlock Classes="num" Text="03" />
+                            <TextBlock Text="{Binding SelectedSection.Planned[2]}"
+                                       FontSize="12.5" Margin="0,10,0,0"
+                                       TextWrapping="Wrap" LineHeight="19"
+                                       Foreground="{StaticResource TextSecondary}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Quarto previsto, largo -->
+                    <Border Classes="bento" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="num" Text="04" />
+                            <TextBlock Text="{Binding SelectedSection.Planned[3]}"
+                                       FontSize="12.5" Margin="0,10,0,0"
+                                       TextWrapping="Wrap" LineHeight="19"
+                                       Foreground="{StaticResource TextSecondary}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Estado -->
+                    <Border Classes="bento" Grid.Row="2" Grid.Column="2">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Classes="eyebrow" Text="ESTADO" />
+                            <TextBlock Text="Não construído"
+                                       FontSize="14"
+                                       FontWeight="Bold"
+                                       Margin="0,9,0,0" />
+                            <TextBlock Text="A janela confirma o ambiente."
+                                       FontSize="11"
+                                       Margin="0,5,0,0"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextMuted}" />
+                        </StackPanel>
+                    </Border>
+
+                </Grid>
+            </Grid>
+        </DockPanel>
+    </Panel>
+</Window>

@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GEA.App/GEA.App.csproj" />
+    <Project Path="src/GEA.Core/GEA.Core.csproj" />
+    <Project Path="src/GEA.Data/GEA.Data.csproj" />
+  </Folder>
+</Solution>
