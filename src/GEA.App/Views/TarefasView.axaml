@@ -12,14 +12,25 @@
         <DockPanel Margin="6,6,0,0">
 
             <!-- Cabeçalho do módulo -->
-            <Border Classes="bento accent" DockPanel.Dock="Top"
-                    Margin="0,0,30,14" Padding="26,18">
-                <Grid ColumnDefinitions="*,Auto">
+            <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                    Margin="0,0,18,14" Padding="26,18">
+                <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="Tarefas" FontSize="25" FontWeight="Bold" />
-                        <TextBlock Text="Quadro Kanban das atividades do escritório."
+
+                        <TextBlock Text="{Binding Subtitulo}"
                                    FontSize="12" Margin="0,6,0,0"
+                                   IsVisible="{Binding !EditandoSubtitulo}"
+                                   ToolTip.Tip="Duplo clique para editar"
+                                   DoubleTapped="Subtitulo_DoubleTapped"
                                    Foreground="{StaticResource OnAccentSoft}" />
+
+                        <TextBox Classes="subtitulo"
+                                 Margin="0,4,0,0"
+                                 Text="{Binding Subtitulo, Mode=TwoWay}"
+                                 IsVisible="{Binding EditandoSubtitulo}"
+                                 KeyDown="Subtitulo_KeyDown"
+                                 LostFocus="Subtitulo_LostFocus" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
@@ -61,7 +72,8 @@
                                 <DockPanel>
 
                                     <!-- Cabeçalho da coluna -->
-                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="4,2,0,12">
+                                    <Border DockPanel.Dock="Top" Classes="cabecalhoColuna" Margin="0,0,0,10">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
 
                                         <TextBlock Grid.Column="0"
                                                    Text="{Binding Nome}"
@@ -94,6 +106,7 @@
                                             <Path Data="M 0,0 L 8,8 M 8,0 L 0,8" />
                                         </Button>
                                     </Grid>
+                                    </Border>
 
                                     <!-- Nova tarefa -->
                                     <TextBox DockPanel.Dock="Bottom"

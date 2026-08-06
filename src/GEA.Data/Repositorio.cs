@@ -15,6 +15,30 @@ public sealed class Repositorio(Banco banco)
 
     private const string Iso = "yyyy-MM-dd";
 
+    // ------------------------------------------------------------- preferências
+
+    public string LerConfig(string chave, string padrao = "")
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT valor FROM config WHERE chave = $c;";
+        cmd.Parameters.AddWithValue("$c", chave);
+        return cmd.ExecuteScalar() as string ?? padrao;
+    }
+
+    public void GravarConfig(string chave, string valor)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO config (chave, valor) VALUES ($c, $v)
+            ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor;
+            """;
+        cmd.Parameters.AddWithValue("$c", chave);
+        cmd.Parameters.AddWithValue("$v", valor);
+        cmd.ExecuteNonQuery();
+    }
+
     // ---------------------------------------------------------------- colunas
 
     public List<Coluna> ListarColunas()

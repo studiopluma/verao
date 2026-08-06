@@ -1,8 +1,8 @@
 using System.Collections.Specialized;
 using Avalonia;
+using Avalonia.Interactivity;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using GEA.App.ViewModels;
 
@@ -29,6 +29,11 @@ public partial class TarefasView : UserControl
         // esconde o fantasma é o fim do arrasto, no finally lá embaixo.
         AddHandler(DragDrop.DragOverEvent, AoArrastarSobre);
         AddHandler(DragDrop.DropEvent, AoSoltar);
+
+        // Clicar num fundo que não aceita foco não tira o foco da caixa de
+        // texto, então LostFocus sozinho nunca dispara. Este handler observa
+        // o clique na descida do evento e fecha a edição aberta.
+        AddHandler(PointerPressedEvent, AoClicarNaTela, RoutingStrategies.Tunnel);
     }
 
     private TarefasViewModel? Modelo => DataContext as TarefasViewModel;
@@ -93,6 +98,55 @@ public partial class TarefasView : UserControl
 
         if (Janela.Width < Janela.MinWidth)
             Janela.Width = Janela.MinWidth;
+    }
+
+    // ------------------------------------------------ fechar edições em aberto
+
+    private void AoClicarNaTela(object? sender, PointerPressedEventArgs e)
+    {
+        if (Modelo is null)
+            return;
+
+        // Um clique dentro da própria caixa de texto não deve encerrar a edição.
+        if (e.Source is Visual origem && origem.FindAncestorOfType<TextBox>() is not null)
+            return;
+
+        ConfirmarEdicoesPendentes();
+    }
+
+    private void ConfirmarEdicoesPendentes()
+    {
+        if (Modelo is null)
+            return;
+
+        foreach (var coluna in Modelo.Colunas.Where(c => c.Editando).ToList())
+            Modelo.ConfirmarNomeColuna(coluna);
+
+        if (Modelo.EditandoSubtitulo)
+            Modelo.ConfirmarSubtitulo();
+    }
+
+    // ------------------------------------------------------------- subtítulo
+
+    private void Subtitulo_DoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (Modelo is not null)
+            Modelo.EditandoSubtitulo = true;
+    }
+
+    private void Subtitulo_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Escape))
+            return;
+
+        Modelo?.ConfirmarSubtitulo();
+        e.Handled = true;
+    }
+
+    private void Subtitulo_LostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is { EditandoSubtitulo: true })
+            Modelo.ConfirmarSubtitulo();
     }
 
     // ------------------------------------------------------------ nome da coluna

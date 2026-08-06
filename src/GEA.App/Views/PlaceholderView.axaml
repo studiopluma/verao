@@ -7,15 +7,15 @@
              x:Class="GEA.App.Views.PlaceholderView"
              x:DataType="vm:PlaceholderViewModel">
 
-    <Grid Margin="6,6,30,30"
+    <Grid Margin="6,6,18,30"
           ColumnDefinitions="*,*,*"
           RowDefinitions="Auto,*,0.9*"
           ColumnSpacing="14"
           RowSpacing="14">
 
-        <Border Classes="bento accent" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
+        <Border Classes="bento accent cabecalho" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
                 Padding="26,20">
-            <StackPanel>
+            <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="{Binding Titulo}" FontSize="25" FontWeight="Bold" />
                 <TextBlock Text="{Binding Subtitulo}"
                            FontSize="12" Margin="0,6,0,0"

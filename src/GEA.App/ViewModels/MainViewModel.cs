@@ -11,10 +11,20 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial NavSection? SelectedSection { get; set; }
 
+    /// <summary>
+    /// Identificação mostrada no topo da barra lateral. Hoje vem fixa do banco;
+    /// quando existir login, é aqui que entram o escritório e quem está usando.
+    /// </summary>
+    public string Escritorio { get; }
+    public string Usuario { get; }
+
     public MainViewModel() : this(NovoRepositorioPadrao()) { }
 
     public MainViewModel(Repositorio repo)
     {
+        Escritorio = repo.LerConfig("escritorio.nome", "Escritório de Exemplo");
+        Usuario = repo.LerConfig("usuario.nome", "Mayckon Vares");
+
         Sections.Add(new NavSection
         {
             Title = "Tarefas",

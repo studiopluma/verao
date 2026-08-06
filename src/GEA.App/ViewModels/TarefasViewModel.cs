@@ -16,11 +16,20 @@ public partial class TarefasViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(TemAtrasadas))]
     public partial int TotalAtrasadas { get; set; }
 
+    /// <summary>Texto sob o título do módulo. Editável e guardado no banco.</summary>
+    [ObservableProperty]
+    public partial string Subtitulo { get; set; } = "";
+
+    [ObservableProperty]
+    public partial bool EditandoSubtitulo { get; set; }
+
     public bool TemAtrasadas => TotalAtrasadas > 0;
 
     public TarefasViewModel(Repositorio repo)
     {
         _repo = repo;
+        Subtitulo = _repo.LerConfig("tarefas.subtitulo",
+            "Quadro Kanban das atividades do escritório.");
         Carregar();
     }
 
@@ -43,6 +52,24 @@ public partial class TarefasViewModel : ViewModelBase
         }
 
         TotalAtrasadas = Colunas.SelectMany(c => c.Tarefas).Count(t => t.Atrasada);
+    }
+
+    // ---------------------------------------------------------------- subtítulo
+
+    public void ConfirmarSubtitulo()
+    {
+        EditandoSubtitulo = false;
+
+        var texto = Subtitulo.Trim();
+        if (string.IsNullOrEmpty(texto))
+        {
+            Subtitulo = _repo.LerConfig("tarefas.subtitulo",
+                "Quadro Kanban das atividades do escritório.");
+            return;
+        }
+
+        Subtitulo = texto;
+        _repo.GravarConfig("tarefas.subtitulo", texto);
     }
 
     // ------------------------------------------------------------------ colunas

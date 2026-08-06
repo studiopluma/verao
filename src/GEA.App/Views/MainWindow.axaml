@@ -90,18 +90,23 @@
                 <!-- Barra lateral -->
                 <DockPanel Grid.Column="0">
 
-                    <StackPanel DockPanel.Dock="Top" Margin="26,6,26,24">
-                        <StackPanel Orientation="Horizontal" Spacing="9">
-                            <Border Width="9" Height="9" CornerRadius="2.5"
-                                    VerticalAlignment="Center"
-                                    Background="{StaticResource Accent}" />
-                            <TextBlock Text="GEA" FontSize="16" FontWeight="SemiBold" LetterSpacing="0.4" />
+                    <Border DockPanel.Dock="Top" Classes="identidade" Margin="12,6,6,18">
+                        <StackPanel VerticalAlignment="Center" Spacing="5">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Border Width="8" Height="8" CornerRadius="2.5"
+                                        VerticalAlignment="Center"
+                                        Background="{StaticResource Accent}" />
+                                <TextBlock Text="{Binding Escritorio}"
+                                           FontSize="14" FontWeight="Bold"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Usuario}"
+                                       FontSize="11"
+                                       Margin="16,0,0,0"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{StaticResource TextSecondary}" />
                         </StackPanel>
-                        <TextBlock Text="Gestão de escritório"
-                                   FontSize="10.5"
-                                   Margin="18,4,0,0"
-                                   Foreground="{StaticResource TextMuted}" />
-                    </StackPanel>
+                    </Border>
 
                     <TextBlock DockPanel.Dock="Bottom"
                                Margin="26,16,26,20"

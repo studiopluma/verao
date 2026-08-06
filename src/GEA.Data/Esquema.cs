@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 2;
+    private const int VersaoAtual = 3;
 
     public static void Garantir(Banco banco)
     {
@@ -26,6 +26,9 @@ public static class Esquema
 
         if (versao < 2)
             Versao2(con, tx);
+
+        if (versao < 3)
+            Versao3(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -135,6 +138,26 @@ public static class Esquema
         Executar(con, tx, """
             UPDATE coluna
                SET ordem = (SELECT COUNT(*) FROM coluna c2 WHERE c2.ordem < coluna.ordem);
+            """);
+    }
+
+    /// <summary>
+    /// Guarda preferências soltas do aplicativo: nome do escritório, do
+    /// usuário, textos editáveis da interface. Uma tabela de chave e valor
+    /// evita ter que alterar o esquema a cada texto novo que virar editável.
+    /// </summary>
+    private static void Versao3(SqliteConnection con, SqliteTransaction tx)
+    {
+        Executar(con, tx, """
+            CREATE TABLE config (
+                chave TEXT PRIMARY KEY,
+                valor TEXT NOT NULL
+            );
+
+            INSERT INTO config (chave, valor) VALUES
+                ('escritorio.nome',   'Escritório de Exemplo'),
+                ('usuario.nome',      'Mayckon Vares'),
+                ('tarefas.subtitulo', 'Quadro Kanban das atividades do escritório.');
             """);
     }
 

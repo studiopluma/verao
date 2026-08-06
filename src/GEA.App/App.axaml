@@ -13,6 +13,10 @@
             <!-- Tipografia -->
             <FontFamily x:Key="FontUi">avares://GEA.App/Assets/Fonts#Poppins</FontFamily>
 
+            <!-- Altura única do cabeçalho: alinha o cartão da barra lateral
+                 com o cartão de título do módulo, do lado direito. -->
+            <x:Double x:Key="AlturaCabecalho">96</x:Double>
+
             <!-- Fundo: cinza quente -->
             <SolidColorBrush x:Key="Bg"            Color="#F6F4F1" />
             <SolidColorBrush x:Key="Card"          Color="#FFFFFF" Opacity="0.72" />
