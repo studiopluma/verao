@@ -23,9 +23,11 @@ public partial class TarefasView : UserControl
     public TarefasView()
     {
         InitializeComponent();
+        // Sem DragLeave de propósito: ele dispara assim que o ponteiro deixa o
+        // cartão de origem, ou seja, no primeiro movimento do arrasto. Quem
+        // esconde o fantasma é o fim do arrasto, no finally lá embaixo.
         AddHandler(DragDrop.DragOverEvent, AoArrastarSobre);
         AddHandler(DragDrop.DropEvent, AoSoltar);
-        AddHandler(DragDrop.DragLeaveEvent, AoSairDaArea);
     }
 
     private TarefasViewModel? Modelo => DataContext as TarefasViewModel;
@@ -170,8 +172,6 @@ public partial class TarefasView : UserControl
 
         e.Handled = true;
     }
-
-    private void AoSairDaArea(object? sender, DragEventArgs e) => EsconderFantasma();
 
     private void AoSoltar(object? sender, DragEventArgs e)
     {

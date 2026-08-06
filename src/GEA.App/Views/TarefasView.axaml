@@ -40,20 +40,29 @@
             </Border>
 
             <!-- Quadro -->
-            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+            <!-- As colunas dividem a largura da janela. O MinWidth abaixo impede
+                 que fiquem estreitas demais; se não couberem, a rolagem aparece. -->
+            <ScrollViewer x:Name="Rolagem"
+                          HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Disabled"
+                          Margin="0,0,30,0"
                           Padding="0,0,0,14">
-                <ItemsControl ItemsSource="{Binding Colunas}">
+                <!-- As margens negativas cancelam o vão da última coluna, para
+                     que a soma feche exatamente na largura visível. -->
+                <ItemsControl ItemsSource="{Binding Colunas}"
+                              MinWidth="{Binding #Rolagem.Viewport.Width}"
+                              Margin="-6,0,-6,0">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" Spacing="12" />
+                            <UniformGrid Rows="1" />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
 
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ColunaViewModel">
 
-                            <Border Classes="raia" Width="272" Tag="{Binding}" DragDrop.AllowDrop="True">
+                            <Border Classes="raia" MinWidth="212" Margin="6,0"
+                                    Tag="{Binding}" DragDrop.AllowDrop="True">
                                 <DockPanel>
 
                                     <!-- Cabeçalho da coluna -->
