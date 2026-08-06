@@ -112,7 +112,7 @@
                                     <TextBox DockPanel.Dock="Bottom"
                                              Classes="nova"
                                              Margin="0,10,0,0"
-                                             Watermark="+ nova tarefa"
+                                             PlaceholderText="+ nova tarefa"
                                              Text="{Binding NovaTarefa, Mode=TwoWay}"
                                              KeyDown="NovaTarefa_KeyDown" />
 
