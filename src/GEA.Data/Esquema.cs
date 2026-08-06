@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 4;
+    private const int VersaoAtual = 5;
 
     public static void Garantir(Banco banco)
     {
@@ -32,6 +32,9 @@ public static class Esquema
 
         if (versao < 4)
             Versao4(con, tx);
+
+        if (versao < 5)
+            Versao5(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -179,6 +182,38 @@ public static class Esquema
             UPDATE projeto SET situacao = CASE WHEN ativo = 1 THEN 0 ELSE 3 END;
 
             ALTER TABLE projeto DROP COLUMN ativo;
+            """);
+    }
+
+    /// <summary>
+    /// Cadastro de contatos: clientes, fornecedores e colaboradores.
+    /// O documento é guardado só com dígitos, para que a busca funcione com ou
+    /// sem pontuação; a formatação acontece na hora de mostrar.
+    /// </summary>
+    private static void Versao5(SqliteConnection con, SqliteTransaction tx)
+    {
+        Executar(con, tx, """
+            CREATE TABLE contato (
+                id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                nome        TEXT    NOT NULL,
+                tipo        INTEGER NOT NULL DEFAULT 0,
+                papel       INTEGER NOT NULL DEFAULT 0,
+                documento   TEXT    NOT NULL DEFAULT '',
+                email       TEXT    NOT NULL DEFAULT '',
+                telefone    TEXT    NOT NULL DEFAULT '',
+                cep         TEXT    NOT NULL DEFAULT '',
+                logradouro  TEXT    NOT NULL DEFAULT '',
+                numero      TEXT    NOT NULL DEFAULT '',
+                complemento TEXT    NOT NULL DEFAULT '',
+                bairro      TEXT    NOT NULL DEFAULT '',
+                cidade      TEXT    NOT NULL DEFAULT '',
+                uf          TEXT    NOT NULL DEFAULT '',
+                observacoes TEXT    NOT NULL DEFAULT '',
+                criado_em   TEXT    NOT NULL
+            );
+
+            CREATE INDEX ix_contato_nome ON contato(nome);
+            CREATE INDEX ix_contato_doc  ON contato(documento);
             """);
     }
 

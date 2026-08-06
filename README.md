@@ -88,6 +88,18 @@ Painel de edição (clique no cartão):
 - Sem botão salvar: cada campo grava ao sair dele
 - Fecha com Esc, com o X ou clicando fora
 
+**Módulo de Contatos — funcional.**
+
+- Lista em cartões largos, com todos os campos visíveis e editáveis na própria
+  linha; não há painel lateral aqui
+- Pessoa física ou jurídica, com o rótulo do nome e do documento mudando junto
+- CPF e CNPJ conferidos pelos dígitos verificadores; o campo é marcado quando
+  não fecha, mas nada é bloqueado
+- Documento, telefone e CEP guardados só com dígitos e pontuados ao mostrar,
+  para a busca funcionar com ou sem pontuação
+- Busca por nome, e-mail, cidade, bairro, documento ou telefone
+- Filtro por papel: cliente, fornecedor ou colaborador
+
 **Demais módulos** — apenas a tela de plano, sem funcionalidade.
 
 ## Próximos passos

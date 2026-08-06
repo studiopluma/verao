@@ -869,4 +869,146 @@
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
     </Style>
 
+    <!-- ===== Lista de contatos ===== -->
+
+    <Style Selector="Border.linhaContato">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="20,18" />
+    </Style>
+
+    <Style Selector="Border.linhaContato:pointerover">
+        <Setter Property="BorderBrush" Value="#DED6CE" />
+    </Style>
+
+    <!-- Campo que parece texto até receber o cursor -->
+    <Style Selector="TextBox.linha">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Padding" Value="9,6" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="TextBox.linha /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Bg}" />
+    </Style>
+
+    <Style Selector="TextBox.linha:pointerover /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+    </Style>
+
+    <Style Selector="TextBox.linha:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="TextBox.linha.titulo">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <Style Selector="TextBox.linha.invalido /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="TextBlock.aviso">
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="LetterSpacing" Value="0.6" />
+        <Setter Property="Margin" Value="8,0,0,0" />
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+    </Style>
+
+    <!-- Avatar maior, usado na lista -->
+    <Style Selector="Border.avatarGrande">
+        <Setter Property="Width" Value="42" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="CornerRadius" Value="21" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="0,0,0,3" />
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+    </Style>
+
+    <Style Selector="TextBlock.avatarTextoGrande">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+    </Style>
+
+    <!-- Fichas claras, dentro dos cartões brancos -->
+    <Style Selector="CheckBox.chipClaro">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="fundo"
+                        Background="{StaticResource Bg}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,6">
+                    <TextBlock Name="rotulo"
+                               Text="{TemplateBinding Content}"
+                               FontSize="11.5"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="CheckBox.chipClaro /template/ TextBlock#rotulo">
+        <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    </Style>
+
+    <Style Selector="CheckBox.chipClaro:pointerover /template/ Border#fundo">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="CheckBox.chipClaro:checked /template/ Border#fundo">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentSoft}" />
+    </Style>
+
+    <Style Selector="CheckBox.chipClaro:checked /template/ TextBlock#rotulo">
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <!-- Busca sobre o cabeçalho terracota -->
+    <Style Selector="TextBox.busca">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="11,6" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    </Style>
+
+    <Style Selector="TextBox.busca /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource CardSolid}" />
+    </Style>
+
+    <!-- O texto de dica tem pincel próprio no tema e não segue o Foreground -->
+    <Style Selector="TextBox.busca /template/ TextBlock#PART_Placeholder">
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="TextBox.busca /template/ TextBlock#PART_FloatingPlaceholder">
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="TextBox.busca:focus /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentDark}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
 </Styles>

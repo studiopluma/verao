@@ -68,13 +68,11 @@ public partial class MainViewModel : ViewModelBase
             "Relatório de horas por projeto e por período"
         ]);
 
-        Adicionar("Contatos", "Clientes, fornecedores e colaboradores.",
-        [
-            "Cadastro com CPF/CNPJ, endereço e dados de contato",
-            "Vínculo de contatos a projetos",
-            "Histórico de interações",
-            "Busca rápida"
-        ]);
+        Sections.Add(new NavSection
+        {
+            Title = "Contatos",
+            Conteudo = new ContatosViewModel(repo)
+        });
 
         Adicionar("Documentos", "Geração de documentos a partir dos dados cadastrados.",
         [

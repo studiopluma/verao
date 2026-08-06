@@ -1,3 +1,4 @@
+using GEA.Core;
 using GEA.Core.Modelos;
 using Microsoft.Data.Sqlite;
 
@@ -543,6 +544,119 @@ public sealed class Repositorio(Banco banco)
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "DELETE FROM checklist_item WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    // --------------------------------------------------------------- contatos
+
+    private const string CamposContato =
+        "id, nome, tipo, papel, documento, email, telefone, cep, logradouro, " +
+        "numero, complemento, bairro, cidade, uf, observacoes, criado_em";
+
+    private static Contato LerContato(SqliteDataReader r) => new()
+    {
+        Id = r.GetInt32(0),
+        Nome = r.GetString(1),
+        Tipo = (TipoPessoa)r.GetInt32(2),
+        Papel = (PapelContato)r.GetInt32(3),
+        Documento = r.GetString(4),
+        Email = r.GetString(5),
+        Telefone = r.GetString(6),
+        Cep = r.GetString(7),
+        Logradouro = r.GetString(8),
+        Numero = r.GetString(9),
+        Complemento = r.GetString(10),
+        Bairro = r.GetString(11),
+        Cidade = r.GetString(12),
+        Uf = r.GetString(13),
+        Observacoes = r.GetString(14),
+        CriadoEm = DateTime.Parse(r.GetString(15))
+    };
+
+    /// <summary>
+    /// Lista os contatos, opcionalmente filtrando por texto. A busca ignora a
+    /// pontuação do documento, então "123.456" e "123456" encontram o mesmo.
+    /// </summary>
+    public List<Contato> ListarContatos(string busca = "", PapelContato? papel = null)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+
+        var termo = busca.Trim();
+        var digitos = Documentos.SoDigitos(termo);
+
+        cmd.CommandText = $"""
+            SELECT {CamposContato} FROM contato
+             WHERE ($busca = ''
+                    OR nome     LIKE '%' || $busca || '%'
+                    OR email    LIKE '%' || $busca || '%'
+                    OR cidade   LIKE '%' || $busca || '%'
+                    OR bairro   LIKE '%' || $busca || '%'
+                    OR ($digitos <> '' AND documento LIKE '%' || $digitos || '%')
+                    OR ($digitos <> '' AND telefone  LIKE '%' || $digitos || '%'))
+               AND ($papel < 0 OR papel = $papel)
+             ORDER BY nome;
+            """;
+        cmd.Parameters.AddWithValue("$busca", termo);
+        cmd.Parameters.AddWithValue("$digitos", digitos);
+        cmd.Parameters.AddWithValue("$papel", papel is null ? -1 : (int)papel);
+
+        var lista = new List<Contato>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            lista.Add(LerContato(r));
+        return lista;
+    }
+
+    public int CriarContato(string nome = "Novo contato")
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO contato (nome, criado_em) VALUES ($nome, $criado);
+            SELECT last_insert_rowid();
+            """;
+        cmd.Parameters.AddWithValue("$nome", nome);
+        cmd.Parameters.AddWithValue("$criado", DateTime.Now.ToString("o"));
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public void SalvarContato(Contato c)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            UPDATE contato
+               SET nome = $nome, tipo = $tipo, papel = $papel, documento = $documento,
+                   email = $email, telefone = $telefone, cep = $cep,
+                   logradouro = $logradouro, numero = $numero, complemento = $complemento,
+                   bairro = $bairro, cidade = $cidade, uf = $uf, observacoes = $observacoes
+             WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$nome", c.Nome);
+        cmd.Parameters.AddWithValue("$tipo", (int)c.Tipo);
+        cmd.Parameters.AddWithValue("$papel", (int)c.Papel);
+        cmd.Parameters.AddWithValue("$documento", c.Documento);
+        cmd.Parameters.AddWithValue("$email", c.Email);
+        cmd.Parameters.AddWithValue("$telefone", c.Telefone);
+        cmd.Parameters.AddWithValue("$cep", c.Cep);
+        cmd.Parameters.AddWithValue("$logradouro", c.Logradouro);
+        cmd.Parameters.AddWithValue("$numero", c.Numero);
+        cmd.Parameters.AddWithValue("$complemento", c.Complemento);
+        cmd.Parameters.AddWithValue("$bairro", c.Bairro);
+        cmd.Parameters.AddWithValue("$cidade", c.Cidade);
+        cmd.Parameters.AddWithValue("$uf", c.Uf);
+        cmd.Parameters.AddWithValue("$observacoes", c.Observacoes);
+        cmd.Parameters.AddWithValue("$id", c.Id);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void ExcluirContato(int id)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "DELETE FROM contato WHERE id = $id;";
         cmd.Parameters.AddWithValue("$id", id);
         cmd.ExecuteNonQuery();
     }
