@@ -40,28 +40,23 @@
             </Border>
 
             <!-- Quadro -->
-            <!-- As colunas dividem a largura da janela. O MinWidth abaixo impede
-                 que fiquem estreitas demais; se não couberem, a rolagem aparece. -->
-            <ScrollViewer x:Name="Rolagem"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Disabled"
-                          Margin="0,0,30,0"
-                          Padding="0,0,0,14">
-                <!-- As margens negativas cancelam o vão da última coluna, para
-                     que a soma feche exatamente na largura visível. -->
-                <ItemsControl ItemsSource="{Binding Colunas}"
-                              MinWidth="{Binding #Rolagem.Viewport.Width}"
-                              Margin="-6,0,-6,0">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Rows="1" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
+            <!-- Sem rolagem horizontal de propósito: um ScrollViewer daria largura
+                 infinita ao conteúdo, cada coluna pediria o tamanho do texto sem
+                 quebrar e a última acabaria cortada. Aqui a UniformGrid recebe a
+                 largura real e divide igualmente, então nada nunca fica de fora.
+                 Quem garante que as colunas não fiquem estreitas demais é o
+                 mínimo da janela, calculado em TarefasView.axaml.cs. -->
+            <ItemsControl ItemsSource="{Binding Colunas}" Margin="0,0,18,14">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
 
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ColunaViewModel">
 
-                            <Border Classes="raia" MinWidth="212" Margin="6,0"
+                            <Border Classes="raia" Margin="0,0,12,0"
                                     Tag="{Binding}" DragDrop.AllowDrop="True">
                                 <DockPanel>
 
@@ -177,8 +172,7 @@
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
+            </ItemsControl>
         </DockPanel>
 
         <!-- ===== Fantasma que acompanha o mouse durante o arrasto ===== -->

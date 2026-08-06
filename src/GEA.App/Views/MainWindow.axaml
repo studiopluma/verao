@@ -8,7 +8,7 @@
         x:DataType="vm:MainViewModel"
         Title="GEA"
         Width="1180" Height="760"
-        MinWidth="980" MinHeight="640"
+        MinWidth="760" MinHeight="620"
         Background="Transparent"
         TransparencyLevelHint="AcrylicBlur, Mica, Blur, None"
         ExtendClientAreaToDecorationsHint="True"

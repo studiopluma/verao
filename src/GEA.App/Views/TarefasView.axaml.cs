@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -33,6 +34,66 @@ public partial class TarefasView : UserControl
     private TarefasViewModel? Modelo => DataContext as TarefasViewModel;
 
     private Window? Janela => TopLevel.GetTopLevel(this) as Window;
+
+    // ------------------------------------------------- largura mínima da janela
+
+    /// <summary>Largura confortável de uma coluna, incluindo o vão ao lado.</summary>
+    private const double LarguraColuna = 224;
+
+    /// <summary>Barra lateral, margens e folga do quadro.</summary>
+    private const double LarguraFixa = 282;
+
+    /// <summary>Nunca exigir mais que isto, para caber em telas menores.</summary>
+    private const double TetoLarguraMinima = 1500;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        AcompanharColunas();
+        AjustarLarguraMinima();
+    }
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        AcompanharColunas();
+        AjustarLarguraMinima();
+    }
+
+    private INotifyCollectionChanged? _colunasObservadas;
+
+    private void AcompanharColunas()
+    {
+        if (_colunasObservadas is not null)
+            _colunasObservadas.CollectionChanged -= ColunasMudaram;
+
+        _colunasObservadas = Modelo?.Colunas;
+
+        if (_colunasObservadas is not null)
+            _colunasObservadas.CollectionChanged += ColunasMudaram;
+    }
+
+    private void ColunasMudaram(object? sender, NotifyCollectionChangedEventArgs e) =>
+        AjustarLarguraMinima();
+
+    /// <summary>
+    /// A janela passa a recusar larguras que espremeriam as colunas. Assim
+    /// nenhuma coluna é cortada, porque simplesmente não existe tamanho de
+    /// janela em que ela não caiba.
+    /// </summary>
+    private void AjustarLarguraMinima()
+    {
+        if (Janela is null || Modelo is null)
+            return;
+
+        var quantas = Math.Max(1, Modelo.Colunas.Count);
+        var necessario = LarguraFixa + quantas * LarguraColuna;
+
+        Janela.MinWidth = Math.Min(TetoLarguraMinima, necessario);
+
+        if (Janela.Width < Janela.MinWidth)
+            Janela.Width = Janela.MinWidth;
+    }
 
     // ------------------------------------------------------------ nome da coluna
 
@@ -115,7 +176,7 @@ public partial class TarefasView : UserControl
         MostrarFantasma(tarefa, e.GetPosition(this));
 
         _origem = cartao;
-        _origem.Opacity = 0.3;
+        _origem.Opacity = 0.3;   // valor local, desfeito com ClearValue mais abaixo
 
         var transporte = new DataTransfer();
         transporte.Add(DataTransferItem.Create(FormatoTarefa, tarefa));
@@ -154,7 +215,10 @@ public partial class TarefasView : UserControl
 
         if (_origem is not null)
         {
-            _origem.Opacity = 1;
+            // ClearValue, e não Opacity = 1: atribuir um valor local venceria
+            // para sempre o estilo que esmaece as tarefas concluídas, e o
+            // esmaecimento sumiria no primeiro clique.
+            _origem.ClearValue(OpacityProperty);
             _origem = null;
         }
     }
