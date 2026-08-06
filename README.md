@@ -2,25 +2,47 @@
 
 Aplicativo desktop para Windows. .NET 10 + Avalonia UI.
 
-## Como rodar
+## Usar no dia a dia
+
+Gere o executável e o atalho uma vez:
 
 ```powershell
 cd C:\Dev\GEA
-dotnet run --project src\GEA.App
+.\publicar.ps1 -Atalho
 ```
 
-A primeira execução demora um pouco (baixa as dependências). As seguintes são rápidas.
+Depois é só abrir pelo atalho `GEA` na área de trabalho, como qualquer programa.
+Repita o comando sempre que quiser levar as mudanças novas para o atalho.
+
+O executável fica em `publicado\GEA.exe` e é um arquivo único: roda em qualquer
+Windows, sem instalar nada antes. São cerca de 100 MB porque o .NET vai dentro
+dele — isso é espaço em disco, não memória; em uso o aplicativo continua leve.
+
+Se preferir um arquivo pequeno e não se importar de exigir o .NET 10 instalado:
+
+```powershell
+.\publicar.ps1 -Leve -Atalho     # cerca de 30 MB
+```
+
+## Desenvolver
+
+Durante o desenvolvimento, rode direto — é bem mais rápido que publicar:
+
+```powershell
+dotnet run --project src\GEA.App
+```
 
 ## Estrutura
 
 ```
 GEA.slnx              Arquivo da solução — lista os projetos
+publicar.ps1          Gera o GEA.exe e o atalho
 src/
   GEA.App/            Interface. Tudo que aparece na tela.
     Views/            Telas em XAML (o desenho)
     ViewModels/       Lógica de cada tela (o comportamento)
     Themes/           Estilos visuais compartilhados
-    Assets/Fonts/     Poppins embutida no aplicativo
+    Assets/           Ícone do aplicativo e a fonte Poppins embutida
   GEA.Core/           Modelos e regras. Não conhece a tela nem o banco.
   GEA.Data/           SQLite: esquema, migrações e repositório.
 ```
@@ -37,7 +59,7 @@ O esquema se atualiza sozinho: cada mudança entra como uma versão nova em
 `GEA.Data/Esquema.cs`, e bancos antigos passam por todos os passos que faltam.
 Versões anteriores nunca são reescritas.
 
-## Estado atual
+## Estado atual — v0.2
 
 **Módulo de Tarefas — funcional.**
 
@@ -47,14 +69,13 @@ Quadro:
 - Arrastar cartões entre colunas, com cópia do cartão presa ao ponteiro
 - Criar coluna, renomear com duplo clique, apagar com confirmação
 - Criar tarefa digitando no rodapé da coluna e pressionando Enter
+- Botão direito no cartão: editar ou excluir
 - Prazo vencido pinta o cartão inteiro de terracota, em qualquer coluna
-- Coluna que encerra o trabalho grava a data de conclusão automaticamente
 
-Painel de edição (clique em um cartão):
+Painel de edição (clique no cartão):
 
 - Título, descrição, projeto, responsável, prioridade e prazo
-- Checklist com marcar, editar, adicionar e remover itens
-- Excluir a tarefa, com confirmação
+- Checklist com marcar, editar, reordenar arrastando, adicionar e remover
 - Sem botão salvar: cada campo grava ao sair dele
 - Fecha com Esc, com o X ou clicando fora
 
@@ -63,6 +84,6 @@ Painel de edição (clique em um cartão):
 ## Próximos passos
 
 1. Módulo de Projetos: cadastro com nome, código, cliente e situação
-2. Filtrar o quadro por projeto
-3. Reordenar cartões dentro da mesma coluna
+2. Módulo de Equipe
+3. Filtrar o quadro por projeto
 4. Módulo de Cronograma (Gantt) sobre a mesma base de dados

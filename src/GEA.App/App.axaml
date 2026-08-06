@@ -11,7 +11,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <!-- Tipografia -->
-            <FontFamily x:Key="FontUi">avares://GEA.App/Assets/Fonts#Poppins</FontFamily>
+            <FontFamily x:Key="FontUi">avares://GEA/Assets/Fonts#Poppins</FontFamily>
 
             <!-- Altura única do cabeçalho: alinha o cartão da barra lateral
                  com o cartão de título do módulo, do lado direito. -->
@@ -39,6 +39,6 @@
 
     <Application.Styles>
         <FluentTheme />
-        <StyleInclude Source="avares://GEA.App/Themes/Shell.axaml" />
+        <StyleInclude Source="avares://GEA/Themes/Shell.axaml" />
     </Application.Styles>
 </Application>

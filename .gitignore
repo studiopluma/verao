@@ -18,3 +18,4 @@ publish/
 *.db-wal
 appsettings.Local.json
 .env
+publicado/
