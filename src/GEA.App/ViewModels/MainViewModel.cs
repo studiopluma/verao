@@ -203,28 +203,26 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool SemConexao { get; set; }
 
-    [ObservableProperty]
-    public partial string RecadoConexao { get; set; } = "";
 
-    /// <summary>
-    /// O texto muda conforme o trabalho se acumula. Dizer quantas alterações
-    /// estão à espera é o que tira o medo de continuar trabalhando.
-    /// </summary>
-    public void MostrarConexao(bool ligado, int pendentes)
+    /// <summary>O aplicativo fica utilizável? Enquanto não, ninguém edita nada.</summary>
+    public bool Utilizavel => !SemConexao;
+
+    partial void OnSemConexaoChanged(bool value)
     {
-        SemConexao = !ligado;
-        if (ligado) return;
+        OnPropertyChanged(nameof(Utilizavel));
 
-        RecadoConexao = pendentes switch
-        {
-            0 => "Você pode continuar trabalhando. Nada foi perdido, e o "
-               + "aplicativo volta a sincronizar sozinho assim que a internet voltar.",
-            1 => "1 alteração está guardada aqui e sobe assim que a internet voltar. "
-               + "Pode continuar trabalhando.",
-            _ => $"{pendentes} alterações estão guardadas aqui e sobem assim que a "
-               + "internet voltar. Pode continuar trabalhando."
-        };
+        // Fecha o que estiver aberto antes de travar. O que já foi digitado é
+        // gravado no caminho normal e sobe quando a conexão voltar; deixar o
+        // painel aberto atrás de um véu perderia o que a pessoa escreveu.
+        if (!value) return;
+
+        _tarefas?.FecharPainel();
+        _projetos?.FecharPainel();
+        _contatos?.VoltarCommand.Execute(null);
+        _equipe?.VoltarCommand.Execute(null);
     }
+
+    public void MostrarConexao(bool ligado, int pendentes) => SemConexao = !ligado;
 
     partial void OnSelectedSectionChanged(NavSection? value)
     {

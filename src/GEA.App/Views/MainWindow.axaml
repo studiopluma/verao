@@ -85,31 +85,13 @@
                 </Grid>
             </Border>
 
-            <!-- ===== Sem internet =====
-                 Atravessa a janela inteira e não some sozinha: fica até o
-                 aplicativo conseguir falar com o servidor de novo. Trabalhar
-                 sem saber que está desconectado é como se pode perder o dia. -->
-            <Border DockPanel.Dock="Top" Classes="semRede"
-                    Margin="12,0,12,10"
-                    IsVisible="{Binding SemConexao}">
-                <Grid ColumnDefinitions="Auto,12,*">
-                    <Border Grid.Column="0" Width="9" Height="9" CornerRadius="4.5"
-                            VerticalAlignment="Center"
-                            Background="{StaticResource OnAccent}" />
-
-                    <StackPanel Grid.Column="2" Spacing="2">
-                        <TextBlock Text="Sem conexão com a internet"
-                                   FontSize="13" FontWeight="Bold"
-                                   Foreground="{StaticResource OnAccent}" />
-                        <TextBlock Text="{Binding RecadoConexao}" TextWrapping="Wrap"
-                                   FontSize="11.5"
-                                   Foreground="{StaticResource OnAccentSoft}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <!-- ===== Corpo ===== -->
-            <Grid ColumnDefinitions="228,*">
+            <!-- ===== Corpo =====
+                 Desligado por inteiro enquanto não há conexão: o GEA não
+                 guarda trabalho feito offline, então deixar editar seria
+                 deixar a pessoa produzir o que vai se perder. A barra de
+                 título continua viva — fechar o aplicativo tem de funcionar
+                 sempre, inclusive nesta hora. -->
+            <Grid ColumnDefinitions="228,*" IsEnabled="{Binding Utilizavel}">
 
                 <!-- Barra lateral -->
                 <DockPanel Grid.Column="0">
@@ -177,5 +159,37 @@
 
             </Grid>
         </DockPanel>
+
+        <!-- ===== Sem internet =====
+             Cobre a janela e não tem como fechar: só sai quando o aplicativo
+             conseguir falar com o servidor de novo. É proposital não ter botão
+             de "continuar assim mesmo" — o GEA não guarda trabalho feito
+             offline, e oferecer a saída seria oferecer a perda. -->
+        <Panel IsVisible="{Binding SemConexao}" Background="#8C1F1B18">
+
+            <Border Classes="semRede" Width="440"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="14">
+
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Width="10" Height="10" CornerRadius="5"
+                                VerticalAlignment="Center"
+                                Background="{StaticResource OnAccent}" />
+                        <TextBlock Text="Sem conexão com a internet"
+                                   FontSize="17" FontWeight="Bold"
+                                   Foreground="{StaticResource OnAccent}" />
+                    </StackPanel>
+
+                    <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="19"
+                               Foreground="{StaticResource OnAccentSoft}"
+                               Text="O GEA trabalha direto no escritório compartilhado, então precisa de conexão para funcionar. Enquanto ela não volta, nada pode ser alterado — assim ninguém edita algo que o resto da equipe não vai ver." />
+
+                    <TextBlock TextWrapping="Wrap" FontSize="12.5"
+                               Foreground="{StaticResource OnAccentSoft}"
+                               Text="Esta janela some sozinha assim que a conexão voltar. O que você já tinha salvo está guardado." />
+
+                </StackPanel>
+            </Border>
+        </Panel>
     </Panel>
 </Window>

@@ -85,18 +85,46 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
     public event Action<bool, int>? Conexao;
 
     private bool _online = true;
+    private CancellationTokenSource? _carencia;
+
+    /// <summary>
+    /// Quanto se espera antes de dizer que caiu. Wi-Fi oscila o tempo todo, e
+    /// bloquear a tela a cada piscada seria pior que o problema. Oito segundos
+    /// separam a oscilação da queda.
+    /// </summary>
+    private static readonly TimeSpan Carencia = TimeSpan.FromSeconds(8);
 
     private void Anunciar(bool online)
     {
-        var pendentes = 0;
-        try { pendentes = Espelho?.Pendentes() ?? 0; } catch { /* banco ocupado */ }
+        if (online)
+        {
+            _carencia?.Cancel();
+            _carencia?.Dispose();
+            _carencia = null;
 
-        // A contagem muda mesmo quando o estado não muda: fora do ar, ela vai
-        // subindo, e é ela que diz à pessoa que o trabalho não se perdeu.
-        if (_online == online && online) return;
+            if (_online) return;
 
-        _online = online;
-        Conexao?.Invoke(online, pendentes);
+            _online = true;
+            Conexao?.Invoke(true, 0);
+            return;
+        }
+
+        // Já avisado, ou já contando os oito segundos.
+        if (!_online || _carencia is not null) return;
+
+        _carencia = new CancellationTokenSource();
+        var meu = _carencia.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(Carencia, meu); }
+            catch (OperationCanceledException) { return; }
+
+            if (meu.IsCancellationRequested) return;
+
+            _online = false;
+            Conexao?.Invoke(false, 0);
+        }, meu);
     }
 
     /// <summary>
@@ -242,6 +270,10 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         _espera?.Cancel();
         _espera?.Dispose();
         _espera = null;
+
+        _carencia?.Cancel();
+        _carencia?.Dispose();
+        _carencia = null;
 
         Escuta?.Dispose();
         Escuta = null;

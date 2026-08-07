@@ -169,10 +169,14 @@ já que o cronograma o reescreveria no próximo cálculo.
 - Enquanto você está com uma ficha aberta, a tela não é refeita — o que chegou
   já está no banco local e aparece assim que você fecha
 - O que não conseguiu subir fica na fila e não é atropelado pelo servidor
-- Sem internet, uma faixa atravessa o topo da janela e **não some sozinha**:
-  fica até o aplicativo conseguir falar com o servidor de novo. Ela diz quantas
-  alterações estão guardadas, porque o medo de continuar trabalhando é o que
-  faz a pessoa parar
+- Sem internet, o aplicativo **para de aceitar alterações**: uma janela cobre a
+  tela e só sai quando a conexão voltar. Não há botão de "continuar assim
+  mesmo" — o GEA trabalha direto no escritório compartilhado, e deixar editar
+  offline seria deixar a pessoa produzir o que a equipe não vai ver
+- A queda só bloqueia depois de oito segundos: Wi-Fi oscila o tempo todo, e
+  travar a cada piscada seria pior que o problema
+- A barra de título continua viva enquanto está bloqueado: fechar o aplicativo
+  tem de funcionar sempre, inclusive nessa hora
 
 **Conta e escritório — funcional.**
 

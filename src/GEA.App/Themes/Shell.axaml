@@ -397,8 +397,9 @@
     <Style Selector="Border.semRede">
         <Setter Property="Background" Value="{StaticResource AccentDark}" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="CornerRadius" Value="14" />
-        <Setter Property="Padding" Value="18,13" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="28,24" />
+        <Setter Property="BoxShadow" Value="0 18 48 0 #40000000" />
     </Style>
 
     <!-- Faixa de "outra pessoa está editando isto agora" -->
