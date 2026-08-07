@@ -19,10 +19,15 @@
                                Foreground="{StaticResource OnAccentSoft}" />
                 </StackPanel>
 
-                <Button Grid.Column="1" Classes="ghost" Content="+ integrante"
-                        VerticalAlignment="Center"
-                        IsVisible="{Binding MostrandoLista}"
-                        Command="{Binding NovoMembroCommand}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding MostrandoLista}">
+                    <Button Classes="ghost" Content="convidar"
+                            IsVisible="{Binding PodeConvidar}"
+                            Command="{Binding AbrirConviteCommand}" />
+                    <Button Classes="ghost" Content="+ integrante"
+                            Command="{Binding NovoMembroCommand}" />
+                </StackPanel>
 
                 <Button Grid.Column="1" Classes="ghost" Content="← voltar para a lista"
                         VerticalAlignment="Center"
@@ -45,7 +50,52 @@
             </ScrollViewer>
 
             <!-- Lista -->
-            <Panel IsVisible="{Binding MostrandoLista}">
+            <DockPanel IsVisible="{Binding MostrandoLista}">
+
+                <!-- ===== Convite =====
+                     O código é gerado aqui e enviado por você. O servidor
+                     gratuito não manda e-mail, e a tela diz isso em vez de
+                     deixar a pessoa esperando uma mensagem que não vem. -->
+                <Border DockPanel.Dock="Top" Classes="bento" Margin="0,0,18,14" Padding="20,16"
+                        IsVisible="{Binding MostrandoConvite}">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Convidar para o escritório" FontSize="14"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimary}" />
+                            <TextBlock Classes="dica"
+                                       Text="O convite vale por 14 dias, serve uma vez só e só funciona para este e-mail." />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox Classes="campo" Width="320"
+                                     PlaceholderText="e-mail de quem vai entrar"
+                                     Text="{Binding EmailConvite, Mode=TwoWay}"
+                                     KeyDown="EmailConvite_KeyDown" />
+                            <Button Classes="primario" Content="Gerar convite"
+                                    Click="GerarConvite_Click" />
+                        </StackPanel>
+
+                        <TextBlock Classes="aviso" TextWrapping="Wrap"
+                                   Text="{Binding RecadoConvite}"
+                                   IsVisible="{Binding TemRecadoConvite}" />
+
+                        <StackPanel Spacing="8" IsVisible="{Binding TemCodigo}">
+                            <TextBlock Classes="rotulo" Text="CÓDIGO GERADO" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBox Classes="campo" Width="530" FontSize="11.5"
+                                         IsReadOnly="True"
+                                         Text="{Binding CodigoConvite}" />
+                                <Button Classes="secundario" Content="Copiar"
+                                        Click="CopiarCodigo_Click" />
+                            </StackPanel>
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       Text="Envie este código para a pessoa. Ela cria a conta com o mesmo e-mail e cola o código na tela de entrada." />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Panel>
 
                 <Border Classes="bento" Margin="0,0,18,18" Padding="40"
                         IsVisible="{Binding !TemMembros}" VerticalAlignment="Top">
@@ -113,7 +163,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-            </Panel>
+
+                </Panel>
+            </DockPanel>
         </Panel>
     </DockPanel>
 </UserControl>

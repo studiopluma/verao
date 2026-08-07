@@ -132,6 +132,13 @@ public sealed class Sessao : IDisposable
         return id;
     }
 
+    /// <summary>
+    /// Relê quem é a pessoa e a que escritório pertence. Necessário depois de
+    /// alterar o próprio nome: a sessão guarda uma cópia, e cópia não avisada
+    /// vira dado velho na tela.
+    /// </summary>
+    public Task AtualizarPerfilAsync(CancellationToken ct = default) => CarregarPerfilAsync(ct);
+
     public Task<string> CriarConviteAsync(string email, CancellationToken ct = default) =>
         RpcAsync<string>("criar_convite", new { p_email = email }, ct);
 

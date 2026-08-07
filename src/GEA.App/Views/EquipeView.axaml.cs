@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using GEA.App.ViewModels;
@@ -39,6 +40,27 @@ public partial class EquipeView : UserControl
 
         if (sender is Border { DataContext: MembroViewModel membro })
             Modelo?.Abrir(membro);
+    }
+
+    private async void GerarConvite_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is not null) await Modelo.GerarConviteAsync();
+    }
+
+    private async void EmailConvite_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || Modelo is null) return;
+        e.Handled = true;
+        await Modelo.GerarConviteAsync();
+    }
+
+    private async void CopiarCodigo_Click(object? sender, RoutedEventArgs e)
+    {
+        var area = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (area is null || Modelo is null || !Modelo.TemCodigo) return;
+
+        await area.SetTextAsync(Modelo.CodigoConvite);
+        Modelo.RecadoConvite = "Código copiado.";
     }
 
     private async void ExcluirDaLista_Click(object? sender, RoutedEventArgs e)

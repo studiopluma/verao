@@ -49,7 +49,7 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel() : this(NovoRepositorioPadrao()) { }
 
-    public MainViewModel(Repositorio repo, Sessao? sessao = null)
+    public MainViewModel(Repositorio repo, Sessao? sessao = null, Action? aoSair = null)
     {
         // O nome do escritório e o de quem está usando vêm do servidor, que é
         // quem sabe a resposta. O banco local só responde no pré-visualizador
@@ -73,7 +73,7 @@ public partial class MainViewModel : ViewModelBase
         Sections.Add(new NavSection
         {
             Title = "Equipe",
-            Conteudo = new EquipeViewModel(repo, tarefas.RecarregarEquipe)
+            Conteudo = new EquipeViewModel(repo, tarefas.RecarregarEquipe, sessao)
         });
 
         Sections.Add(new NavSection { Title = "Tarefas", Conteudo = tarefas });
@@ -120,6 +120,14 @@ public partial class MainViewModel : ViewModelBase
             "Busca sobre as três nuvens ao mesmo tempo",
             "Vínculo de arquivos a tarefas e documentos"
         ]);
+
+        // Fica por último: é para onde se vai de vez em quando, não todo dia.
+        if (sessao is not null)
+            Sections.Add(new NavSection
+            {
+                Title = "Configurações",
+                Conteudo = new ConfiguracoesViewModel(sessao, aoSair)
+            });
 
         SelectedSection = Sections.First(s => s.Title == "Tarefas");
     }

@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GEA.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="GEA.App.Views.ConfiguracoesView"
+             x:DataType="vm:ConfiguracoesViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- Cabeçalho -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Configurações" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="Dados do escritório e da sua conta."
+                               FontSize="12" Margin="0,6,0,0"
+                               Foreground="{StaticResource OnAccentSoft}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Recado}" VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{StaticResource OnAccentSoft}"
+                               IsVisible="{Binding TemRecado}" />
+                    <Button Classes="ghost" Content="Salvar" Click="Salvar_Click" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer Margin="0,0,10,0">
+            <StackPanel Spacing="14" Margin="0,0,18,18">
+
+                <!-- ===== Escritório ===== -->
+                <Border Classes="bento" Padding="24,20">
+                    <StackPanel Spacing="16">
+
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Escritório" FontSize="16" FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimary}" />
+                            <TextBlock Classes="dica"
+                                       Text="Estes dados entram nos documentos que o GEA gera."
+                                       IsVisible="{Binding PodeEditarEscritorio}" />
+                            <TextBlock Classes="dica"
+                                       Text="Só quem administra o escritório pode alterar estes dados."
+                                       IsVisible="{Binding NaoPodeEditarEscritorio}" />
+                        </StackPanel>
+
+                        <Grid ColumnDefinitions="*,14,220" RowDefinitions="Auto">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="NOME" />
+                                <TextBox Classes="campo" Text="{Binding Nome, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="CNPJ" />
+                                <TextBox Classes="campo" Text="{Binding Cnpj, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,14,200,14,110">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="E-MAIL" />
+                                <TextBox Classes="campo" Text="{Binding EmailEmpresa, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="TELEFONE" />
+                                <TextBox Classes="campo" Text="{Binding Telefone, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="MOEDA" />
+                                <ComboBox Classes="campo" HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding Moedas}"
+                                          SelectedItem="{Binding Moeda, Mode=TwoWay}"
+                                          IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="150,14,*,14,120">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="CEP" />
+                                <TextBox Classes="campo" Text="{Binding Cep, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="LOGRADOURO" />
+                                <TextBox Classes="campo" Text="{Binding Logradouro, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="NÚMERO" />
+                                <TextBox Classes="campo" Text="{Binding Numero, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,14,*,14,*,14,70">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="COMPLEMENTO" />
+                                <TextBox Classes="campo" Text="{Binding Complemento, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="BAIRRO" />
+                                <TextBox Classes="campo" Text="{Binding Bairro, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="CIDADE" />
+                                <TextBox Classes="campo" Text="{Binding Cidade, Mode=TwoWay}"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="6" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="UF" />
+                                <TextBox Classes="campo" Text="{Binding Uf, Mode=TwoWay}"
+                                         MaxLength="2"
+                                         IsEnabled="{Binding PodeEditarEscritorio}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Conta ===== -->
+                <Border Classes="bento" Padding="24,20">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Sua conta" FontSize="16" FontWeight="Bold"
+                                   Foreground="{StaticResource TextPrimary}" />
+
+                        <Grid ColumnDefinitions="*,14,*,14,Auto">
+                            <StackPanel Grid.Column="0" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="SEU NOME" />
+                                <TextBox Classes="campo" Text="{Binding NomeUsuario, Mode=TwoWay}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="6">
+                                <TextBlock Classes="rotulo" Text="E-MAIL DE ACESSO" />
+                                <TextBox Classes="campo" Text="{Binding EmailUsuario}"
+                                         IsReadOnly="True"
+                                         Foreground="{StaticResource TextSecondary}" />
+                            </StackPanel>
+                            <Button Grid.Column="4" Classes="secundario" Content="Sair"
+                                    VerticalAlignment="Bottom" Height="38"
+                                    Click="Sair_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

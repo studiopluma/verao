@@ -52,6 +52,33 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>
+    /// Sair não fecha o aplicativo: volta para a tela de entrada, como quem
+    /// troca de conta. O espelho do escritório anterior fica no disco — quem
+    /// voltar a entrar nele encontra tudo onde deixou.
+    /// </summary>
+    private void Reiniciar(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        var anterior = desktop.MainWindow;
+        desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        desktop.MainWindow = null;
+
+        _abertura?.Dispose();
+        _abertura = new Abertura();
+
+        var entrada = new EntradaViewModel(_abertura.Sessao);
+        var janela = new JanelaEntrada { DataContext = entrada };
+        entrada.Concluiu += () => _ = AbrirAplicativoAsync(desktop, janela);
+
+        janela.Closed += (_, _) =>
+        {
+            if (desktop.MainWindow is null) desktop.Shutdown();
+        };
+
+        janela.Show();
+        anterior?.Close();
+    }
+
     private async Task AbrirAplicativoAsync(
         IClassicDesktopStyleApplicationLifetime desktop, JanelaEntrada entrada)
     {
@@ -61,7 +88,8 @@ public partial class App : Application
 
         var principal = new MainWindow
         {
-            DataContext = new MainViewModel(_abertura.Repositorio!, _abertura.Sessao)
+            DataContext = new MainViewModel(_abertura.Repositorio!, _abertura.Sessao,
+                                            aoSair: () => Reiniciar(desktop))
         };
 
         desktop.MainWindow = principal;
