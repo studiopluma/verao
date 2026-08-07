@@ -21,6 +21,7 @@ nada disso: é a base sobre a qual a migração vai ser feita.
    - `05_reforco.sql`
    - `06_correcao_convite.sql`
    - `08_id_dia_e_config.sql`
+   - `09_sincronismo.sql`
 
    O `04_conferencia.sql` não altera nada: só mostra se as proteções estão no
    lugar. O `07_limpar_testes.sql` remove as contas de teste depois.
