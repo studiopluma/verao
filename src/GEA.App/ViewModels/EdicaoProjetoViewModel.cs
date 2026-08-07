@@ -22,7 +22,7 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
     /// </summary>
     private bool _silencioso = true;
 
-    public int Id => _projeto.Id;
+    public Guid Id => _projeto.Id;
 
     [ObservableProperty] public partial string Nome { get; set; } = "";
     [ObservableProperty] public partial string Codigo { get; set; } = "";

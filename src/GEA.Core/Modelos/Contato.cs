@@ -2,7 +2,7 @@ namespace GEA.Core.Modelos;
 
 public sealed class Contato
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     public string Nome { get; set; } = "";
     public TipoPessoa Tipo { get; set; } = TipoPessoa.Fisica;

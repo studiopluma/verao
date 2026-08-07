@@ -2,13 +2,13 @@ namespace GEA.Core.Modelos;
 
 public sealed class Tarefa
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Titulo { get; set; } = "";
     public string Descricao { get; set; } = "";
 
-    public int? ProjetoId { get; set; }
-    public int? MembroId { get; set; }
-    public int ColunaId { get; set; }
+    public Guid? ProjetoId { get; set; }
+    public Guid? MembroId { get; set; }
+    public Guid ColunaId { get; set; }
 
     public Prioridade Prioridade { get; set; } = Prioridade.Media;
 
@@ -28,7 +28,7 @@ public sealed class Tarefa
     /// Tarefa que precisa terminar antes desta começar. Só pode ser do mesmo
     /// projeto, e a corrente não pode voltar sobre si mesma.
     /// </summary>
-    public int? DependeDe { get; set; }
+    public Guid? DependeDe { get; set; }
 
     /// <summary>
     /// Dias úteis de espera entre o fim da tarefa anterior e o começo desta.

@@ -137,16 +137,26 @@ public sealed class Sessao : IDisposable
         await EnviarAsync<T>(HttpMethod.Get, caminho, null, ct);
 
     public Task<T?> EnviarAsync<T>(HttpMethod metodo, string caminho, object? corpo,
-                                   CancellationToken ct = default) =>
+                                   CancellationToken ct = default,
+                                   bool mesclarExistente = false) =>
         ComTokenValidoAsync(async () =>
         {
             using var req = new HttpRequestMessage(metodo, _config.UrlRest + caminho);
             if (corpo is not null)
                 req.Content = JsonContent.Create(corpo);
 
-            // Devolve a linha gravada, para o aplicativo não precisar reler.
             if (metodo != HttpMethod.Get)
-                req.Headers.Add("Prefer", "return=representation");
+            {
+                // "return=representation" devolve a linha gravada.
+                //
+                // "resolution=merge-duplicates" faz o servidor atualizar quando
+                // a linha já existe. Sem isto, gravar de novo uma linha que já
+                // subiu é recusado por chave repetida — e alteração de registro
+                // existente nunca chegaria ao servidor.
+                req.Headers.Add("Prefer", mesclarExistente
+                    ? "return=representation,resolution=merge-duplicates"
+                    : "return=representation");
+            }
 
             return await ExecutarAsync<T>(req, ct);
         }, ct);

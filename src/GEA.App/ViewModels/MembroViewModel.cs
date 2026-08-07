@@ -13,7 +13,7 @@ public partial class MembroViewModel : ViewModelBase
 
     private bool _silencioso = true;
 
-    public int Id => _membro.Id;
+    public Guid Id => _membro.Id;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Iniciais))]

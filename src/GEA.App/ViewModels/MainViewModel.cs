@@ -25,7 +25,7 @@ public partial class MainViewModel : ViewModelBase
     /// Clicar numa barra do cronograma leva ao quadro, com a tarefa aberta.
     /// Editar acontece num lugar só; o cronograma apenas mostra o plano.
     /// </summary>
-    public void AbrirTarefaNoQuadro(int tarefaId)
+    public void AbrirTarefaNoQuadro(Guid tarefaId)
     {
         if (_tarefas is null) return;
 

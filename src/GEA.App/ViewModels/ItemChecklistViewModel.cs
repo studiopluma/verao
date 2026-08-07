@@ -13,7 +13,7 @@ public partial class ItemChecklistViewModel : ViewModelBase
     private readonly Repositorio _repo;
     private readonly Action _aoMudar;
 
-    public int Id { get; }
+    public Guid Id { get; }
 
     [ObservableProperty]
     public partial string Texto { get; set; }

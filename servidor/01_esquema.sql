@@ -150,16 +150,20 @@ create table if not exists checklist_item (
     ordem       int not null default 0
 );
 
+-- Cada linha tem identificador próprio, como todas as outras: é por ele que
+-- o aplicativo sincroniza. A chave natural vira restrição de unicidade.
 create table if not exists dia_sem_trabalho (
+    id          uuid primary key default gen_random_uuid(),
     empresa_id  uuid not null references empresa(id) on delete cascade,
     data        date not null,
     motivo      text not null default '',
-    primary key (empresa_id, data)
+    constraint dia_sem_trabalho_unico unique (empresa_id, data)
 );
 
 create table if not exists config (
+    id          uuid primary key default gen_random_uuid(),
     empresa_id  uuid not null references empresa(id) on delete cascade,
     chave       text not null,
     valor       text not null,
-    primary key (empresa_id, chave)
+    constraint config_unico unique (empresa_id, chave)
 );

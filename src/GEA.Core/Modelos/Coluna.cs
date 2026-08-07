@@ -3,7 +3,7 @@ namespace GEA.Core.Modelos;
 /// <summary>Uma raia do quadro. O nome e a quantidade são livres.</summary>
 public sealed class Coluna
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Nome { get; set; } = "";
     public int Ordem { get; set; }
 

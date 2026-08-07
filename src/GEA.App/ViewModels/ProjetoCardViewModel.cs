@@ -6,7 +6,7 @@ namespace GEA.App.ViewModels;
 /// <summary>Um projeto na grade da tela de Projetos.</summary>
 public sealed class ProjetoCardViewModel : ViewModelBase
 {
-    public int Id { get; }
+    public Guid Id { get; }
     public string Nome { get; }
     public string Codigo { get; }
     public string Cliente { get; }

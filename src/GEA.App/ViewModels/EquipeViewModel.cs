@@ -65,7 +65,7 @@ public partial class EquipeViewModel : ViewModelBase
         _aoMudarEquipe?.Invoke();
     }
 
-    public int ContarTarefas(int membroId) => _repo.ContarTarefasDoMembro(membroId);
+    public int ContarTarefas(Guid membroId) => _repo.ContarTarefasDoMembro(membroId);
 
     public void Excluir(MembroViewModel membro)
     {

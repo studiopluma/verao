@@ -105,9 +105,9 @@ public partial class ProjetosViewModel : ViewModelBase
     }
 
     /// <summary>Quantas tarefas ficariam sem projeto se este for excluído.</summary>
-    public int ContarTarefas(int projetoId) => _repo.ContarTarefasDoProjeto(projetoId);
+    public int ContarTarefas(Guid projetoId) => _repo.ContarTarefasDoProjeto(projetoId);
 
-    public void Excluir(int projetoId)
+    public void Excluir(Guid projetoId)
     {
         if (Edicao?.Id == projetoId)
         {

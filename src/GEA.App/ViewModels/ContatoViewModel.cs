@@ -17,7 +17,7 @@ public partial class ContatoViewModel : ViewModelBase
 
     private bool _silencioso = true;
 
-    public int Id => _contato.Id;
+    public Guid Id => _contato.Id;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Iniciais))]

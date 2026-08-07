@@ -41,7 +41,7 @@ public sealed class SemanaViewModel
 
 public partial class BarraViewModel : ViewModelBase
 {
-    public required int Id { get; init; }
+    public required Guid Id { get; init; }
     public required string Titulo { get; init; }
     public required string ProjetoCodigo { get; init; }
     public required string Responsavel { get; init; }
@@ -281,7 +281,7 @@ public partial class CronogramaViewModel : ViewModelBase
     /// Estica ou encolhe a tarefa até a data indicada. A duração é recontada
     /// em dias úteis, e a cadeia inteira se reorganiza no recarregamento.
     /// </summary>
-    public void RedimensionarAte(int tarefaId, DateOnly novoFim)
+    public void RedimensionarAte(Guid tarefaId, DateOnly novoFim)
     {
         var barra = Barras.FirstOrDefault(b => b.Id == tarefaId);
         if (barra is null) return;
@@ -330,7 +330,7 @@ public partial class CronogramaViewModel : ViewModelBase
 
     public bool PainelAberto => Edicao is not null;
 
-    public void AbrirTarefa(int tarefaId)
+    public void AbrirTarefa(Guid tarefaId)
     {
         Edicao?.Encerrar();
 
@@ -345,7 +345,7 @@ public partial class CronogramaViewModel : ViewModelBase
         Carregar();
     }
 
-    public void ExcluirTarefa(int tarefaId)
+    public void ExcluirTarefa(Guid tarefaId)
     {
         if (Edicao?.Id == tarefaId)
         {
@@ -363,7 +363,7 @@ public partial class CronogramaViewModel : ViewModelBase
     /// Move a tarefa inteira para começar na data indicada, mantendo a
     /// duração. Quem depende dela anda junto.
     /// </summary>
-    public void MoverPara(int tarefaId, DateOnly novoInicio)
+    public void MoverPara(Guid tarefaId, DateOnly novoInicio)
     {
         var tarefa = _repo.ObterTarefa(tarefaId);
         if (tarefa is null) return;
@@ -400,7 +400,7 @@ public partial class CronogramaViewModel : ViewModelBase
     /// na mesma medida, então nada do que vem depois se mexe — abre-se apenas
     /// um vão entre esta tarefa e a anterior.
     /// </summary>
-    public void MoverInicioPara(int tarefaId, DateOnly novoInicio)
+    public void MoverInicioPara(Guid tarefaId, DateOnly novoInicio)
     {
         var barra = Barras.FirstOrDefault(b => b.Id == tarefaId);
         var tarefa = _repo.ObterTarefa(tarefaId);
@@ -462,7 +462,9 @@ public partial class CronogramaViewModel : ViewModelBase
         // vista pode ser a anterior de outra que está à vista.
         var calculo = Cronograma.Calcular(todas, calendario, hoje);
 
-        var filtro = ProjetoFiltrado?.Id ?? -1;
+        // Sem projeto escolhido não há cronograma: o identificador vazio não
+        // casa com nenhuma tarefa, e a tela mostra o aviso de vazio.
+        var filtro = ProjetoFiltrado?.Id ?? Guid.Empty;
         var visiveis = todas
             .Where(t => t.ProjetoId == filtro)
             .OrderBy(t => calculo[t.Id].Inicio)
@@ -567,7 +569,7 @@ public partial class CronogramaViewModel : ViewModelBase
         }
 
         var linha = 0;
-        var posicao = new Dictionary<int, BarraViewModel>();
+        var posicao = new Dictionary<Guid, BarraViewModel>();
 
         foreach (var t in visiveis)
         {

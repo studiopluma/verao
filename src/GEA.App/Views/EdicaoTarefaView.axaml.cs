@@ -29,7 +29,7 @@ public partial class EdicaoTarefaView : UserControl
 
     /// <summary>Quem hospeda o painel decide o que fazer ao fechar ou excluir.</summary>
     public event Action? Fechou;
-    public event Action<int>? Excluiu;
+    public event Action<Guid>? Excluiu;
 
     private void Fechar_Click(object? sender, RoutedEventArgs e) => Fechou?.Invoke();
 

@@ -13,11 +13,22 @@ public sealed class Banco
 
     public Banco(string? caminho = null)
     {
-        Caminho = caminho ?? CaminhoPadrao();
+        Caminho = caminho ?? CaminhoAntigo();
         Directory.CreateDirectory(Path.GetDirectoryName(Caminho)!);
     }
 
-    public static string CaminhoPadrao()
+    /// <summary>
+    /// Arquivo do escritório aberto. Cada escritório tem o seu, para que
+    /// trocar de conta na mesma máquina não misture dados.
+    /// </summary>
+    public static string CaminhoDoEspelho(Guid empresaId)
+    {
+        var raiz = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        return Path.Combine(raiz, "GEA", $"espelho-{empresaId:N}.db");
+    }
+
+    /// <summary>Banco antigo, de antes do servidor. Só serve para a importação.</summary>
+    public static string CaminhoAntigo()
     {
         var raiz = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         return Path.Combine(raiz, "GEA", "gea.db");

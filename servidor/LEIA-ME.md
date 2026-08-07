@@ -20,6 +20,7 @@ nada disso: é a base sobre a qual a migração vai ser feita.
    - `03_funcoes.sql`
    - `05_reforco.sql`
    - `06_correcao_convite.sql`
+   - `08_id_dia_e_config.sql`
 
    O `04_conferencia.sql` não altera nada: só mostra se as proteções estão no
    lugar. O `07_limpar_testes.sql` remove as contas de teste depois.
@@ -72,6 +73,17 @@ qualidade de aleatoriedade.
 
 Nenhuma das duas apareceu no laboratório. Apareceram ao rodar contra o
 servidor de verdade — que é o motivo de o teste existir.
+
+## Uma terceira, que só o espelho revelou
+
+**Duas tabelas não tinham identificador próprio.** `dia_sem_trabalho` e
+`config` nasceram com chave composta — um dia por escritório, uma configuração
+por escritório —, o que é a modelagem correta se olhar só para elas. Mas o
+espelho local sincroniza toda tabela pelo identificador da linha, e essas duas
+seriam as únicas exceções. O `08_id_dia_e_config.sql` dá identificador às duas
+e rebaixa a chave natural a restrição de unicidade: a garantia é a mesma, e
+some a exceção. Foi testado sobre a estrutura antiga, com dado dentro,
+conferindo que nada se perde e que rodar duas vezes não estraga.
 
 ## Decisões que valem registro
 

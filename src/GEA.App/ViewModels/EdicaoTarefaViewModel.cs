@@ -25,7 +25,7 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     /// </summary>
     private bool _silencioso = true;
 
-    public int Id => _tarefa.Id;
+    public Guid Id => _tarefa.Id;
 
     public List<Projeto> Projetos { get; }
 

@@ -7,7 +7,7 @@ namespace GEA.App.ViewModels;
 /// <summary>Um cartão do quadro.</summary>
 public partial class TarefaViewModel : ViewModelBase
 {
-    public int Id { get; }
+    public Guid Id { get; }
     public string Titulo { get; }
     public string ProjetoNome { get; }
     public string ProjetoCodigo { get; }
@@ -19,7 +19,7 @@ public partial class TarefaViewModel : ViewModelBase
     public bool Concluida { get; }
 
     [ObservableProperty]
-    public partial int ColunaId { get; set; }
+    public partial Guid ColunaId { get; set; }
 
     public TarefaViewModel(Repositorio.TarefaNoQuadro dados)
     {

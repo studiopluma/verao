@@ -97,7 +97,7 @@ public partial class ProjetosView : UserControl
     /// Excluir um projeto não apaga as tarefas dele — elas apenas ficam sem
     /// projeto. O aviso deixa isso claro antes de confirmar.
     /// </summary>
-    private async Task PerguntarEExcluir(int id, string nome)
+    private async Task PerguntarEExcluir(Guid id, string nome)
     {
         if (Modelo is null || Janela is null)
             return;

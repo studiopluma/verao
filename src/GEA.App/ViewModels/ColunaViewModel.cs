@@ -6,7 +6,7 @@ namespace GEA.App.ViewModels;
 /// <summary>Uma raia do quadro.</summary>
 public partial class ColunaViewModel : ViewModelBase
 {
-    public int Id { get; }
+    public Guid Id { get; }
     public bool Conclui { get; }
 
     [ObservableProperty]
@@ -22,7 +22,7 @@ public partial class ColunaViewModel : ViewModelBase
 
     public ObservableCollection<TarefaViewModel> Tarefas { get; } = [];
 
-    public ColunaViewModel(int id, string nome, bool conclui)
+    public ColunaViewModel(Guid id, string nome, bool conclui)
     {
         Id = id;
         Nome = nome;

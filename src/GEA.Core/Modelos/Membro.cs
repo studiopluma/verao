@@ -7,7 +7,7 @@ namespace GEA.Core.Modelos;
 /// </summary>
 public sealed class Membro
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Nome { get; set; } = "";
 
     /// <summary>Texto livre: arquiteto, estagiário, administrativo, o que for.</summary>

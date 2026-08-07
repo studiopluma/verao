@@ -60,10 +60,12 @@ public partial class TarefasViewModel : ViewModelBase
     /// </summary>
     public void RecarregarProjetos()
     {
-        var escolhidoId = ProjetoFiltrado?.Id ?? 0;
+        var escolhidoId = ProjetoFiltrado?.Id ?? Guid.Empty;
 
         FiltroProjetos.Clear();
-        FiltroProjetos.Add(new Projeto { Id = 0, Nome = "Todos os projetos" });
+        // O identificador vazio representa "todos" — nulo faria a caixa aparecer
+        // em branco, como se nada estivesse escolhido.
+        FiltroProjetos.Add(new Projeto { Id = Guid.Empty, Nome = "Todos os projetos" });
 
         foreach (var p in _repo.ListarProjetos())
             FiltroProjetos.Add(p);
@@ -90,10 +92,10 @@ public partial class TarefasViewModel : ViewModelBase
     {
         Colunas.Clear();
 
-        var filtro = ProjetoFiltrado?.Id ?? 0;
+        var filtro = ProjetoFiltrado?.Id ?? Guid.Empty;
 
         var porColuna = _repo.ListarTarefasDoQuadro()
-            .Where(d => filtro == 0 || d.Tarefa.ProjetoId == filtro)
+            .Where(d => filtro == Guid.Empty || d.Tarefa.ProjetoId == filtro)
             .Select(d => new TarefaViewModel(d))
             .GroupBy(t => t.ColunaId)
             .ToDictionary(g => g.Key, g => g.ToList());
@@ -221,7 +223,7 @@ public partial class TarefasViewModel : ViewModelBase
             return;
 
         // Se o quadro está filtrado, a tarefa nova já nasce naquele projeto.
-        var projeto = ProjetoFiltrado is { Id: > 0 } escolhido
+        var projeto = ProjetoFiltrado is { } escolhido && escolhido.Id != Guid.Empty
             ? escolhido.Id
             : _repo.ListarProjetos().FirstOrDefault()?.Id;
 

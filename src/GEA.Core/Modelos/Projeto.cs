@@ -3,7 +3,7 @@ namespace GEA.Core.Modelos;
 /// <summary>Um trabalho do escritório. Toda tarefa pertence a um projeto.</summary>
 public sealed class Projeto
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Nome { get; set; } = "";
 
     /// <summary>Código curto que aparece no cartão, ex. "RVN".</summary>
@@ -17,7 +17,7 @@ public sealed class Projeto
     public string Cliente { get; set; } = "";
 
     /// <summary>Contato ligado a este projeto, quando houver.</summary>
-    public int? ContatoId { get; set; }
+    public Guid? ContatoId { get; set; }
 
     public bool ClienteCadastrado => ContatoId is not null;
 

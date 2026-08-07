@@ -16,6 +16,32 @@ public sealed class Repositorio(Banco banco)
 
     private const string Iso = "yyyy-MM-dd";
 
+    /// <summary>
+    /// Data vinda do banco, tolerante ao que não é data.
+    ///
+    /// O espelho pode receber campo vazio quando o servidor ainda não gravou o
+    /// valor. Uma lista inteira não pode deixar de abrir por causa disso: o
+    /// registro aparece com data de hoje e a vida segue.
+    /// </summary>
+    private static DateTime LerDataHora(SqliteDataReader r, int coluna)
+    {
+        var texto = r.IsDBNull(coluna) ? null : r.GetString(coluna);
+        return DateTime.TryParse(texto, out var d) ? d : DateTime.Now;
+    }
+
+    private static DateTime? LerDataHoraOuNulo(SqliteDataReader r, int coluna)
+    {
+        if (r.IsDBNull(coluna)) return null;
+        return DateTime.TryParse(r.GetString(coluna), out var d) ? d : null;
+    }
+
+    private static DateOnly? LerDataOuNulo(SqliteDataReader r, int coluna)
+    {
+        if (r.IsDBNull(coluna)) return null;
+        var texto = r.GetString(coluna);
+        return DateOnly.TryParse(texto, out var d) ? d : null;
+    }
+
     // ------------------------------------------------------------- preferências
 
     public string LerConfig(string chave, string padrao = "")
@@ -54,7 +80,7 @@ public sealed class Repositorio(Banco banco)
         {
             lista.Add(new Coluna
             {
-                Id = r.GetInt32(0),
+                Id = Guid.Parse(r.GetString(0)),
                 Nome = r.GetString(1),
                 Ordem = r.GetInt32(2),
                 Conclui = r.GetInt32(3) == 1
@@ -63,52 +89,54 @@ public sealed class Repositorio(Banco banco)
         return lista;
     }
 
-    public int CriarColuna(string nome)
+    public Guid CriarColuna(string nome)
     {
+        var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO coluna (nome, ordem, conclui)
-            VALUES ($nome, COALESCE((SELECT MAX(ordem) + 1 FROM coluna), 0), 0);
-            SELECT last_insert_rowid();
+            INSERT INTO coluna (id, nome, ordem, conclui)
+            VALUES ($id, $nome, COALESCE((SELECT MAX(ordem) + 1 FROM coluna), 0), 0);
             """;
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$nome", nome);
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        cmd.ExecuteNonQuery();
+        return id;
     }
 
-    public void RenomearColuna(int id, string nome)
+    public void RenomearColuna(Guid id, string nome)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "UPDATE coluna SET nome = $nome WHERE id = $id;";
         cmd.Parameters.AddWithValue("$nome", nome);
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
 
-    public int ContarTarefasDaColuna(int colunaId)
+    public int ContarTarefasDaColuna(Guid colunaId)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM tarefa WHERE coluna_id = $id;";
-        cmd.Parameters.AddWithValue("$id", colunaId);
+        cmd.Parameters.AddWithValue("$id", colunaId.ToString());
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
     /// <summary>Só remove se estiver vazia — evita apagar trabalho sem querer.</summary>
-    public bool ExcluirColunaSeVazia(int id)
+    public bool ExcluirColunaSeVazia(Guid id)
     {
         using var con = _banco.Abrir();
 
         using var conta = con.CreateCommand();
         conta.CommandText = "SELECT COUNT(*) FROM tarefa WHERE coluna_id = $id;";
-        conta.Parameters.AddWithValue("$id", id);
+        conta.Parameters.AddWithValue("$id", id.ToString());
         if (Convert.ToInt32(conta.ExecuteScalar()) > 0)
             return false;
 
         using var cmd = con.CreateCommand();
         cmd.CommandText = "DELETE FROM coluna WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
         return true;
     }
@@ -123,15 +151,15 @@ public sealed class Repositorio(Banco banco)
 
     private static Projeto LerProjeto(SqliteDataReader r) => new()
     {
-        Id = r.GetInt32(0),
+        Id = Guid.Parse(r.GetString(0)),
         Nome = r.GetString(1),
         Codigo = r.GetString(2),
         Cliente = r.GetString(3),
         Situacao = (SituacaoProjeto)r.GetInt32(4),
-        Inicio = r.IsDBNull(5) ? null : DateOnly.ParseExact(r.GetString(5), Iso),
-        Entrega = r.IsDBNull(6) ? null : DateOnly.ParseExact(r.GetString(6), Iso),
-        CriadoEm = DateTime.Parse(r.GetString(7)),
-        ContatoId = r.IsDBNull(8) ? null : r.GetInt32(8)
+        Inicio = LerDataOuNulo(r, 5),
+        Entrega = LerDataOuNulo(r, 6),
+        CriadoEm = LerDataHora(r, 7),
+        ContatoId = r.IsDBNull(8) ? null : Guid.Parse(r.GetString(8))
     };
 
     /// <summary>
@@ -153,12 +181,12 @@ public sealed class Repositorio(Banco banco)
         return lista;
     }
 
-    public Projeto? ObterProjeto(int id)
+    public Projeto? ObterProjeto(Guid id)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = $"SELECT {CamposProjeto} FROM projeto WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
 
         using var r = cmd.ExecuteReader();
         return r.Read() ? LerProjeto(r) : null;
@@ -189,20 +217,22 @@ public sealed class Repositorio(Banco banco)
         return lista;
     }
 
-    public int CriarProjeto(string nome, string codigo = "", string cliente = "")
+    public Guid CriarProjeto(string nome, string codigo = "", string cliente = "")
     {
+        var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO projeto (nome, codigo, cliente, situacao, criado_em)
-            VALUES ($nome, $codigo, $cliente, 0, $criado);
-            SELECT last_insert_rowid();
+            INSERT INTO projeto (id, nome, codigo, cliente, situacao, criado_em)
+            VALUES ($id, $nome, $codigo, $cliente, 0, $criado);
             """;
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$nome", nome);
         cmd.Parameters.AddWithValue("$codigo", codigo);
         cmd.Parameters.AddWithValue("$cliente", cliente);
         cmd.Parameters.AddWithValue("$criado", DateTime.Now.ToString("o"));
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        cmd.ExecuteNonQuery();
+        return id;
     }
 
     public void SalvarProjeto(Projeto p)
@@ -223,20 +253,20 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$nome", p.Nome);
         cmd.Parameters.AddWithValue("$codigo", p.Codigo);
         cmd.Parameters.AddWithValue("$cliente", p.Cliente);
-        cmd.Parameters.AddWithValue("$contato", (object?)p.ContatoId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$contato", (object?)p.ContatoId?.ToString() ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$situacao", (int)p.Situacao);
         cmd.Parameters.AddWithValue("$inicio", p.Inicio is { } i ? i.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$entrega", p.Entrega is { } e ? e.ToString(Iso) : DBNull.Value);
-        cmd.Parameters.AddWithValue("$id", p.Id);
+        cmd.Parameters.AddWithValue("$id", p.Id.ToString());
         cmd.ExecuteNonQuery();
     }
 
-    public int ContarTarefasDoProjeto(int projetoId)
+    public int ContarTarefasDoProjeto(Guid projetoId)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM tarefa WHERE projeto_id = $id;";
-        cmd.Parameters.AddWithValue("$id", projetoId);
+        cmd.Parameters.AddWithValue("$id", projetoId.ToString());
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
@@ -244,12 +274,12 @@ public sealed class Repositorio(Banco banco)
     /// Remove o projeto. As tarefas dele não são apagadas: perdem o vínculo e
     /// continuam no quadro, para que nada de trabalho suma por engano.
     /// </summary>
-    public void ExcluirProjeto(int id)
+    public void ExcluirProjeto(Guid id)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "DELETE FROM projeto WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
 
@@ -261,7 +291,7 @@ public sealed class Repositorio(Banco banco)
 
     private static Membro LerMembro(SqliteDataReader r) => new()
     {
-        Id = r.GetInt32(0),
+        Id = Guid.Parse(r.GetString(0)),
         Nome = r.GetString(1),
         Cargo = r.GetString(2),
         Iniciais = r.GetString(3),
@@ -277,7 +307,7 @@ public sealed class Repositorio(Banco banco)
         Uf = r.GetString(13),
         Observacoes = r.GetString(14),
         Ativo = r.GetInt32(15) == 1,
-        CriadoEm = DateTime.Parse(r.GetString(16))
+        CriadoEm = LerDataHora(r, 16)
     };
 
     public List<Membro> ListarMembros(bool incluirInativos = false)
@@ -295,34 +325,36 @@ public sealed class Repositorio(Banco banco)
         return lista;
     }
 
-    public Membro? ObterMembro(int id)
+    public Membro? ObterMembro(Guid id)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = $"SELECT {CamposMembro} FROM membro WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
 
         using var r = cmd.ExecuteReader();
         return r.Read() ? LerMembro(r) : null;
     }
 
-    public int CriarMembro(string nome = "Novo integrante", string iniciais = "", string email = "")
+    public Guid CriarMembro(string nome = "Novo integrante", string iniciais = "", string email = "")
     {
         if (string.IsNullOrWhiteSpace(iniciais))
             iniciais = Iniciais(nome);
 
+        var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO membro (nome, iniciais, email, ativo, criado_em)
-            VALUES ($nome, $iniciais, $email, 1, $criado);
-            SELECT last_insert_rowid();
+            INSERT INTO membro (id, nome, iniciais, email, ativo, criado_em)
+            VALUES ($id, $nome, $iniciais, $email, 1, $criado);
             """;
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$nome", nome);
         cmd.Parameters.AddWithValue("$iniciais", iniciais);
         cmd.Parameters.AddWithValue("$email", email);
         cmd.Parameters.AddWithValue("$criado", DateTime.Now.ToString("o"));
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        cmd.ExecuteNonQuery();
+        return id;
     }
 
     public void SalvarMembro(Membro m)
@@ -353,16 +385,16 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$uf", m.Uf);
         cmd.Parameters.AddWithValue("$observacoes", m.Observacoes);
         cmd.Parameters.AddWithValue("$ativo", m.Ativo ? 1 : 0);
-        cmd.Parameters.AddWithValue("$id", m.Id);
+        cmd.Parameters.AddWithValue("$id", m.Id.ToString());
         cmd.ExecuteNonQuery();
     }
 
-    public int ContarTarefasDoMembro(int membroId)
+    public int ContarTarefasDoMembro(Guid membroId)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM tarefa WHERE membro_id = $id;";
-        cmd.Parameters.AddWithValue("$id", membroId);
+        cmd.Parameters.AddWithValue("$id", membroId.ToString());
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
@@ -370,12 +402,12 @@ public sealed class Repositorio(Banco banco)
     /// Remove o integrante. As tarefas dele não são apagadas: ficam sem
     /// responsável, do mesmo jeito que acontece ao excluir um projeto.
     /// </summary>
-    public void ExcluirMembro(int id)
+    public void ExcluirMembro(Guid id)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "DELETE FROM membro WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
 
@@ -420,17 +452,17 @@ public sealed class Repositorio(Banco banco)
         {
             var tarefa = new Tarefa
             {
-                Id = r.GetInt32(0),
+                Id = Guid.Parse(r.GetString(0)),
                 Titulo = r.GetString(1),
                 Descricao = r.GetString(2),
-                ProjetoId = r.IsDBNull(3) ? null : r.GetInt32(3),
-                MembroId = r.IsDBNull(4) ? null : r.GetInt32(4),
-                ColunaId = r.GetInt32(5),
+                ProjetoId = r.IsDBNull(3) ? null : Guid.Parse(r.GetString(3)),
+                MembroId = r.IsDBNull(4) ? null : Guid.Parse(r.GetString(4)),
+                ColunaId = Guid.Parse(r.GetString(5)),
                 Prioridade = (Prioridade)r.GetInt32(6),
-                Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
+                Prazo = LerDataOuNulo(r, 7),
                 Ordem = r.GetInt32(8),
-                CriadaEm = DateTime.Parse(r.GetString(9)),
-                ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10))
+                CriadaEm = LerDataHora(r, 9),
+                ConcluidaEm = LerDataHoraOuNulo(r, 10)
             };
 
             lista.Add(new TarefaNoQuadro(
@@ -440,33 +472,35 @@ public sealed class Repositorio(Banco banco)
         return lista;
     }
 
-    public int CriarTarefa(string titulo, int colunaId, int? projetoId = null)
+    public Guid CriarTarefa(string titulo, Guid colunaId, Guid? projetoId = null)
     {
+        var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         // Se a tarefa já nasce numa coluna que encerra o trabalho, ela também já
         // nasce concluída — senão apareceria como atrasada para sempre.
         cmd.CommandText = """
-            INSERT INTO tarefa (titulo, descricao, projeto_id, coluna_id, prioridade, ordem, criada_em, concluida_em)
-            VALUES ($titulo, '', $projeto, $coluna, 1,
+            INSERT INTO tarefa (id, titulo, descricao, projeto_id, coluna_id, prioridade, ordem, criada_em, concluida_em)
+            VALUES ($id, $titulo, '', $projeto, $coluna, 1,
                     COALESCE((SELECT MAX(ordem) + 1 FROM tarefa WHERE coluna_id = $coluna), 0),
                     $criada,
                     CASE WHEN (SELECT conclui FROM coluna WHERE id = $coluna) = 1
                          THEN $criada ELSE NULL END);
-            SELECT last_insert_rowid();
             """;
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$titulo", titulo);
-        cmd.Parameters.AddWithValue("$projeto", (object?)projetoId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$coluna", colunaId);
+        cmd.Parameters.AddWithValue("$projeto", (object?)projetoId?.ToString() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$coluna", colunaId.ToString());
         cmd.Parameters.AddWithValue("$criada", DateTime.Now.ToString("o"));
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        cmd.ExecuteNonQuery();
+        return id;
     }
 
     /// <summary>
     /// Move a tarefa para outra coluna. Se a coluna de destino encerra o
     /// trabalho, grava a data de conclusão; ao sair dela, a data é apagada.
     /// </summary>
-    public void MoverTarefa(int tarefaId, int colunaDestinoId, bool destinoConclui)
+    public void MoverTarefa(Guid tarefaId, Guid colunaDestinoId, bool destinoConclui)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
@@ -480,23 +514,23 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$coluna", colunaDestinoId);
         cmd.Parameters.AddWithValue("$conclui", destinoConclui ? 1 : 0);
         cmd.Parameters.AddWithValue("$agora", DateTime.Now.ToString("o"));
-        cmd.Parameters.AddWithValue("$id", tarefaId);
+        cmd.Parameters.AddWithValue("$id", tarefaId.ToString());
         cmd.ExecuteNonQuery();
     }
 
-    public void ExcluirTarefa(int id)
+    public void ExcluirTarefa(Guid id)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "DELETE FROM tarefa WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
 
 
     // -------------------------------------------------------- edição da tarefa
 
-    public Tarefa? ObterTarefa(int id)
+    public Tarefa? ObterTarefa(Guid id)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
@@ -506,7 +540,7 @@ public sealed class Repositorio(Banco banco)
                    inicio, duracao_dias, depende_de, folga_dias
               FROM tarefa WHERE id = $id;
             """;
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
 
         using var r = cmd.ExecuteReader();
         if (!r.Read())
@@ -514,20 +548,20 @@ public sealed class Repositorio(Banco banco)
 
         return new Tarefa
         {
-            Id = r.GetInt32(0),
+            Id = Guid.Parse(r.GetString(0)),
             Titulo = r.GetString(1),
             Descricao = r.GetString(2),
-            ProjetoId = r.IsDBNull(3) ? null : r.GetInt32(3),
-            MembroId = r.IsDBNull(4) ? null : r.GetInt32(4),
-            ColunaId = r.GetInt32(5),
+            ProjetoId = r.IsDBNull(3) ? null : Guid.Parse(r.GetString(3)),
+            MembroId = r.IsDBNull(4) ? null : Guid.Parse(r.GetString(4)),
+            ColunaId = Guid.Parse(r.GetString(5)),
             Prioridade = (Prioridade)r.GetInt32(6),
-            Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
+            Prazo = LerDataOuNulo(r, 7),
             Ordem = r.GetInt32(8),
-            CriadaEm = DateTime.Parse(r.GetString(9)),
-            ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
-            Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
+            CriadaEm = LerDataHora(r, 9),
+            ConcluidaEm = LerDataHoraOuNulo(r, 10),
+            Inicio = LerDataOuNulo(r, 11),
             DuracaoDias = r.GetInt32(12),
-            DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13),
+            DependeDe = r.IsDBNull(13) ? null : Guid.Parse(r.GetString(13)),
             FolgaDias = r.GetInt32(14)
         };
     }
@@ -564,20 +598,20 @@ public sealed class Repositorio(Banco banco)
         {
             var tarefa = new Tarefa
             {
-                Id = r.GetInt32(0),
+                Id = Guid.Parse(r.GetString(0)),
                 Titulo = r.GetString(1),
                 Descricao = r.GetString(2),
-                ProjetoId = r.IsDBNull(3) ? null : r.GetInt32(3),
-                MembroId = r.IsDBNull(4) ? null : r.GetInt32(4),
-                ColunaId = r.GetInt32(5),
+                ProjetoId = r.IsDBNull(3) ? null : Guid.Parse(r.GetString(3)),
+                MembroId = r.IsDBNull(4) ? null : Guid.Parse(r.GetString(4)),
+                ColunaId = Guid.Parse(r.GetString(5)),
                 Prioridade = (Prioridade)r.GetInt32(6),
-                Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
+                Prazo = LerDataOuNulo(r, 7),
                 Ordem = r.GetInt32(8),
-                CriadaEm = DateTime.Parse(r.GetString(9)),
-                ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
-                Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
+                CriadaEm = LerDataHora(r, 9),
+                ConcluidaEm = LerDataHoraOuNulo(r, 10),
+                Inicio = LerDataOuNulo(r, 11),
                 DuracaoDias = r.GetInt32(12),
-                DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13),
+                DependeDe = r.IsDBNull(13) ? null : Guid.Parse(r.GetString(13)),
                 FolgaDias = r.GetInt32(14)
             };
 
@@ -605,20 +639,20 @@ public sealed class Repositorio(Banco banco)
         {
             lista.Add(new Tarefa
             {
-                Id = r.GetInt32(0),
+                Id = Guid.Parse(r.GetString(0)),
                 Titulo = r.GetString(1),
                 Descricao = r.GetString(2),
-                ProjetoId = r.IsDBNull(3) ? null : r.GetInt32(3),
-                MembroId = r.IsDBNull(4) ? null : r.GetInt32(4),
-                ColunaId = r.GetInt32(5),
+                ProjetoId = r.IsDBNull(3) ? null : Guid.Parse(r.GetString(3)),
+                MembroId = r.IsDBNull(4) ? null : Guid.Parse(r.GetString(4)),
+                ColunaId = Guid.Parse(r.GetString(5)),
                 Prioridade = (Prioridade)r.GetInt32(6),
-                Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
+                Prazo = LerDataOuNulo(r, 7),
                 Ordem = r.GetInt32(8),
-                CriadaEm = DateTime.Parse(r.GetString(9)),
-                ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
-                Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
+                CriadaEm = LerDataHora(r, 9),
+                ConcluidaEm = LerDataHoraOuNulo(r, 10),
+                Inicio = LerDataOuNulo(r, 11),
                 DuracaoDias = r.GetInt32(12),
-                DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13),
+                DependeDe = r.IsDBNull(13) ? null : Guid.Parse(r.GetString(13)),
                 FolgaDias = r.GetInt32(14)
             });
         }
@@ -646,21 +680,21 @@ public sealed class Repositorio(Banco banco)
             """;
         cmd.Parameters.AddWithValue("$titulo", t.Titulo);
         cmd.Parameters.AddWithValue("$descricao", t.Descricao);
-        cmd.Parameters.AddWithValue("$projeto", (object?)t.ProjetoId ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("$membro", (object?)t.MembroId ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$projeto", (object?)t.ProjetoId?.ToString() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$membro", (object?)t.MembroId?.ToString() ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$prioridade", (int)t.Prioridade);
         cmd.Parameters.AddWithValue("$prazo", t.Prazo is { } p ? p.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$inicio", t.Inicio is { } i ? i.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$duracao", Math.Max(1, t.DuracaoDias));
-        cmd.Parameters.AddWithValue("$depende", (object?)t.DependeDe ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$depende", (object?)t.DependeDe?.ToString() ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$folga", Math.Max(0, t.FolgaDias));
-        cmd.Parameters.AddWithValue("$id", t.Id);
+        cmd.Parameters.AddWithValue("$id", t.Id.ToString());
         cmd.ExecuteNonQuery();
     }
 
     // ------------------------------------------------------------------ checklist
 
-    public List<ItemChecklist> ListarChecklist(int tarefaId)
+    public List<ItemChecklist> ListarChecklist(Guid tarefaId)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
@@ -676,8 +710,8 @@ public sealed class Repositorio(Banco banco)
         {
             lista.Add(new ItemChecklist
             {
-                Id = r.GetInt32(0),
-                TarefaId = r.GetInt32(1),
+                Id = Guid.Parse(r.GetString(0)),
+                TarefaId = Guid.Parse(r.GetString(1)),
                 Texto = r.GetString(2),
                 Feito = r.GetInt32(3) == 1,
                 Ordem = r.GetInt32(4)
@@ -686,34 +720,36 @@ public sealed class Repositorio(Banco banco)
         return lista;
     }
 
-    public int AdicionarItemChecklist(int tarefaId, string texto)
+    public Guid AdicionarItemChecklist(Guid tarefaId, string texto)
     {
+        var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO checklist_item (tarefa_id, texto, feito, ordem)
-            VALUES ($t, $x, 0,
+            INSERT INTO checklist_item (id, tarefa_id, texto, feito, ordem)
+            VALUES ($id, $t, $x, 0,
                     COALESCE((SELECT MAX(ordem) + 1 FROM checklist_item WHERE tarefa_id = $t), 0));
-            SELECT last_insert_rowid();
             """;
-        cmd.Parameters.AddWithValue("$t", tarefaId);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
+        cmd.Parameters.AddWithValue("$t", tarefaId.ToString());
         cmd.Parameters.AddWithValue("$x", texto);
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        cmd.ExecuteNonQuery();
+        return id;
     }
 
-    public void SalvarItemChecklist(int id, string texto, bool feito)
+    public void SalvarItemChecklist(Guid id, string texto, bool feito)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "UPDATE checklist_item SET texto = $x, feito = $f WHERE id = $id;";
         cmd.Parameters.AddWithValue("$x", texto);
         cmd.Parameters.AddWithValue("$f", feito ? 1 : 0);
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
 
     /// <summary>Regrava a ordem de todos os itens de uma vez.</summary>
-    public void ReordenarChecklist(IEnumerable<int> idsNaOrdem)
+    public void ReordenarChecklist(IEnumerable<Guid> idsNaOrdem)
     {
         using var con = _banco.Abrir();
         using var tx = con.BeginTransaction();
@@ -725,19 +761,19 @@ public sealed class Repositorio(Banco banco)
             cmd.Transaction = tx;
             cmd.CommandText = "UPDATE checklist_item SET ordem = $o WHERE id = $id;";
             cmd.Parameters.AddWithValue("$o", ordem++);
-            cmd.Parameters.AddWithValue("$id", id);
+            cmd.Parameters.AddWithValue("$id", id.ToString());
             cmd.ExecuteNonQuery();
         }
 
         tx.Commit();
     }
 
-    public void ExcluirItemChecklist(int id)
+    public void ExcluirItemChecklist(Guid id)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "DELETE FROM checklist_item WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
 
@@ -749,7 +785,7 @@ public sealed class Repositorio(Banco banco)
 
     private static Contato LerContato(SqliteDataReader r) => new()
     {
-        Id = r.GetInt32(0),
+        Id = Guid.Parse(r.GetString(0)),
         Nome = r.GetString(1),
         Tipo = (TipoPessoa)r.GetInt32(2),
         Papel = (PapelContato)r.GetInt32(3),
@@ -764,7 +800,7 @@ public sealed class Repositorio(Banco banco)
         Cidade = r.GetString(12),
         Uf = r.GetString(13),
         Observacoes = r.GetString(14),
-        CriadoEm = DateTime.Parse(r.GetString(15))
+        CriadoEm = LerDataHora(r, 15)
     };
 
     /// <summary>
@@ -806,17 +842,19 @@ public sealed class Repositorio(Banco banco)
     public List<Contato> ListarContatosPorPapel(PapelContato papel) =>
         ListarContatos(papel: papel);
 
-    public int CriarContato(string nome = "Novo contato")
+    public Guid CriarContato(string nome = "Novo contato")
     {
+        var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO contato (nome, criado_em) VALUES ($nome, $criado);
-            SELECT last_insert_rowid();
+            INSERT INTO contato (id, nome, criado_em) VALUES ($id, $nome, $criado);
             """;
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$nome", nome);
         cmd.Parameters.AddWithValue("$criado", DateTime.Now.ToString("o"));
-        return Convert.ToInt32(cmd.ExecuteScalar());
+        cmd.ExecuteNonQuery();
+        return id;
     }
 
     public void SalvarContato(Contato c)
@@ -845,16 +883,16 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$cidade", c.Cidade);
         cmd.Parameters.AddWithValue("$uf", c.Uf);
         cmd.Parameters.AddWithValue("$observacoes", c.Observacoes);
-        cmd.Parameters.AddWithValue("$id", c.Id);
+        cmd.Parameters.AddWithValue("$id", c.Id.ToString());
         cmd.ExecuteNonQuery();
     }
 
-    public void ExcluirContato(int id)
+    public void ExcluirContato(Guid id)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "DELETE FROM contato WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
 
@@ -862,18 +900,18 @@ public sealed class Repositorio(Banco banco)
     /// Grava o prazo calculado pelo cronograma. Usado para manter o quadro e o
     /// cronograma dizendo a mesma coisa sobre a mesma tarefa.
     /// </summary>
-    public void AtualizarPrazo(int tarefaId, DateOnly? prazo)
+    public void AtualizarPrazo(Guid tarefaId, DateOnly? prazo)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "UPDATE tarefa SET prazo = $p WHERE id = $id;";
         cmd.Parameters.AddWithValue("$p", prazo is { } d ? d.ToString(Iso) : DBNull.Value);
-        cmd.Parameters.AddWithValue("$id", tarefaId);
+        cmd.Parameters.AddWithValue("$id", tarefaId.ToString());
         cmd.ExecuteNonQuery();
     }
 
     /// <summary>Grava o plano da tarefa de uma vez: início, duração e folga.</summary>
-    public void AtualizarPlano(int tarefaId, DateOnly? inicio, int duracao, int folga)
+    public void AtualizarPlano(Guid tarefaId, DateOnly? inicio, int duracao, int folga)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
@@ -885,18 +923,18 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$i", inicio is { } x ? x.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$d", Math.Max(1, duracao));
         cmd.Parameters.AddWithValue("$f", Math.Max(0, folga));
-        cmd.Parameters.AddWithValue("$id", tarefaId);
+        cmd.Parameters.AddWithValue("$id", tarefaId.ToString());
         cmd.ExecuteNonQuery();
     }
 
     /// <summary>Grava só a duração, usada ao esticar a barra no cronograma.</summary>
-    public void AtualizarDuracao(int tarefaId, int dias)
+    public void AtualizarDuracao(Guid tarefaId, int dias)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "UPDATE tarefa SET duracao_dias = $d WHERE id = $id;";
         cmd.Parameters.AddWithValue("$d", Math.Max(1, dias));
-        cmd.Parameters.AddWithValue("$id", tarefaId);
+        cmd.Parameters.AddWithValue("$id", tarefaId.ToString());
         cmd.ExecuteNonQuery();
     }
 
@@ -969,9 +1007,9 @@ public sealed class Repositorio(Banco banco)
         SalvarProjeto(pLoja);
 
         var colunas = ListarColunas();
-        int Col(string nome) => colunas.First(c => c.Nome == nome).Id;
+        Guid Col(string nome) => colunas.First(c => c.Nome == nome).Id;
 
-        void Nova(string titulo, string coluna, int projeto, Prioridade p, int? diasAtePrazo, string[] check)
+        void Nova(string titulo, string coluna, Guid projeto, Prioridade p, int? diasAtePrazo, string[] check)
         {
             var id = CriarTarefa(titulo, Col(coluna), projeto);
 
@@ -983,7 +1021,7 @@ public sealed class Repositorio(Banco banco)
                 ? DBNull.Value
                 : DateOnly.FromDateTime(DateTime.Today.AddDays(diasAtePrazo.Value)).ToString(Iso));
             up.Parameters.AddWithValue("$m", membro);
-            up.Parameters.AddWithValue("$id", id);
+            up.Parameters.AddWithValue("$id", id.ToString());
             up.ExecuteNonQuery();
 
             for (var i = 0; i < check.Length; i++)

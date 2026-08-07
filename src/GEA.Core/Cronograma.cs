@@ -18,7 +18,7 @@ namespace GEA.Core;
 public static class Cronograma
 {
     public readonly record struct Barra(
-        int TarefaId,
+        Guid TarefaId,
         DateOnly Inicio,
         DateOnly Fim,
         DateOnly FimEfetivo,
@@ -28,19 +28,19 @@ public static class Cronograma
         public int DiasCorridos => Fim.DayNumber - Inicio.DayNumber + 1;
     }
 
-    public static Dictionary<int, Barra> Calcular(
+    public static Dictionary<Guid, Barra> Calcular(
         IEnumerable<Tarefa> tarefas, CalendarioTrabalho calendario, DateOnly hoje)
     {
         var porId = tarefas.ToDictionary(t => t.Id);
-        var barras = new Dictionary<int, Barra>();
-        var visitando = new HashSet<int>();
+        var barras = new Dictionary<Guid, Barra>();
+        var visitando = new HashSet<Guid>();
 
         foreach (var t in porId.Values)
             Resolver(t.Id);
 
         return barras;
 
-        Barra Resolver(int id)
+        Barra Resolver(Guid id)
         {
             if (barras.TryGetValue(id, out var pronta))
                 return pronta;
@@ -116,7 +116,7 @@ public static class Cronograma
     /// <paramref name="tarefaId"/>: nem ela mesma, nem ciclo, nem outro projeto.
     /// </summary>
     public static bool PodeDependerDe(
-        IReadOnlyDictionary<int, Tarefa> porId, int tarefaId, int candidataId)
+        IReadOnlyDictionary<Guid, Tarefa> porId, Guid tarefaId, Guid candidataId)
     {
         if (tarefaId == candidataId)
             return false;
@@ -142,7 +142,7 @@ public static class Cronograma
         return true;
     }
 
-    public static List<Tarefa> CandidatasA(IEnumerable<Tarefa> tarefas, int tarefaId)
+    public static List<Tarefa> CandidatasA(IEnumerable<Tarefa> tarefas, Guid tarefaId)
     {
         var porId = tarefas.ToDictionary(t => t.Id);
         return porId.Values
