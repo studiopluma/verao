@@ -42,7 +42,7 @@ public partial class ProjetosView : UserControl
         if (Modelo?.Edicao is null)
             return;
 
-        if (e.Source is Visual origem && origem.FindAncestorOfType<TextBox>() is not null)
+        if (e.Source is Visual origem && origem.FindAncestorOfType<TextBox>(includeSelf: true) is not null)
             return;
 
         Modelo.Edicao.ConfirmarTudo();

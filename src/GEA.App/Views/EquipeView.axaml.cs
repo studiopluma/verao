@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using GEA.App.ViewModels;
 
 namespace GEA.App.Views;
@@ -30,13 +32,30 @@ public partial class EquipeView : UserControl
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
 
+        // O X fica dentro da linha, então o clique nele também chega aqui.
+        // Sem esta guarda, excluir abriria a ficha antes de perguntar.
+        if (e.Source is Visual origem && origem.FindAncestorOfType<Button>(includeSelf: true) is not null)
+            return;
+
         if (sender is Border { DataContext: MembroViewModel membro })
             Modelo?.Abrir(membro);
     }
 
+    private async void ExcluirDaLista_Click(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is MembroViewModel membro)
+            await PerguntarEExcluir(membro);
+    }
+
     private async void Excluir_Click(object? sender, RoutedEventArgs e)
     {
-        if (Modelo?.Editando is not { } membro || Janela is null)
+        if (Modelo?.Editando is { } membro)
+            await PerguntarEExcluir(membro);
+    }
+
+    private async Task PerguntarEExcluir(MembroViewModel membro)
+    {
+        if (Modelo is null || Janela is null)
             return;
 
         var tarefas = Modelo.ContarTarefas(membro.Id);

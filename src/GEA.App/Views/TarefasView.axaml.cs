@@ -299,7 +299,7 @@ public partial class TarefasView : UserControl
             return;
 
         // Um clique dentro da própria caixa de texto não deve encerrar a edição.
-        if (e.Source is Visual origem && origem.FindAncestorOfType<TextBox>() is not null)
+        if (e.Source is Visual origem && origem.FindAncestorOfType<TextBox>(includeSelf: true) is not null)
             return;
 
         ConfirmarEdicoesPendentes();

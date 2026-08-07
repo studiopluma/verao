@@ -73,7 +73,7 @@
                                 <Border Classes="linhaLista"
                                         Classes.apagado="{Binding !Ativo}"
                                         PointerPressed="Linha_PointerPressed">
-                                    <Grid ColumnDefinitions="Auto,2*,1.3*,1.2*,Auto" ColumnSpacing="16">
+                                    <Grid ColumnDefinitions="Auto,2*,1.3*,1.2*,Auto,Auto" ColumnSpacing="16">
 
                                         <Border Grid.Column="0" Classes="avatar">
                                             <TextBlock Classes="avatarTexto" Text="{Binding Iniciais}" />
@@ -100,6 +100,13 @@
                                                 VerticalAlignment="Center">
                                             <TextBlock Classes="seloTexto" Text="{Binding SituacaoTexto}" />
                                         </Border>
+
+                                        <Button Grid.Column="5" Classes="apagarColuna"
+                                                VerticalAlignment="Center"
+                                                ToolTip.Tip="Excluir integrante"
+                                                Click="ExcluirDaLista_Click">
+                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                        </Button>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
