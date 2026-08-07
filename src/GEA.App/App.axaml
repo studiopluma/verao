@@ -34,6 +34,21 @@
             <SolidColorBrush x:Key="TextPrimary"   Color="#1F1B18" />
             <SolidColorBrush x:Key="TextSecondary" Color="#6B625B" />
             <SolidColorBrush x:Key="TextMuted"     Color="#A69C94" />
+
+            <!-- Hachura diagonal dos dias sem trabalho -->
+            <DrawingBrush x:Key="Hachura"
+                          TileMode="Tile"
+                          SourceRect="0,0,7,7"
+                          DestinationRect="0,0,7,7"
+                          Stretch="None">
+                <DrawingBrush.Drawing>
+                    <GeometryDrawing Geometry="M -1,8 L 8,-1">
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="#E2DAD2" Thickness="1.4" />
+                        </GeometryDrawing.Pen>
+                    </GeometryDrawing>
+                </DrawingBrush.Drawing>
+            </DrawingBrush>
         </ResourceDictionary>
     </Application.Resources>
 

@@ -113,15 +113,20 @@ Painel de edição (clique no cartão):
 
 **Módulo de Cronograma — funcional.**
 
-- Uma barra por tarefa, posicionada por início e duração
-- Tarefa que depende de outra começa no dia seguinte ao fim dela; a corrente é
-  recalculada sozinha quando qualquer elo muda
-- Ligações tracejadas entre tarefas encadeadas e marca do dia de hoje
-- Barra em terracota cheio quando o plano termina depois do prazo acordado
+- Uma barra por tarefa, posicionada por início e duração em **dias úteis**
+- Sábado, domingo e dias marcados como folga aparecem hachurados e não contam
+- Botão direito num dia da régua marca ou desmarca dia sem trabalho; o
+  cronograma inteiro se reorganiza na hora
+- Setas com cotovelo ligam cada tarefa às que dependem dela; duas tarefas
+  dependentes da mesma anterior geram duas setas
 - Filtro por projeto; clicar numa barra abre a tarefa no quadro
 
-As contas são em dias corridos. Ignorar fim de semana e feriado seria mais
-realista e é a melhoria natural, mas exige um calendário do escritório.
+**O cronograma acompanha o andamento real, não só o plano:**
+
+- Tarefa que passou do fim previsto e não foi concluída empurra toda a cadeia
+  seguinte, dia após dia, até ser concluída
+- Tarefa concluída antes do previsto puxa a cadeia de volta
+- A data usada para a corrente é a de conclusão real, quando existe
 
 **Prazo e duração não se confundem:** prazo é o compromisso com o cliente,
 início mais duração é o plano de execução. Os dois juntos é que mostram

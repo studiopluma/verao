@@ -1125,4 +1125,48 @@
         <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
     </Style>
 
+    <!-- Coluna de dia na régua -->
+    <Style Selector="Border.colunaDia">
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Padding" Value="0,3,0,4" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1,0,0,0" />
+    </Style>
+
+    <Style Selector="Border.colunaDia.naoUtil">
+        <Setter Property="Background" Value="{StaticResource Hachura}" />
+    </Style>
+
+    <Style Selector="Border.colunaDia:pointerover">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+    </Style>
+
+    <Style Selector="TextBlock.diaInicial">
+        <Setter Property="FontSize" Value="8.5" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="TextBlock.diaNumero">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    </Style>
+
+    <Style Selector="Border.colunaDia.naoUtil TextBlock.diaNumero">
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="Border.colunaDia.hoje TextBlock.diaNumero">
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+        <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <!-- Barra que passou do fim previsto e ainda não concluiu -->
+    <Style Selector="Border.barra.atrasada">
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BorderBrush" Value="{StaticResource AccentDark}" />
+    </Style>
+
 </Styles>

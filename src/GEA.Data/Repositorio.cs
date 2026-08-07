@@ -800,6 +800,45 @@ public sealed class Repositorio(Banco banco)
         cmd.ExecuteNonQuery();
     }
 
+    // ------------------------------------------------ calendário de trabalho
+
+    public List<DateOnly> ListarDiasSemTrabalho()
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT data FROM dia_sem_trabalho ORDER BY data;";
+
+        var lista = new List<DateOnly>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            lista.Add(DateOnly.ParseExact(r.GetString(0), Iso));
+        return lista;
+    }
+
+    public CalendarioTrabalho CarregarCalendario() => new(ListarDiasSemTrabalho());
+
+    public void MarcarDiaSemTrabalho(DateOnly dia, string motivo = "")
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO dia_sem_trabalho (data, motivo) VALUES ($d, $m)
+            ON CONFLICT(data) DO UPDATE SET motivo = excluded.motivo;
+            """;
+        cmd.Parameters.AddWithValue("$d", dia.ToString(Iso));
+        cmd.Parameters.AddWithValue("$m", motivo);
+        cmd.ExecuteNonQuery();
+    }
+
+    public void DesmarcarDiaSemTrabalho(DateOnly dia)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "DELETE FROM dia_sem_trabalho WHERE data = $d;";
+        cmd.Parameters.AddWithValue("$d", dia.ToString(Iso));
+        cmd.ExecuteNonQuery();
+    }
+
     // ------------------------------------------------------- primeira abertura
 
     /// <summary>

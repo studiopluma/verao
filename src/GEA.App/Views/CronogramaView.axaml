@@ -22,6 +22,15 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
                             VerticalAlignment="Center">
+                    <Border Background="#33FFFFFF" CornerRadius="8" Padding="12,7"
+                            IsVisible="{Binding TemAtrasadas}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <TextBlock Text="{Binding Atrasadas}" FontWeight="Bold" FontSize="12" />
+                            <TextBlock Text="empurrando a cadeia" FontSize="12"
+                                       Foreground="{StaticResource OnAccentSoft}" />
+                        </StackPanel>
+                    </Border>
+
                     <ComboBox Classes="filtro" MinWidth="176"
                               ItemsSource="{Binding FiltroProjetos}"
                               SelectedItem="{Binding ProjetoFiltrado, Mode=TwoWay}">
@@ -31,9 +40,6 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-
-                    <Button Classes="ghost" Content="atualizar"
-                            Command="{Binding AtualizarCommand}" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -55,43 +61,86 @@
                     IsVisible="{Binding TemBarras}" ClipToBounds="True">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Auto"
-                              Padding="18">
+                              Padding="16">
                     <StackPanel>
 
-                        <!-- Régua: uma marca por semana -->
-                        <ItemsControl ItemsSource="{Binding Meses}" Margin="0,0,0,10">
+                        <!-- Semanas -->
+                        <ItemsControl ItemsSource="{Binding Semanas}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Orientation="Horizontal" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="x:String">
-                                    <Border Width="182" BorderThickness="1,0,0,0"
+                                <DataTemplate x:DataType="vm:SemanaViewModel">
+                                    <Border Width="{Binding Largura}"
+                                            BorderThickness="1,0,0,0"
                                             BorderBrush="{StaticResource Line}"
-                                            Padding="7,0">
-                                        <TextBlock Text="{Binding}" Classes="rotulo" />
+                                            Padding="7,0,0,4">
+                                        <TextBlock Text="{Binding Rotulo}" Classes="rotulo" />
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!-- Barras e ligações -->
+                        <!-- Dias: números e menu de dia sem trabalho -->
+                        <ItemsControl ItemsSource="{Binding Dias}" Margin="0,0,0,6">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DiaViewModel">
+                                    <Border Classes="colunaDia"
+                                            Classes.naoUtil="{Binding NaoUtil}"
+                                            Classes.hoje="{Binding EhHoje}"
+                                            Tag="{Binding}"
+                                            ToolTip.Tip="Botão direito para marcar dia sem trabalho"
+                                            ContextRequested="Dia_ContextRequested">
+                                        <Border.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="{Binding DescricaoMenu}"
+                                                          Click="AlternarDia_Click" />
+                                            </ContextMenu>
+                                        </Border.ContextMenu>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Inicial}" Classes="diaInicial" />
+                                            <TextBlock Text="{Binding Numero}" Classes="diaNumero" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Área do gráfico -->
                         <Grid Width="{Binding LarguraTotal}" Height="{Binding AlturaTotal}">
 
-                            <!-- Marca do dia de hoje -->
-                            <Canvas>
-                                <Rectangle Width="2"
-                                           Height="{Binding AlturaTotal}"
-                                           Fill="{StaticResource Accent}"
-                                           Opacity="0.35"
-                                           IsVisible="{Binding HojeVisivel}"
-                                           Canvas.Left="{Binding XHoje}"
-                                           Canvas.Top="0" />
-                            </Canvas>
+                            <!-- Faixas de fundo: hachura nos dias sem trabalho -->
+                            <ItemsControl ItemsSource="{Binding Dias}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DiaViewModel">
+                                        <Panel Width="30" Height="{Binding Altura}">
+                                            <Rectangle Fill="{StaticResource Hachura}"
+                                                       IsVisible="{Binding NaoUtil}" />
+                                            <Rectangle Width="1" HorizontalAlignment="Left"
+                                                       Fill="{StaticResource Line}"
+                                                       Opacity="0.6" />
+                                            <Rectangle Width="2" HorizontalAlignment="Left"
+                                                       Fill="{StaticResource Accent}"
+                                                       Opacity="0.45"
+                                                       IsVisible="{Binding EhHoje}" />
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                            <!-- Ligações: cada linha traz as próprias coordenadas,
-                                 então basta a tela ter o tamanho certo. -->
+                            <!-- Setas -->
                             <ItemsControl ItemsSource="{Binding Ligacoes}"
                                           Width="{Binding LarguraTotal}"
                                           Height="{Binding AlturaTotal}">
@@ -102,15 +151,19 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:LigacaoViewModel">
-                                        <Polyline Points="{Binding Pontos}"
-                                                  Stroke="{StaticResource TextMuted}"
-                                                  StrokeThickness="1.2"
-                                                  StrokeDashArray="3,3" />
+                                        <Panel>
+                                            <Polyline Points="{Binding Pontos}"
+                                                      Stroke="{StaticResource TextMuted}"
+                                                      StrokeThickness="1.3"
+                                                      StrokeJoin="Round" />
+                                            <Polygon Points="{Binding Ponta}"
+                                                     Fill="{StaticResource TextMuted}" />
+                                        </Panel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- Barras empilhadas, deslocadas por margem -->
+                            <!-- Barras -->
                             <ItemsControl ItemsSource="{Binding Barras}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -126,6 +179,7 @@
                                             <Border Classes="barra"
                                                     Classes.feita="{Binding Concluida}"
                                                     Classes.estoura="{Binding EstouraPrazo}"
+                                                    Classes.atrasada="{Binding Atrasada}"
                                                     Width="{Binding Largura}"
                                                     Height="30"
                                                     Tag="{Binding}"
@@ -152,7 +206,6 @@
                                                 </Grid>
                                             </Border>
 
-                                            <!-- Rótulo ao lado, quando a barra é curta demais -->
                                             <TextBlock Text="{Binding ResumoFora}"
                                                        IsVisible="{Binding TituloFora}"
                                                        Classes="barraFora"

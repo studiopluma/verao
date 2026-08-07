@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 8;
+    private const int VersaoAtual = 9;
 
     public static void Garantir(Banco banco)
     {
@@ -44,6 +44,9 @@ public static class Esquema
 
         if (versao < 8)
             Versao8(con, tx);
+
+        if (versao < 9)
+            Versao9(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -294,6 +297,20 @@ public static class Esquema
                 REFERENCES tarefa(id) ON DELETE SET NULL;
 
             CREATE INDEX ix_tarefa_depende ON tarefa(depende_de);
+            """);
+    }
+
+    /// <summary>
+    /// Dias em que o escritório não trabalha, além de sábado e domingo:
+    /// feriado, ponte, recesso. Marcar um dia empurra o cronograma inteiro.
+    /// </summary>
+    private static void Versao9(SqliteConnection con, SqliteTransaction tx)
+    {
+        Executar(con, tx, """
+            CREATE TABLE dia_sem_trabalho (
+                data   TEXT PRIMARY KEY,
+                motivo TEXT NOT NULL DEFAULT ''
+            );
             """);
     }
 

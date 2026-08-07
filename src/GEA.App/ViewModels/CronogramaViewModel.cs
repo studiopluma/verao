@@ -8,7 +8,34 @@ using GEA.Data;
 
 namespace GEA.App.ViewModels;
 
-/// <summary>Uma barra do cronograma, já posicionada em pixels.</summary>
+/// <summary>Uma coluna da régua: um dia.</summary>
+public sealed class DiaViewModel : ViewModelBase
+{
+    public required DateOnly Data { get; init; }
+    public required bool EhUtil { get; init; }
+    public required bool EhFolgaMarcada { get; init; }
+    public required bool EhHoje { get; init; }
+    public required double Altura { get; init; }
+
+    public string Numero => Data.Day.ToString();
+    public string Inicial => Data.ToString("ddd")[..1].ToUpperInvariant();
+    public bool NaoUtil => !EhUtil;
+
+    public string DescricaoMenu => EhFolgaMarcada
+        ? "Voltar a ser dia de trabalho"
+        : "Marcar como dia sem trabalho";
+
+    public bool PodeAlternar => EhFolgaMarcada || !IsFimDeSemana;
+    public bool IsFimDeSemana => Data.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+}
+
+/// <summary>Rótulo de uma semana, acima dos dias.</summary>
+public sealed class SemanaViewModel
+{
+    public required string Rotulo { get; init; }
+    public required double Largura { get; init; }
+}
+
 public sealed class BarraViewModel : ViewModelBase
 {
     public required int Id { get; init; }
@@ -18,40 +45,25 @@ public sealed class BarraViewModel : ViewModelBase
 
     public required DateOnly Inicio { get; init; }
     public required DateOnly Fim { get; init; }
-    public required int Dias { get; init; }
+    public required int DiasUteis { get; init; }
 
-    /// <summary>Distância da esquerda e largura, em pixels.</summary>
     public required double X { get; init; }
     public required double Largura { get; init; }
     public required double Y { get; init; }
 
     public required bool Concluida { get; init; }
+    public required bool Atrasada { get; init; }
     public required bool EstouraPrazo { get; init; }
-    public required bool TemAnterior { get; init; }
 
-    /// <summary>Ponto de saída da linha que liga à tarefa seguinte.</summary>
     public double Direita => X + Largura;
-
-    /// <summary>
-    /// Posição horizontal na forma de margem.
-    ///
-    /// Cada barra é uma linha empilhada, deslocada por margem, em vez de um
-    /// item solto sobre uma tela livre. Posicionar itens de lista por
-    /// coordenada exige mexer no contêiner que a lista cria em volta de cada
-    /// item, e não no elemento em si — caminho que falha em silêncio.
-    /// </summary>
     public Thickness Margem => new(X, 5, 0, 5);
 
-    public string Periodo => $"{Inicio:dd MMM} — {Fim:dd MMM} · {Dias} " + (Dias == 1 ? "dia" : "dias");
+    public string Periodo =>
+        $"{Inicio:dd MMM} — {Fim:dd MMM} · {DiasUteis} " + (DiasUteis == 1 ? "dia útil" : "dias úteis");
+
     public bool TemResponsavel => !string.IsNullOrWhiteSpace(Responsavel);
 
-    /// <summary>
-    /// Barra curta não comporta texto dentro. Nesse caso o rótulo vai para o
-    /// lado, como em qualquer cronograma impresso — melhor que espremer letras
-    /// dentro de um retângulo de dois dias.
-    /// </summary>
     private const double LarguraMinimaParaTexto = 150;
-
     public bool TituloDentro => Largura >= LarguraMinimaParaTexto;
     public bool TituloFora => !TituloDentro;
 
@@ -59,7 +71,10 @@ public sealed class BarraViewModel : ViewModelBase
         string.IsNullOrEmpty(ProjetoCodigo) ? Titulo : $"{ProjetoCodigo} · {Titulo}";
 }
 
-/// <summary>Ligação desenhada entre uma tarefa e a que depende dela.</summary>
+/// <summary>
+/// Seta ligando uma tarefa à seguinte. O caminho é ortogonal: sai pela direita
+/// da anterior, dá a volta e entra pela esquerda da seguinte.
+/// </summary>
 public sealed class LigacaoViewModel
 {
     public required double X1 { get; init; }
@@ -67,19 +82,42 @@ public sealed class LigacaoViewModel
     public required double X2 { get; init; }
     public required double Y2 { get; init; }
 
-    /// <summary>
-    /// Pontos do cotovelo que liga uma barra à seguinte.
-    ///
-    /// É uma lista de pontos, não texto: o XAML converte texto em pontos
-    /// apenas quando o valor está escrito no próprio arquivo. Vindo de uma
-    /// ligação de dados, a conversão não acontece e a tela quebra ao desenhar.
-    /// </summary>
-    public Points Pontos => new(new[]
+    private const double Saida = 12;      // quanto anda para fora da barra
+    private const double Entrada = 10;    // quanto sobra antes da ponta
+
+    public Points Pontos
     {
-        new Point(X1, Y1),
-        new Point(X1 + 10, Y1),
-        new Point(X1 + 10, Y2),
-        new Point(X2, Y2)
+        get
+        {
+            var pontos = new List<Point> { new(X1, Y1), new(X1 + Saida, Y1) };
+
+            if (X2 - Entrada >= X1 + Saida)
+            {
+                // Cabe seguir em frente: desce na vertical e entra reto.
+                pontos.Add(new Point(X1 + Saida, Y2));
+            }
+            else
+            {
+                // A seguinte começa à esquerda: contorna por baixo da linha,
+                // volta e só então entra — é a volta das setas de cronograma.
+                var meio = Y1 + (Y2 - Y1) / 2;
+                pontos.Add(new Point(X1 + Saida, meio));
+                pontos.Add(new Point(X2 - Entrada, meio));
+                pontos.Add(new Point(X2 - Entrada, Y2));
+            }
+
+            pontos.Add(new Point(X2 - Entrada, Y2));
+            pontos.Add(new Point(X2 - 4, Y2));
+            return new Points(pontos);
+        }
+    }
+
+    /// <summary>Ponta da seta, um triângulo apontando para a barra seguinte.</summary>
+    public Points Ponta => new(new[]
+    {
+        new Point(X2, Y2),
+        new Point(X2 - 6, Y2 - 4),
+        new Point(X2 - 6, Y2 + 4)
     });
 }
 
@@ -87,13 +125,13 @@ public partial class CronogramaViewModel : ViewModelBase
 {
     private readonly Repositorio _repo;
 
-    /// <summary>Largura de um dia na régua. Também define o zoom.</summary>
-    public const double LarguraDia = 26;
+    public const double LarguraDia = 30;
     public const double AlturaLinha = 40;
 
     public ObservableCollection<BarraViewModel> Barras { get; } = [];
     public ObservableCollection<LigacaoViewModel> Ligacoes { get; } = [];
-    public ObservableCollection<string> Meses { get; } = [];
+    public ObservableCollection<DiaViewModel> Dias { get; } = [];
+    public ObservableCollection<SemanaViewModel> Semanas { get; } = [];
     public ObservableCollection<Projeto> FiltroProjetos { get; } = [];
 
     [ObservableProperty]
@@ -106,10 +144,10 @@ public partial class CronogramaViewModel : ViewModelBase
     [ObservableProperty] public partial double LarguraTotal { get; set; }
     [ObservableProperty] public partial double AlturaTotal { get; set; }
     [ObservableProperty] public partial string Periodo { get; set; } = "";
-    [ObservableProperty] public partial double XHoje { get; set; }
-    [ObservableProperty] public partial bool HojeVisivel { get; set; }
+    [ObservableProperty] public partial int Atrasadas { get; set; }
 
     public bool TemBarras => Total > 0;
+    public bool TemAtrasadas => Atrasadas > 0;
 
     public CronogramaViewModel(Repositorio repo)
     {
@@ -132,18 +170,31 @@ public partial class CronogramaViewModel : ViewModelBase
 
     partial void OnProjetoFiltradoChanged(Projeto? value) => Carregar();
 
+    /// <summary>Marca ou desmarca um dia como sem trabalho e redesenha tudo.</summary>
+    public void AlternarDiaSemTrabalho(DiaViewModel dia)
+    {
+        if (dia.EhFolgaMarcada)
+            _repo.DesmarcarDiaSemTrabalho(dia.Data);
+        else
+            _repo.MarcarDiaSemTrabalho(dia.Data);
+
+        Carregar();
+    }
+
     public void Carregar()
     {
         Barras.Clear();
         Ligacoes.Clear();
-        Meses.Clear();
+        Dias.Clear();
+        Semanas.Clear();
 
         var hoje = DateOnly.FromDateTime(DateTime.Today);
+        var calendario = _repo.CarregarCalendario();
         var todas = _repo.ListarTarefasParaCronograma();
 
-        // O cálculo usa todas as tarefas, mesmo com filtro: uma tarefa filtrada
-        // pode ser a predecessora de outra que está à vista.
-        var calculo = Cronograma.Calcular(todas, hoje);
+        // O cálculo usa todas as tarefas mesmo com filtro: uma tarefa fora da
+        // vista pode ser a anterior de outra que está à vista.
+        var calculo = Cronograma.Calcular(todas, calendario, hoje);
 
         var filtro = ProjetoFiltrado?.Id ?? 0;
         var visiveis = todas
@@ -153,32 +204,62 @@ public partial class CronogramaViewModel : ViewModelBase
             .ToList();
 
         Total = visiveis.Count;
+        Atrasadas = visiveis.Count(t => calculo[t.Id].Atrasada);
+
         if (visiveis.Count == 0)
         {
             LarguraTotal = 0;
             AlturaTotal = 0;
             Periodo = "";
-            HojeVisivel = false;
             return;
         }
 
-        var primeiro = visiveis.Min(t => calculo[t.Id].Inicio);
-        var ultimo = visiveis.Max(t => calculo[t.Id].Fim);
-
-        // Uma folga de cada lado evita a barra colada na borda da tela.
-        var origem = primeiro.AddDays(-2);
-        var fim = ultimo.AddDays(3);
+        var origem = visiveis.Min(t => calculo[t.Id].Inicio).AddDays(-3);
+        var fim = visiveis.Max(t => calculo[t.Id].Fim).AddDays(4);
 
         var projetos = _repo.ListarProjetos(incluirArquivados: true).ToDictionary(p => p.Id);
         var membros = _repo.ListarMembros(incluirInativos: true).ToDictionary(m => m.Id);
 
+        AlturaTotal = visiveis.Count * AlturaLinha;
+        LarguraTotal = (fim.DayNumber - origem.DayNumber + 1) * LarguraDia;
+
+        // Colunas de dia
+        for (var d = origem; d <= fim; d = d.AddDays(1))
+        {
+            Dias.Add(new DiaViewModel
+            {
+                Data = d,
+                EhUtil = calendario.EhDiaUtil(d),
+                EhFolgaMarcada = calendario.EhFolgaMarcada(d),
+                EhHoje = d == hoje,
+                Altura = AlturaTotal
+            });
+        }
+
+        // Rótulo por semana, alinhado às segundas
+        var cursor = origem;
+        while (cursor <= fim)
+        {
+            var fimSemana = cursor;
+            while (fimSemana < fim && fimSemana.AddDays(1).DayOfWeek != DayOfWeek.Monday)
+                fimSemana = fimSemana.AddDays(1);
+
+            var dias = fimSemana.DayNumber - cursor.DayNumber + 1;
+            Semanas.Add(new SemanaViewModel
+            {
+                Rotulo = cursor.ToString("dd MMM").ToUpperInvariant(),
+                Largura = dias * LarguraDia
+            });
+
+            cursor = fimSemana.AddDays(1);
+        }
+
         var linha = 0;
-        var posicaoPorId = new Dictionary<int, BarraViewModel>();
+        var posicao = new Dictionary<int, BarraViewModel>();
 
         foreach (var t in visiveis)
         {
             var b = calculo[t.Id];
-            var x = (b.Inicio.DayNumber - origem.DayNumber) * LarguraDia;
 
             var barra = new BarraViewModel
             {
@@ -188,26 +269,27 @@ public partial class CronogramaViewModel : ViewModelBase
                 Responsavel = t.MembroId is { } mid && membros.TryGetValue(mid, out var m) ? m.Iniciais : "",
                 Inicio = b.Inicio,
                 Fim = b.Fim,
-                Dias = b.Dias,
-                X = x,
-                Largura = b.Dias * LarguraDia,
+                DiasUteis = calendario.ContarDiasUteis(b.Inicio, b.Fim),
+                X = (b.Inicio.DayNumber - origem.DayNumber) * LarguraDia,
+                Largura = b.DiasCorridos * LarguraDia,
                 Y = linha * AlturaLinha,
                 Concluida = t.ConcluidaEm is not null,
-                // O plano estoura o compromisso: a barra termina depois do prazo.
-                EstouraPrazo = t.ConcluidaEm is null && t.Prazo is { } prazo && b.Fim > prazo,
-                TemAnterior = t.DependeDe is not null
+                Atrasada = b.Atrasada,
+                EstouraPrazo = t.ConcluidaEm is null && t.Prazo is { } prazo && b.Fim > prazo
             };
 
             Barras.Add(barra);
-            posicaoPorId[t.Id] = barra;
+            posicao[t.Id] = barra;
             linha++;
         }
 
+        // Uma seta por dependente: duas tarefas ligadas à mesma anterior
+        // geram duas setas, saindo do mesmo ponto.
         foreach (var t in visiveis)
         {
             if (t.DependeDe is not { } anteriorId) continue;
-            if (!posicaoPorId.TryGetValue(anteriorId, out var de)) continue;
-            if (!posicaoPorId.TryGetValue(t.Id, out var para)) continue;
+            if (!posicao.TryGetValue(anteriorId, out var de)) continue;
+            if (!posicao.TryGetValue(t.Id, out var para)) continue;
 
             Ligacoes.Add(new LigacaoViewModel
             {
@@ -218,17 +300,7 @@ public partial class CronogramaViewModel : ViewModelBase
             });
         }
 
-        LarguraTotal = (fim.DayNumber - origem.DayNumber) * LarguraDia;
-        AlturaTotal = linha * AlturaLinha;
         Periodo = $"{origem:dd MMM yyyy} — {fim:dd MMM yyyy}";
-
-        var xHoje = (hoje.DayNumber - origem.DayNumber) * LarguraDia;
-        HojeVisivel = xHoje >= 0 && xHoje <= LarguraTotal;
-        XHoje = xHoje;
-
-        // Régua: um rótulo por semana, o suficiente para se localizar.
-        for (var d = origem; d <= fim; d = d.AddDays(7))
-            Meses.Add(d.ToString("dd MMM"));
     }
 
     [RelayCommand]
