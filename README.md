@@ -130,7 +130,7 @@ Painel de edição (clique no cartão):
   cronograma inteiro se reorganiza na hora
 - Setas com cotovelo ligam cada tarefa às que dependem dela; duas tarefas
   dependentes da mesma anterior geram duas setas
-- Filtro por projeto; clicar numa barra abre a tarefa no quadro
+- Filtro por projeto
 
 **O cronograma acompanha o andamento real, não só o plano:**
 
