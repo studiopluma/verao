@@ -102,3 +102,41 @@ explicitamente, uma condição por vez.
 
 **Convite tem código de 48 caracteres aleatórios, prazo de 14 dias e uso
 único**, e é conferido contra o e-mail de quem aceita. Só o código não basta.
+
+## Duas coisas possíveis que ficaram para depois
+
+Nenhuma das duas é impedimento técnico. Ficaram de fora por decisão, e o
+motivo importa mais que a decisão.
+
+**Uma conta em mais de um escritório.** Hoje `perfil` liga uma conta a
+exatamente uma empresa, e `empresa_do_usuario()` devolve um único valor. É por
+isso que toda política é uma comparação de igualdade — e regra simples é regra
+que dá para provar, que foi o ponto de partida deste servidor.
+
+Para permitir dois, o vínculo vira tabela própria (`perfil` sem `empresa_id`,
+mais uma tabela de participação), e as políticas passam de `empresa_id =
+empresa_do_usuario()` para `empresa_id in (select ...)`. A segurança continua
+de pé: ninguém alcança escritório de que não participa. O que muda é que a
+consulta deixa de ser naturalmente de um escritório só — cada leitura precisa
+dizer de qual. No aplicativo isso é barato, porque o `Espelho` monta as URLs em
+dois lugares apenas (`BaixarTudoAsync` e `SubirGravacaoAsync`); o custo real é
+a tela de escolher escritório e **refazer o `teste_isolamento.py` inteiro**,
+já que a regra provada deixa de existir.
+
+**Convite enviado por e-mail, em vez de código copiado.** A chave capaz de
+disparar e-mail em nome do projeto é a `service_role`, e ela não pode entrar no
+`GEA.exe` — é a única regra que não se negocia aqui. O caminho é uma Edge
+Function: o aplicativo chama com o token de quem está logado, a função confere
+que é administrador, cria o convite e envia. A chave fica no servidor.
+
+Dois números que decidem a viabilidade: o envio nativo do Supabase é de **2
+mensagens por hora**, o que não serve; com provedor próprio de SMTP o limite
+padrão sobe para **30 por hora**, ajustável. Um link que abrisse o GEA direto
+exigiria registrar o esquema `gea://` no Windows, o que só vale depois de haver
+instalador.
+
+## Um limite do plano gratuito que vale lembrar
+
+Projeto sem uso por **7 dias é pausado**. Com o escritório em uso diário não
+acontece, mas se o GEA ficar parado umas férias, a primeira abertura depois vai
+falhar até o projeto ser reativado pelo painel.
