@@ -1217,4 +1217,15 @@
         <Setter Property="Opacity" Value="0.55" />
     </Style>
 
+    <!-- Parte cumprida da barra, medida pelo checklist -->
+    <Style Selector="Border.preenchimento">
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+        <Setter Property="Opacity" Value="0.42" />
+        <Setter Property="CornerRadius" Value="6,0,0,6" />
+    </Style>
+
+    <Style Selector="Border.barra.feita Border.preenchimento">
+        <Setter Property="Opacity" Value="0.22" />
+    </Style>
+
 </Styles>

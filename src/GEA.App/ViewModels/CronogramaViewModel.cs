@@ -36,7 +36,7 @@ public sealed class SemanaViewModel
     public required double Largura { get; init; }
 }
 
-public sealed class BarraViewModel : ViewModelBase
+public partial class BarraViewModel : ViewModelBase
 {
     public required int Id { get; init; }
     public required string Titulo { get; init; }
@@ -48,17 +48,41 @@ public sealed class BarraViewModel : ViewModelBase
     public required int DiasUteis { get; init; }
 
     public required double X { get; init; }
-    public required double Largura { get; init; }
     public required double Y { get; init; }
+
+    /// <summary>
+    /// Muda enquanto a barra é esticada com o mouse. Só ao soltar é que o
+    /// valor vira duração gravada e a cadeia se reorganiza — recarregar a cada
+    /// pixel destruiria o próprio elemento que está sendo arrastado.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LarguraPreenchida), nameof(TituloDentro),
+                              nameof(TituloFora), nameof(Direita))]
+    public partial double Largura { get; set; }
+
+    /// <summary>Quanto do checklist já foi marcado, de 0 a 1.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LarguraPreenchida), nameof(TemProgresso))]
+    public partial double Progresso { get; set; }
+
+    public double LarguraPreenchida => Largura * Math.Clamp(Progresso, 0, 1);
+    public bool TemProgresso => Progresso > 0;
 
     public required bool Concluida { get; init; }
     public required bool Atrasada { get; init; }
+    public required int ChecklistTotal { get; init; }
+    public required int ChecklistFeitos { get; init; }
+
+    public string ProgressoTexto => ChecklistTotal == 0
+        ? (Concluida ? "concluída" : "sem checklist")
+        : $"{ChecklistFeitos} de {ChecklistTotal} itens";
 
     public double Direita => X + Largura;
     public Thickness Margem => new(X, 5, 0, 5);
 
     public string Periodo =>
-        $"{Inicio:dd MMM} — {Fim:dd MMM} · {DiasUteis} " + (DiasUteis == 1 ? "dia útil" : "dias úteis");
+        $"{Inicio:dd MMM} — {Fim:dd MMM} · {DiasUteis} " +
+        (DiasUteis == 1 ? "dia útil" : "dias úteis") + $" · {ProgressoTexto}";
 
     public bool TemResponsavel => !string.IsNullOrWhiteSpace(Responsavel);
 
@@ -219,7 +243,9 @@ public partial class CronogramaViewModel : ViewModelBase
 
         var hoje = DateOnly.FromDateTime(DateTime.Today);
         var calendario = _repo.CarregarCalendario();
-        var todas = _repo.ListarTarefasParaCronograma();
+        var registros = _repo.ListarCronograma();
+        var todas = registros.Select(r => r.Tarefa).ToList();
+        var progressoPorId = registros.ToDictionary(r => r.Tarefa.Id, r => r.Progresso);
 
         // O cálculo usa todas as tarefas mesmo com filtro: uma tarefa fora da
         // vista pode ser a anterior de outra que está à vista.
@@ -316,7 +342,10 @@ public partial class CronogramaViewModel : ViewModelBase
                 Largura = b.DiasCorridos * LarguraDia,
                 Y = linha * AlturaLinha,
                 Concluida = t.ConcluidaEm is not null,
-                Atrasada = b.Atrasada
+                Atrasada = b.Atrasada,
+                Progresso = progressoPorId.GetValueOrDefault(t.Id),
+                ChecklistTotal = registros.First(r => r.Tarefa.Id == t.Id).ChecklistTotal,
+                ChecklistFeitos = registros.First(r => r.Tarefa.Id == t.Id).ChecklistFeitos
             };
 
             Barras.Add(barra);

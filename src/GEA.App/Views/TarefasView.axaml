@@ -128,10 +128,15 @@
                                              Text="{Binding NovaTarefa, Mode=TwoWay}"
                                              KeyDown="NovaTarefa_KeyDown" />
 
-                                    <!-- Cartões -->
+                                    <!-- Cartões.
+                                         A barra de rolagem não pode passar por cima
+                                         dos cartões: ela fica sempre visível e o
+                                         espaço dela é reservado no layout. -->
                                     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                                  HorizontalScrollBarVisibility="Disabled">
-                                        <ItemsControl ItemsSource="{Binding Tarefas}">
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  AllowAutoHide="False">
+                                        <ItemsControl ItemsSource="{Binding Tarefas}"
+                                                      Margin="0,0,8,0">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate>
                                                     <StackPanel Spacing="8" />

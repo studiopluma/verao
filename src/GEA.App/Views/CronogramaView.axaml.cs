@@ -43,32 +43,45 @@ public partial class CronogramaView : UserControl
         e.Handled = true;   // não deixa virar clique de abrir a tarefa
     }
 
+    /// <summary>
+    /// Durante o arrasto só a largura da barra muda, sem tocar no banco.
+    /// Recarregar a cada movimento destruiria o próprio elemento que está
+    /// sendo arrastado, e o arrasto morria depois de um dia.
+    /// </summary>
     private void Pega_PointerMoved(object? sender, PointerEventArgs e)
     {
         if (_esticando is null || Modelo is null)
             return;
 
-        // A posição é medida na área do gráfico, não na barra, porque é ela
-        // que corresponde à régua de dias.
         var x = e.GetPosition(Grade).X;
         var data = Modelo.DataEm(x);
 
-        if (data == _ultimaData || data < _esticando.Inicio)
+        if (data < _esticando.Inicio)
+            data = _esticando.Inicio;
+
+        if (data == _ultimaData)
             return;
 
         _ultimaData = data;
-        Modelo.RedimensionarAte(_esticando.Id, data);
 
-        // Recarregar troca os objetos: reencontra a barra para continuar.
-        _esticando = Modelo.Barras.FirstOrDefault(b => b.Id == _esticando.Id);
+        var dias = data.DayNumber - _esticando.Inicio.DayNumber + 1;
+        _esticando.Largura = dias * CronogramaViewModel.LarguraDia;
+
         e.Handled = true;
     }
 
+    /// <summary>Ao soltar, grava a duração e a cadeia inteira se reorganiza.</summary>
     private void Pega_PointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        var barra = _esticando;
+        var data = _ultimaData;
+
         _esticando = null;
         e.Pointer.Capture(null);
         e.Handled = true;
+
+        if (barra is not null && Modelo is not null && data != barra.Fim)
+            Modelo.RedimensionarAte(barra.Id, data);
     }
 
     /// <summary>

@@ -531,6 +531,59 @@ public sealed class Repositorio(Banco banco)
         };
     }
 
+    /// <summary>Tarefa mais o andamento do checklist, para preencher a barra.</summary>
+    public sealed record TarefaNoCronograma(Tarefa Tarefa, int ChecklistTotal, int ChecklistFeitos)
+    {
+        /// <summary>
+        /// Quanto da tarefa já está pronto, de 0 a 1. Sem checklist não há como
+        /// medir parcial: ou está concluída, ou está em branco.
+        /// </summary>
+        public double Progresso => Tarefa.ConcluidaEm is not null
+            ? 1
+            : ChecklistTotal == 0 ? 0 : (double)ChecklistFeitos / ChecklistTotal;
+    }
+
+    public List<TarefaNoCronograma> ListarCronograma()
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            SELECT t.id, t.titulo, t.descricao, t.projeto_id, t.membro_id, t.coluna_id,
+                   t.prioridade, t.prazo, t.ordem, t.criada_em, t.concluida_em,
+                   t.inicio, t.duracao_dias, t.depende_de,
+                   (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id),
+                   (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id AND c.feito = 1)
+              FROM tarefa t
+             ORDER BY t.projeto_id, t.ordem, t.id;
+            """;
+
+        var lista = new List<TarefaNoCronograma>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            var tarefa = new Tarefa
+            {
+                Id = r.GetInt32(0),
+                Titulo = r.GetString(1),
+                Descricao = r.GetString(2),
+                ProjetoId = r.IsDBNull(3) ? null : r.GetInt32(3),
+                MembroId = r.IsDBNull(4) ? null : r.GetInt32(4),
+                ColunaId = r.GetInt32(5),
+                Prioridade = (Prioridade)r.GetInt32(6),
+                Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
+                Ordem = r.GetInt32(8),
+                CriadaEm = DateTime.Parse(r.GetString(9)),
+                ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
+                Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
+                DuracaoDias = r.GetInt32(12),
+                DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13)
+            };
+
+            lista.Add(new TarefaNoCronograma(tarefa, r.GetInt32(14), r.GetInt32(15)));
+        }
+        return lista;
+    }
+
     /// <summary>Todas as tarefas, com o que o cronograma precisa para desenhar.</summary>
     public List<Tarefa> ListarTarefasParaCronograma()
     {

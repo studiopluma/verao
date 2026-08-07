@@ -47,7 +47,7 @@
                 <DrawingBrush.Drawing>
                     <GeometryDrawing Geometry="M -1,8 L 8,-1">
                         <GeometryDrawing.Pen>
-                            <Pen Brush="#E2DAD2" Thickness="1.4" />
+                            <Pen Brush="#96BFB2A6" Thickness="2" />
                         </GeometryDrawing.Pen>
                     </GeometryDrawing>
                 </DrawingBrush.Drawing>

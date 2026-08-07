@@ -122,8 +122,8 @@
                               MinHeight="{Binding #Rolagem.Viewport.Height,
                                           Converter={StaticResource Menos}, ConverterParameter=92}">
 
-                            <!-- Faixas de fundo: hachura nos dias sem trabalho -->
-                            <ItemsControl ItemsSource="{Binding Dias}">
+                            <!-- Fundo: linhas de grade e marca de hoje -->
+                            <ItemsControl ItemsSource="{Binding Dias}" IsHitTestVisible="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />
@@ -132,8 +132,6 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DiaViewModel">
                                         <Panel Width="30" VerticalAlignment="Stretch">
-                                            <Rectangle Fill="{StaticResource Hachura}"
-                                                       IsVisible="{Binding NaoUtil}" />
                                             <Rectangle Width="1" HorizontalAlignment="Left"
                                                        Fill="{StaticResource Line}"
                                                        Opacity="0.6" />
@@ -193,6 +191,12 @@
                                                     ToolTip.Tip="{Binding Periodo}"
                                                     PointerPressed="Barra_PointerPressed">
                                               <Panel>
+                                                <!-- Parte já cumprida, medida pelo checklist -->
+                                                <Border Classes="preenchimento"
+                                                        Width="{Binding LarguraPreenchida}"
+                                                        IsVisible="{Binding TemProgresso}"
+                                                        HorizontalAlignment="Left" />
+
                                                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="9,0"
                                                       IsVisible="{Binding TituloDentro}">
                                                     <TextBlock Grid.Column="0"
@@ -229,6 +233,25 @@
                                                        Margin="9,0,0,0"
                                                        VerticalAlignment="Center" />
                                         </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Hachura por cima de tudo: dia sem trabalho é dia
+                                 sem trabalho, mesmo onde passa uma barra. Não
+                                 recebe clique, para não atrapalhar o arrasto. -->
+                            <ItemsControl ItemsSource="{Binding Dias}" IsHitTestVisible="False">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DiaViewModel">
+                                        <Panel Width="30" VerticalAlignment="Stretch">
+                                            <Rectangle Fill="{StaticResource Hachura}"
+                                                       IsVisible="{Binding NaoUtil}" />
+                                        </Panel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
