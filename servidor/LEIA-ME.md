@@ -1,0 +1,69 @@
+# Servidor — Supabase
+
+Esta pasta contém tudo que roda no servidor. O aplicativo ainda **não** usa
+nada disso: é a base sobre a qual a migração vai ser feita.
+
+## O que você precisa fazer (uma vez)
+
+1. Crie uma conta em https://supabase.com — não precisa cartão.
+
+2. Crie um projeto novo. **Duas escolhas são irreversíveis sem recriar tudo:**
+   - **Região: `South America (São Paulo)`.** Com CPF e endereço de clientes,
+     manter os dados no Brasil simplifica muito a conversa de LGPD.
+   - **Senha do banco:** guarde num gerenciador de senhas. Ela não é usada
+     pelo aplicativo, mas é a chave mestra do seu banco.
+
+3. No painel, abra **SQL Editor** e rode os arquivos **nesta ordem**, um de
+   cada vez, conferindo que cada um terminou sem erro:
+   - `01_esquema.sql`
+   - `02_acesso.sql`
+   - `03_funcoes.sql`
+
+4. Vá em **Project Settings → API** e me passe:
+   - **Project URL** (algo como `https://xxxx.supabase.co`)
+   - **anon / public key**
+
+## O que você NUNCA deve me passar nem colocar no aplicativo
+
+A chave **`service_role`**. Ela ignora todas as regras de acesso desta pasta —
+quem a tiver lê e apaga os dados de todos os escritórios. Ela existe só para
+uso no painel e em servidor confiável.
+
+A chave `anon` é pública por natureza: ela vai dentro do `GEA.exe` e qualquer
+pessoa consegue extraí-la. **A segurança não vem de escondê-la** — vem das
+políticas em `02_acesso.sql`, que dizem ao banco quais linhas cada pessoa pode
+ver. É por isso que essas políticas foram testadas antes de existir tela.
+
+## Como as regras foram verificadas
+
+`teste_isolamento.py` sobe um PostgreSQL de verdade, aplica os três arquivos e
+simula dois escritórios com quatro contas. Ele confere, entre outras coisas:
+
+- que cada escritório enxerga apenas os próprios contatos, projetos e empresa
+- que ninguém consegue ler, alterar, apagar ou **plantar** dado no escritório alheio
+- que quem não fez login não lê absolutamente nada
+- que o convite só funciona para o e-mail convidado, uma única vez, e vence
+- que quem não é administrador não consegue convidar
+- que **nenhuma tabela** ficou sem proteção ou sem política
+
+Rodar o teste exige um PostgreSQL local; `00_supabase_falso.sql` imita o
+mínimo do Supabase (o esquema `auth` e a função `auth.uid()`) para que os
+mesmos arquivos possam ser testados fora dele.
+
+## Decisões que valem registro
+
+**Cada linha carrega `empresa_id`.** É repetitivo, mas torna a regra de acesso
+uma comparação direta, sem passeio por outras tabelas. Regra simples é regra
+que dá para provar.
+
+**`with check` além de `using`.** O primeiro filtra o que se lê; o segundo
+impede gravar linha carimbada com outra empresa. Sem ele, dá para inserir
+dado dentro do escritório alheio — e esse caso está no teste.
+
+**Criar empresa e aceitar convite são funções, não políticas.** Quem acabou de
+criar a conta ainda não pertence a empresa nenhuma, então nenhuma política o
+deixaria inserir nada. As funções rodam com privilégio e fazem a checagem
+explicitamente, uma condição por vez.
+
+**Convite tem código de 48 caracteres aleatórios, prazo de 14 dias e uso
+único**, e é conferido contra o e-mail de quem aceita. Só o código não basta.
