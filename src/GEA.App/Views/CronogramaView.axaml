@@ -1,0 +1,171 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GEA.App.ViewModels"
+             xmlns:modelos="using:GEA.Core.Modelos"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="GEA.App.Views.CronogramaView"
+             x:DataType="vm:CronogramaViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Cronograma" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="{Binding Periodo}"
+                               FontSize="12" Margin="0,6,0,0"
+                               Foreground="{StaticResource OnAccentSoft}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                            VerticalAlignment="Center">
+                    <ComboBox Classes="filtro" MinWidth="176"
+                              ItemsSource="{Binding FiltroProjetos}"
+                              SelectedItem="{Binding ProjetoFiltrado, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="modelos:Projeto">
+                                <TextBlock Classes="itemFiltro" Text="{Binding Nome}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <Button Classes="ghost" Content="atualizar"
+                            Command="{Binding AtualizarCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Panel>
+
+            <Border Classes="bento" Margin="0,0,18,18" Padding="40"
+                    IsVisible="{Binding !TemBarras}" VerticalAlignment="Top">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nada para mostrar" FontSize="15" FontWeight="Bold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Crie tarefas com início e duração para o cronograma tomar forma."
+                               FontSize="12.5" HorizontalAlignment="Center"
+                               Foreground="{StaticResource TextSecondary}" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="bento" Margin="0,0,18,18" Padding="0"
+                    IsVisible="{Binding TemBarras}" ClipToBounds="True">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto"
+                              Padding="18">
+                    <StackPanel>
+
+                        <!-- Régua: uma marca por semana -->
+                        <ItemsControl ItemsSource="{Binding Meses}" Margin="0,0,0,10">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Border Width="182" BorderThickness="1,0,0,0"
+                                            BorderBrush="{StaticResource Line}"
+                                            Padding="7,0">
+                                        <TextBlock Text="{Binding}" Classes="rotulo" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Barras e ligações -->
+                        <Grid Width="{Binding LarguraTotal}" Height="{Binding AlturaTotal}">
+
+                            <!-- Marca do dia de hoje -->
+                            <Canvas>
+                                <Rectangle Width="2"
+                                           Height="{Binding AlturaTotal}"
+                                           Fill="{StaticResource Accent}"
+                                           Opacity="0.35"
+                                           IsVisible="{Binding HojeVisivel}"
+                                           Canvas.Left="{Binding XHoje}"
+                                           Canvas.Top="0" />
+                            </Canvas>
+
+                            <!-- Ligações: cada linha traz as próprias coordenadas,
+                                 então basta a tela ter o tamanho certo. -->
+                            <ItemsControl ItemsSource="{Binding Ligacoes}"
+                                          Width="{Binding LarguraTotal}"
+                                          Height="{Binding AlturaTotal}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LigacaoViewModel">
+                                        <Polyline Points="{Binding Pontos}"
+                                                  Stroke="{StaticResource TextMuted}"
+                                                  StrokeThickness="1.2"
+                                                  StrokeDashArray="3,3" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Barras empilhadas, deslocadas por margem -->
+                            <ItemsControl ItemsSource="{Binding Barras}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BarraViewModel">
+                                        <StackPanel Orientation="Horizontal"
+                                                    Margin="{Binding Margem}"
+                                                    HorizontalAlignment="Left">
+
+                                            <Border Classes="barra"
+                                                    Classes.feita="{Binding Concluida}"
+                                                    Classes.estoura="{Binding EstouraPrazo}"
+                                                    Width="{Binding Largura}"
+                                                    Height="30"
+                                                    Tag="{Binding}"
+                                                    ToolTip.Tip="{Binding Periodo}"
+                                                    PointerPressed="Barra_PointerPressed">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" Margin="9,0"
+                                                      IsVisible="{Binding TituloDentro}">
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding ProjetoCodigo}"
+                                                               Classes="barraCodigo"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding Titulo}"
+                                                               Classes="barraTitulo"
+                                                               Margin="7,0,0,0"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="2"
+                                                               Text="{Binding Responsavel}"
+                                                               Classes="barraCodigo"
+                                                               IsVisible="{Binding TemResponsavel}"
+                                                               Margin="7,0,0,0"
+                                                               VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- Rótulo ao lado, quando a barra é curta demais -->
+                                            <TextBlock Text="{Binding ResumoFora}"
+                                                       IsVisible="{Binding TituloFora}"
+                                                       Classes="barraFora"
+                                                       Margin="9,0,0,0"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Panel>
+    </DockPanel>
+</UserControl>

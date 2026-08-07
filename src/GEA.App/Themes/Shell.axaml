@@ -1068,4 +1068,61 @@
         <Setter Property="Opacity" Value="0.55" />
     </Style>
 
+    <!-- ===== Cronograma ===== -->
+    <Style Selector="Border.barra">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Border.barra:pointerover">
+        <Setter Property="Background" Value="#EBD8D1" />
+    </Style>
+
+    <Style Selector="Border.barra TextBlock.barraTitulo">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
+    </Style>
+
+    <Style Selector="Border.barra TextBlock.barraCodigo">
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Foreground" Value="{StaticResource AccentDark}" />
+    </Style>
+
+    <!-- Plano que termina depois do prazo acordado -->
+    <Style Selector="Border.barra.estoura">
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+    </Style>
+
+    <Style Selector="Border.barra.estoura TextBlock.barraTitulo">
+        <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+    </Style>
+
+    <Style Selector="Border.barra.estoura TextBlock.barraCodigo">
+        <Setter Property="Foreground" Value="{StaticResource OnAccentSoft}" />
+    </Style>
+
+    <Style Selector="Border.barra.feita">
+        <Setter Property="Background" Value="{StaticResource Bg}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="Opacity" Value="0.75" />
+    </Style>
+
+    <Style Selector="Border.barra.feita TextBlock.barraTitulo">
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="Border.barra.feita TextBlock.barraCodigo">
+        <Setter Property="Foreground" Value="{StaticResource TextMuted}" />
+    </Style>
+
+    <Style Selector="TextBlock.barraFora">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
+    </Style>
+
 </Styles>

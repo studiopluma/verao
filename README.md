@@ -85,6 +85,7 @@ Painel de edição (clique no cartão):
 
 - Título, descrição, prioridade e prazo
 - Projeto e responsável com busca; quem não existe pode ser cadastrado ali mesmo
+- Início planejado, duração em dias e a tarefa que precisa terminar antes desta
 - Checklist com marcar, editar, reordenar arrastando, adicionar e remover
 - Sem botão salvar: cada campo grava ao sair dele
 - Fecha com Esc, com o X ou clicando fora
@@ -110,10 +111,26 @@ Painel de edição (clique no cartão):
   histórico das tarefas
 - Excluir um integrante não apaga as tarefas dele, apenas as deixa sem responsável
 
+**Módulo de Cronograma — funcional.**
+
+- Uma barra por tarefa, posicionada por início e duração
+- Tarefa que depende de outra começa no dia seguinte ao fim dela; a corrente é
+  recalculada sozinha quando qualquer elo muda
+- Ligações tracejadas entre tarefas encadeadas e marca do dia de hoje
+- Barra em terracota cheio quando o plano termina depois do prazo acordado
+- Filtro por projeto; clicar numa barra abre a tarefa no quadro
+
+As contas são em dias corridos. Ignorar fim de semana e feriado seria mais
+realista e é a melhoria natural, mas exige um calendário do escritório.
+
+**Prazo e duração não se confundem:** prazo é o compromisso com o cliente,
+início mais duração é o plano de execução. Os dois juntos é que mostram
+quando o plano não cabe no compromisso.
+
 **Demais módulos** — apenas a tela de plano, sem funcionalidade.
 
 ## Próximos passos
 
-1. Módulo de Cronograma (Gantt) sobre a mesma base de dados
-2. Módulo de Tempo: contador de horas por tarefa e por projeto
-3. Módulo de Documentos: modelos preenchidos com dados de projeto e contato
+1. Módulo de Tempo: contador de horas por tarefa e por projeto
+2. Módulo de Documentos: modelos preenchidos com dados de projeto e contato
+3. Cronograma em dias úteis, com calendário de feriados do escritório

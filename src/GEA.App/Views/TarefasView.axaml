@@ -355,6 +355,57 @@
                                 </Grid>
                             </StackPanel>
 
+                            <!-- ===== Cronograma ===== -->
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="rotulo" Text="COMEÇA DEPOIS DE" />
+
+                                <AutoCompleteBox Classes="campo"
+                                                 FilterMode="ContainsOrdinal"
+                                                 MinimumPrefixLength="0"
+                                                 MaxDropDownHeight="220"
+                                                 PlaceholderText="nenhuma tarefa anterior"
+                                                 ItemsSource="{Binding Edicao.Anteriores}"
+                                                 ValueMemberBinding="{Binding Titulo}"
+                                                 SelectedItem="{Binding Edicao.Anterior, Mode=TwoWay}" />
+
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0" Classes="dica"
+                                               VerticalAlignment="Center"
+                                               Text="Só tarefas do mesmo projeto, sem fechar corrente." />
+                                    <Button Grid.Column="1" Classes="secundario compacto"
+                                            Content="remover"
+                                            IsVisible="{Binding Edicao.TemAnterior}"
+                                            Command="{Binding Edicao.LimparAnteriorCommand}" />
+                                </Grid>
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Classes="rotulo" Text="INÍCIO PLANEJADO" />
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <CalendarDatePicker Grid.Column="0" Classes="campo"
+                                                            HorizontalAlignment="Stretch"
+                                                            SelectedDateFormat="Short"
+                                                            IsEnabled="{Binding Edicao.SemAnterior}"
+                                                            SelectedDate="{Binding Edicao.Inicio, Mode=TwoWay}" />
+                                        <Button Grid.Column="1" Classes="apagarColuna"
+                                                ToolTip.Tip="Remover data"
+                                                IsVisible="{Binding Edicao.SemAnterior}"
+                                                Command="{Binding Edicao.LimparInicioCommand}">
+                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Spacing="6" Width="120">
+                                    <TextBlock Classes="rotulo" Text="DURAÇÃO (DIAS)" />
+                                    <TextBox Classes="campo"
+                                             Text="{Binding Edicao.Duracao, Mode=TwoWay}"
+                                             LostFocus="Duracao_LostFocus"
+                                             KeyDown="Duracao_KeyDown" />
+                                </StackPanel>
+                            </Grid>
+
                             <StackPanel Spacing="8">
                                 <TextBlock Classes="rotulo" Text="CHECKLIST" />
 

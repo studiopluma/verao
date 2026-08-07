@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using GEA.Core;
 using GEA.Core.Modelos;
 using GEA.Data;
 
@@ -61,6 +62,23 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     [ObservableProperty]
     public partial DateTime? Prazo { get; set; }
 
+    /// <summary>Início planejado. Fica desabilitado quando há tarefa anterior.</summary>
+    [ObservableProperty]
+    public partial DateTime? Inicio { get; set; }
+
+    [ObservableProperty]
+    public partial string Duracao { get; set; } = "1";
+
+    /// <summary>Tarefas do mesmo projeto que podem vir antes desta.</summary>
+    public ObservableCollection<Tarefa> Anteriores { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemAnterior), nameof(SemAnterior))]
+    public partial Tarefa? Anterior { get; set; }
+
+    public bool TemAnterior => Anterior is not null;
+    public bool SemAnterior => Anterior is null;
+
     [ObservableProperty]
     public partial string NovoItem { get; set; } = "";
 
@@ -83,6 +101,11 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
         TextoResponsavel = Responsavel?.Nome ?? "";
         Prioridade = tarefa.Prioridade;
         Prazo = tarefa.Prazo?.ToDateTime(TimeOnly.MinValue);
+        Inicio = tarefa.Inicio?.ToDateTime(TimeOnly.MinValue);
+        Duracao = Math.Max(1, tarefa.DuracaoDias).ToString();
+
+        RecarregarAnteriores();
+        Anterior = Anteriores.FirstOrDefault(t => t.Id == tarefa.DependeDe);
 
         foreach (var item in repo.ListarChecklist(tarefa.Id))
             Checklist.Add(new ItemChecklistViewModel(item, repo, aoMudar));
@@ -190,6 +213,43 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     [RelayCommand]
     private void LimparPrazo() => Prazo = null;
 
+    partial void OnInicioChanged(DateTime? value) => Gravar();
+
+    [RelayCommand]
+    private void LimparInicio() => Inicio = null;
+
+    partial void OnAnteriorChanged(Tarefa? value) => Gravar();
+
+    [RelayCommand]
+    private void LimparAnterior() => Anterior = null;
+
+    /// <summary>
+    /// A duração é digitada como texto para não brigar com o campo enquanto se
+    /// apaga um número. Valores inválidos voltam a um dia.
+    /// </summary>
+    public void ConfirmarDuracao()
+    {
+        var dias = int.TryParse(Duracao.Trim(), out var n) && n > 0 ? n : 1;
+        Duracao = dias.ToString();
+        Gravar();
+    }
+
+    /// <summary>
+    /// Só entram tarefas do mesmo projeto que não fechem um ciclo. A regra
+    /// mora em GEA.Core, junto com o cálculo das datas.
+    /// </summary>
+    private void RecarregarAnteriores()
+    {
+        var atual = Anterior?.Id;
+
+        Anteriores.Clear();
+        foreach (var t in Cronograma.CandidatasA(_repo.ListarTarefasParaCronograma(), _tarefa.Id))
+            Anteriores.Add(t);
+
+        if (atual is { } id)
+            Anterior = Anteriores.FirstOrDefault(t => t.Id == id);
+    }
+
     // ------------------------------------- campos que gravam ao sair do foco
 
     public void ConfirmarTitulo()
@@ -256,6 +316,7 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
 
         ConfirmarTitulo();
         ConfirmarDescricao();
+        ConfirmarDuracao();
 
         foreach (var item in Checklist)
             item.ConfirmarTexto();
@@ -292,6 +353,9 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
         _tarefa.MembroId = Responsavel?.Id;
         _tarefa.Prioridade = Prioridade;
         _tarefa.Prazo = Prazo is { } p ? DateOnly.FromDateTime(p) : null;
+        _tarefa.Inicio = Inicio is { } i ? DateOnly.FromDateTime(i) : null;
+        _tarefa.DuracaoDias = int.TryParse(Duracao, out var dias) && dias > 0 ? dias : 1;
+        _tarefa.DependeDe = Anterior?.Id;
 
         _repo.SalvarTarefa(_tarefa);
         _aoMudar();

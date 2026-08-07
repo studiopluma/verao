@@ -502,7 +502,8 @@ public sealed class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
             SELECT id, titulo, descricao, projeto_id, membro_id, coluna_id,
-                   prioridade, prazo, ordem, criada_em, concluida_em
+                   prioridade, prazo, ordem, criada_em, concluida_em,
+                   inicio, duracao_dias, depende_de
               FROM tarefa WHERE id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id);
@@ -523,8 +524,49 @@ public sealed class Repositorio(Banco banco)
             Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
             Ordem = r.GetInt32(8),
             CriadaEm = DateTime.Parse(r.GetString(9)),
-            ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10))
+            ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
+            Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
+            DuracaoDias = r.GetInt32(12),
+            DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13)
         };
+    }
+
+    /// <summary>Todas as tarefas, com o que o cronograma precisa para desenhar.</summary>
+    public List<Tarefa> ListarTarefasParaCronograma()
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            SELECT id, titulo, descricao, projeto_id, membro_id, coluna_id,
+                   prioridade, prazo, ordem, criada_em, concluida_em,
+                   inicio, duracao_dias, depende_de
+              FROM tarefa
+             ORDER BY projeto_id, ordem, id;
+            """;
+
+        var lista = new List<Tarefa>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            lista.Add(new Tarefa
+            {
+                Id = r.GetInt32(0),
+                Titulo = r.GetString(1),
+                Descricao = r.GetString(2),
+                ProjetoId = r.IsDBNull(3) ? null : r.GetInt32(3),
+                MembroId = r.IsDBNull(4) ? null : r.GetInt32(4),
+                ColunaId = r.GetInt32(5),
+                Prioridade = (Prioridade)r.GetInt32(6),
+                Prazo = r.IsDBNull(7) ? null : DateOnly.ParseExact(r.GetString(7), Iso),
+                Ordem = r.GetInt32(8),
+                CriadaEm = DateTime.Parse(r.GetString(9)),
+                ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
+                Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
+                DuracaoDias = r.GetInt32(12),
+                DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13)
+            });
+        }
+        return lista;
     }
 
     /// <summary>Grava os campos editáveis. A coluna é mudada pelo arrasto, não aqui.</summary>
@@ -539,7 +581,10 @@ public sealed class Repositorio(Banco banco)
                    projeto_id = $projeto,
                    membro_id  = $membro,
                    prioridade = $prioridade,
-                   prazo      = $prazo
+                   prazo      = $prazo,
+                   inicio     = $inicio,
+                   duracao_dias = $duracao,
+                   depende_de = $depende
              WHERE id = $id;
             """;
         cmd.Parameters.AddWithValue("$titulo", t.Titulo);
@@ -548,6 +593,9 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$membro", (object?)t.MembroId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$prioridade", (int)t.Prioridade);
         cmd.Parameters.AddWithValue("$prazo", t.Prazo is { } p ? p.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$inicio", t.Inicio is { } i ? i.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$duracao", Math.Max(1, t.DuracaoDias));
+        cmd.Parameters.AddWithValue("$depende", (object?)t.DependeDe ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$id", t.Id);
         cmd.ExecuteNonQuery();
     }

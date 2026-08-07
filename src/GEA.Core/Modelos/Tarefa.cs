@@ -11,7 +11,24 @@ public sealed class Tarefa
     public int ColunaId { get; set; }
 
     public Prioridade Prioridade { get; set; } = Prioridade.Media;
+
+    /// <summary>
+    /// Data limite acordada. É um compromisso, não a barra do cronograma:
+    /// a barra vem de Inicio mais Duracao.
+    /// </summary>
     public DateOnly? Prazo { get; set; }
+
+    /// <summary>Início planejado. Ignorado quando a tarefa depende de outra.</summary>
+    public DateOnly? Inicio { get; set; }
+
+    /// <summary>Quantos dias a execução deve levar. Mínimo de um.</summary>
+    public int DuracaoDias { get; set; } = 1;
+
+    /// <summary>
+    /// Tarefa que precisa terminar antes desta começar. Só pode ser do mesmo
+    /// projeto, e a corrente não pode voltar sobre si mesma.
+    /// </summary>
+    public int? DependeDe { get; set; }
 
     /// <summary>Posição dentro da coluna. Menor number aparece em cima.</summary>
     public int Ordem { get; set; }

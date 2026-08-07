@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 7;
+    private const int VersaoAtual = 8;
 
     public static void Garantir(Banco banco)
     {
@@ -41,6 +41,9 @@ public static class Esquema
 
         if (versao < 7)
             Versao7(con, tx);
+
+        if (versao < 8)
+            Versao8(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -272,6 +275,26 @@ public static class Esquema
         cmd.CommandText = "UPDATE membro SET criado_em = $agora WHERE criado_em = '';";
         cmd.Parameters.AddWithValue("$agora", DateTime.Now.ToString("o"));
         cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// A tarefa ganha o que o cronograma precisa: quando começa, quanto tempo
+    /// leva e de qual tarefa depende.
+    ///
+    /// Prazo continua existindo e não se confunde com isso: prazo é o
+    /// compromisso com o cliente, início mais duração é o plano de execução.
+    /// Os dois juntos é que mostram quando o plano não cabe no compromisso.
+    /// </summary>
+    private static void Versao8(SqliteConnection con, SqliteTransaction tx)
+    {
+        Executar(con, tx, """
+            ALTER TABLE tarefa ADD COLUMN inicio       TEXT;
+            ALTER TABLE tarefa ADD COLUMN duracao_dias INTEGER NOT NULL DEFAULT 1;
+            ALTER TABLE tarefa ADD COLUMN depende_de   INTEGER
+                REFERENCES tarefa(id) ON DELETE SET NULL;
+
+            CREATE INDEX ix_tarefa_depende ON tarefa(depende_de);
+            """);
     }
 
     private static int? EscalarInt(SqliteConnection con, SqliteTransaction tx, string sql)

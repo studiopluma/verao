@@ -18,6 +18,24 @@ public partial class MainViewModel : ViewModelBase
     public string Escritorio { get; }
     public string Usuario { get; }
 
+    private readonly CronogramaViewModel? _cronograma;
+    private readonly TarefasViewModel? _tarefas;
+
+    /// <summary>
+    /// Clicar numa barra do cronograma leva ao quadro, com a tarefa aberta.
+    /// Editar acontece num lugar só; o cronograma apenas mostra o plano.
+    /// </summary>
+    public void AbrirTarefaNoQuadro(int tarefaId)
+    {
+        if (_tarefas is null) return;
+
+        var cartao = _tarefas.Colunas.SelectMany(c => c.Tarefas).FirstOrDefault(t => t.Id == tarefaId);
+        if (cartao is null) return;
+
+        SelectedSection = Sections.FirstOrDefault(s => s.Title == "Tarefas");
+        _tarefas.AbrirTarefa(cartao);
+    }
+
     /// <summary>Lida do próprio executável, para não haver dois lugares a atualizar.</summary>
     public static string Versao
     {
@@ -38,7 +56,11 @@ public partial class MainViewModel : ViewModelBase
         // Os dois módulos conversam: mexer num projeto atualiza o filtro do
         // quadro, e o quadro alimenta a contagem no cartão do projeto.
         var tarefas = new TarefasViewModel(repo);
-        var projetos = new ProjetosViewModel(repo, tarefas.RecarregarProjetos);
+        var projetos = new ProjetosViewModel(repo, () =>
+        {
+            tarefas.RecarregarProjetos();
+            AtualizarCronograma();
+        });
 
         Sections.Add(new NavSection { Title = "Projetos", Conteudo = projetos });
 
@@ -50,13 +72,10 @@ public partial class MainViewModel : ViewModelBase
 
         Sections.Add(new NavSection { Title = "Tarefas", Conteudo = tarefas });
 
-        Adicionar("Cronograma", "Visão Gantt dos projetos ao longo do tempo.",
-        [
-            "Barras por tarefa com início, fim e progresso",
-            "Dependências entre tarefas",
-            "Marcos de entrega",
-            "Mesma base de dados do Kanban"
-        ]);
+        _cronograma = new CronogramaViewModel(repo);
+        _tarefas = tarefas;
+
+        Sections.Add(new NavSection { Title = "Cronograma", Conteudo = _cronograma });
 
         Adicionar("Tempo", "Contador de horas trabalhadas por projeto.",
         [
@@ -97,6 +116,16 @@ public partial class MainViewModel : ViewModelBase
         ]);
 
         SelectedSection = Sections.First(s => s.Title == "Tarefas");
+    }
+
+    private void AtualizarCronograma() => _cronograma?.RecarregarProjetos();
+
+    partial void OnSelectedSectionChanged(NavSection? value)
+    {
+        // O cronograma lê tudo de novo ao ser aberto: as datas mudam no painel
+        // de tarefas, e recalcular na entrada é mais simples que sincronizar.
+        if (value?.Conteudo is CronogramaViewModel c)
+            c.RecarregarProjetos();
     }
 
     private void Adicionar(string titulo, string subtitulo, string[] previsto) =>

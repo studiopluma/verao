@@ -233,6 +233,18 @@ public partial class TarefasView : UserControl
         }
     }
 
+    private void Duracao_LostFocus(object? sender, RoutedEventArgs e) =>
+        Modelo?.Edicao?.ConfirmarDuracao();
+
+    private void Duracao_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Escape)
+        {
+            Modelo?.Edicao?.ConfirmarDuracao();
+            e.Handled = true;
+        }
+    }
+
     private void Responsavel_LostFocus(object? sender, RoutedEventArgs e) =>
         Modelo?.Edicao?.ConfirmarResponsavel();
 
