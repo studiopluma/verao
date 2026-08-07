@@ -10,6 +10,10 @@ public partial class CronogramaView : UserControl
     /// <summary>Dia sobre o qual o menu de contexto foi aberto.</summary>
     private DiaViewModel? _diaDoMenu;
 
+    /// <summary>Barra sendo esticada, e a última data já aplicada.</summary>
+    private BarraViewModel? _esticando;
+    private DateOnly _ultimaData;
+
     public CronogramaView() => InitializeComponent();
 
     private CronogramaViewModel? Modelo => DataContext as CronogramaViewModel;
@@ -24,6 +28,47 @@ public partial class CronogramaView : UserControl
     {
         if (_diaDoMenu is { } dia)
             Modelo?.AlternarDiaSemTrabalho(dia);
+    }
+
+    // ------------------------------------------------ esticar a barra
+
+    private void Pega_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Border { DataContext: BarraViewModel barra } pega)
+            return;
+
+        _esticando = barra;
+        _ultimaData = barra.Fim;
+        e.Pointer.Capture(pega);
+        e.Handled = true;   // não deixa virar clique de abrir a tarefa
+    }
+
+    private void Pega_PointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (_esticando is null || Modelo is null)
+            return;
+
+        // A posição é medida na área do gráfico, não na barra, porque é ela
+        // que corresponde à régua de dias.
+        var x = e.GetPosition(Grade).X;
+        var data = Modelo.DataEm(x);
+
+        if (data == _ultimaData || data < _esticando.Inicio)
+            return;
+
+        _ultimaData = data;
+        Modelo.RedimensionarAte(_esticando.Id, data);
+
+        // Recarregar troca os objetos: reencontra a barra para continuar.
+        _esticando = Modelo.Barras.FirstOrDefault(b => b.Id == _esticando.Id);
+        e.Handled = true;
+    }
+
+    private void Pega_PointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        _esticando = null;
+        e.Pointer.Capture(null);
+        e.Handled = true;
     }
 
     /// <summary>

@@ -800,6 +800,31 @@ public sealed class Repositorio(Banco banco)
         cmd.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// Grava o prazo calculado pelo cronograma. Usado para manter o quadro e o
+    /// cronograma dizendo a mesma coisa sobre a mesma tarefa.
+    /// </summary>
+    public void AtualizarPrazo(int tarefaId, DateOnly? prazo)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "UPDATE tarefa SET prazo = $p WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$p", prazo is { } d ? d.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$id", tarefaId);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Grava só a duração, usada ao esticar a barra no cronograma.</summary>
+    public void AtualizarDuracao(int tarefaId, int dias)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "UPDATE tarefa SET duracao_dias = $d WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$d", Math.Max(1, dias));
+        cmd.Parameters.AddWithValue("$id", tarefaId);
+        cmd.ExecuteNonQuery();
+    }
+
     // ------------------------------------------------ calendário de trabalho
 
     public List<DateOnly> ListarDiasSemTrabalho()

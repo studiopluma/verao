@@ -1,6 +1,7 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:GEA.App"
+             xmlns:conv="using:GEA.App.Conversores"
              x:Class="GEA.App.App"
              RequestedThemeVariant="Light">
 
@@ -11,6 +12,8 @@
     <Application.Resources>
         <ResourceDictionary>
             <!-- Tipografia -->
+            <conv:Menos x:Key="Menos" />
+
             <FontFamily x:Key="FontUi">avares://GEA/Assets/Fonts#Poppins</FontFamily>
 
             <!-- Altura única do cabeçalho: alinha o cartão da barra lateral

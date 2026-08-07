@@ -83,9 +83,10 @@ Quadro:
 
 Painel de edição (clique no cartão):
 
-- Título, descrição, prioridade e prazo
+- Título, descrição e prioridade
 - Projeto e responsável com busca; quem não existe pode ser cadastrado ali mesmo
-- Início planejado, duração em dias e a tarefa que precisa terminar antes desta
+- Início planejado, duração em dias úteis e a tarefa que precisa terminar antes
+- Prazo somente leitura, vindo do cronograma
 - Checklist com marcar, editar, reordenar arrastando, adicionar e remover
 - Sem botão salvar: cada campo grava ao sair dele
 - Fecha com Esc, com o X ou clicando fora
@@ -113,7 +114,9 @@ Painel de edição (clique no cartão):
 
 **Módulo de Cronograma — funcional.**
 
+- Um projeto por vez: correntes de projetos diferentes não se comparam
 - Uma barra por tarefa, posicionada por início e duração em **dias úteis**
+- Arrastar a ponta direita da barra muda a duração e reorganiza a cadeia
 - Sábado, domingo e dias marcados como folga aparecem hachurados e não contam
 - Botão direito num dia da régua marca ou desmarca dia sem trabalho; o
   cronograma inteiro se reorganiza na hora
@@ -128,9 +131,10 @@ Painel de edição (clique no cartão):
 - Tarefa concluída antes do previsto puxa a cadeia de volta
 - A data usada para a corrente é a de conclusão real, quando existe
 
-**Prazo e duração não se confundem:** prazo é o compromisso com o cliente,
-início mais duração é o plano de execução. Os dois juntos é que mostram
-quando o plano não cabe no compromisso.
+**O prazo da tarefa é calculado, não digitado.** Ele é a data de fim que sai
+do cronograma — início mais duração, seguindo a cadeia. No painel da tarefa o
+campo aparece somente para leitura: deixá-lo editável seria uma armadilha,
+já que o cronograma o reescreveria no próximo cálculo.
 
 **Demais módulos** — apenas a tela de plano, sem funcionalidade.
 

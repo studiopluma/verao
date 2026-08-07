@@ -59,7 +59,8 @@
 
             <Border Classes="bento" Margin="0,0,18,18" Padding="0"
                     IsVisible="{Binding TemBarras}" ClipToBounds="True">
-                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                <ScrollViewer x:Name="Rolagem"
+                              HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Auto"
                               Padding="16">
                     <StackPanel>
@@ -113,8 +114,13 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <!-- Área do gráfico -->
-                        <Grid Width="{Binding LarguraTotal}" Height="{Binding AlturaTotal}">
+                        <!-- Área do gráfico. A altura mínima acompanha a janela para
+                             que a hachura e as linhas de grade cheguem até embaixo,
+                             mesmo com poucas tarefas. -->
+                        <Grid x:Name="Grade"
+                              Width="{Binding LarguraTotal}"
+                              MinHeight="{Binding #Rolagem.Viewport.Height,
+                                          Converter={StaticResource Menos}, ConverterParameter=92}">
 
                             <!-- Faixas de fundo: hachura nos dias sem trabalho -->
                             <ItemsControl ItemsSource="{Binding Dias}">
@@ -125,7 +131,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DiaViewModel">
-                                        <Panel Width="30" Height="{Binding Altura}">
+                                        <Panel Width="30" VerticalAlignment="Stretch">
                                             <Rectangle Fill="{StaticResource Hachura}"
                                                        IsVisible="{Binding NaoUtil}" />
                                             <Rectangle Width="1" HorizontalAlignment="Left"
@@ -142,6 +148,7 @@
 
                             <!-- Setas -->
                             <ItemsControl ItemsSource="{Binding Ligacoes}"
+                                          VerticalAlignment="Top"
                                           Width="{Binding LarguraTotal}"
                                           Height="{Binding AlturaTotal}">
                                 <ItemsControl.ItemsPanel>
@@ -164,7 +171,8 @@
                             </ItemsControl>
 
                             <!-- Barras -->
-                            <ItemsControl ItemsSource="{Binding Barras}">
+                            <ItemsControl ItemsSource="{Binding Barras}"
+                                          VerticalAlignment="Top">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel />
@@ -178,13 +186,13 @@
 
                                             <Border Classes="barra"
                                                     Classes.feita="{Binding Concluida}"
-                                                    Classes.estoura="{Binding EstouraPrazo}"
                                                     Classes.atrasada="{Binding Atrasada}"
                                                     Width="{Binding Largura}"
                                                     Height="30"
                                                     Tag="{Binding}"
                                                     ToolTip.Tip="{Binding Periodo}"
                                                     PointerPressed="Barra_PointerPressed">
+                                              <Panel>
                                                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="9,0"
                                                       IsVisible="{Binding TituloDentro}">
                                                     <TextBlock Grid.Column="0"
@@ -204,6 +212,15 @@
                                                                Margin="7,0,0,0"
                                                                VerticalAlignment="Center" />
                                                 </Grid>
+
+                                                <!-- Pega para esticar: arrastar muda a duração -->
+                                                <Border Classes="pegaBarra"
+                                                        Tag="{Binding}"
+                                                        ToolTip.Tip="Arraste para mudar a duração"
+                                                        PointerPressed="Pega_PointerPressed"
+                                                        PointerMoved="Pega_PointerMoved"
+                                                        PointerReleased="Pega_PointerReleased" />
+                                              </Panel>
                                             </Border>
 
                                             <TextBlock Text="{Binding ResumoFora}"

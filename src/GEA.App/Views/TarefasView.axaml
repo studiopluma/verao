@@ -341,18 +341,17 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Classes="rotulo" Text="PRAZO" />
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <CalendarDatePicker Grid.Column="0"
-                                                        Classes="campo"
-                                                        HorizontalAlignment="Stretch"
-                                                        SelectedDateFormat="Short"
-                                                        SelectedDate="{Binding Edicao.Prazo, Mode=TwoWay}" />
-                                    <Button Grid.Column="1" Classes="apagarColuna"
-                                            ToolTip.Tip="Remover prazo"
-                                            Command="{Binding Edicao.LimparPrazoCommand}">
-                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
-                                    </Button>
-                                </Grid>
+
+                                <!-- Somente leitura: quem define é o cronograma,
+                                     a partir do início, da duração e da cadeia. -->
+                                <CalendarDatePicker Classes="campo"
+                                                    HorizontalAlignment="Stretch"
+                                                    SelectedDateFormat="Short"
+                                                    IsEnabled="False"
+                                                    SelectedDate="{Binding Edicao.Prazo}" />
+
+                                <TextBlock Classes="dica"
+                                           Text="Calculado pelo cronograma: início mais duração, seguindo a cadeia." />
                             </StackPanel>
 
                             <!-- ===== Cronograma ===== -->

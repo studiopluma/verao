@@ -53,7 +53,6 @@ public sealed class BarraViewModel : ViewModelBase
 
     public required bool Concluida { get; init; }
     public required bool Atrasada { get; init; }
-    public required bool EstouraPrazo { get; init; }
 
     public double Direita => X + Largura;
     public Thickness Margem => new(X, 5, 0, 5);
@@ -146,6 +145,30 @@ public partial class CronogramaViewModel : ViewModelBase
     [ObservableProperty] public partial string Periodo { get; set; } = "";
     [ObservableProperty] public partial int Atrasadas { get; set; }
 
+    /// <summary>Primeiro dia da régua. Converte posição em data e vice-versa.</summary>
+    public DateOnly Origem { get; private set; }
+
+    public CalendarioTrabalho Calendario { get; private set; } = new();
+
+    /// <summary>Data correspondente a uma posição horizontal na régua.</summary>
+    public DateOnly DataEm(double x) => Origem.AddDays((int)Math.Floor(x / LarguraDia));
+
+    /// <summary>
+    /// Estica ou encolhe a tarefa até a data indicada. A duração é recontada
+    /// em dias úteis, e a cadeia inteira se reorganiza no recarregamento.
+    /// </summary>
+    public void RedimensionarAte(int tarefaId, DateOnly novoFim)
+    {
+        var barra = Barras.FirstOrDefault(b => b.Id == tarefaId);
+        if (barra is null) return;
+
+        var dias = Calendario.ContarDiasUteis(barra.Inicio, novoFim);
+        if (dias < 1) dias = 1;
+
+        _repo.AtualizarDuracao(tarefaId, dias);
+        Carregar();
+    }
+
     public bool TemBarras => Total > 0;
     public bool TemAtrasadas => Atrasadas > 0;
 
@@ -155,16 +178,22 @@ public partial class CronogramaViewModel : ViewModelBase
         RecarregarProjetos();
     }
 
+    /// <summary>
+    /// O cronograma sempre mostra um projeto só. Misturar projetos numa régua
+    /// única não ajuda: as correntes são independentes e as datas não se
+    /// comparam.
+    /// </summary>
     public void RecarregarProjetos()
     {
-        var escolhido = ProjetoFiltrado?.Id ?? 0;
+        var escolhido = ProjetoFiltrado?.Id;
 
         FiltroProjetos.Clear();
-        FiltroProjetos.Add(new Projeto { Id = 0, Nome = "Todos os projetos" });
         foreach (var p in _repo.ListarProjetos())
             FiltroProjetos.Add(p);
 
-        ProjetoFiltrado = FiltroProjetos.FirstOrDefault(p => p.Id == escolhido) ?? FiltroProjetos[0];
+        ProjetoFiltrado = FiltroProjetos.FirstOrDefault(p => p.Id == escolhido)
+                          ?? FiltroProjetos.FirstOrDefault();
+
         Carregar();
     }
 
@@ -196,9 +225,9 @@ public partial class CronogramaViewModel : ViewModelBase
         // vista pode ser a anterior de outra que está à vista.
         var calculo = Cronograma.Calcular(todas, calendario, hoje);
 
-        var filtro = ProjetoFiltrado?.Id ?? 0;
+        var filtro = ProjetoFiltrado?.Id ?? -1;
         var visiveis = todas
-            .Where(t => filtro == 0 || t.ProjetoId == filtro)
+            .Where(t => t.ProjetoId == filtro)
             .OrderBy(t => calculo[t.Id].Inicio)
             .ThenBy(t => t.Id)
             .ToList();
@@ -216,6 +245,19 @@ public partial class CronogramaViewModel : ViewModelBase
 
         var origem = visiveis.Min(t => calculo[t.Id].Inicio).AddDays(-3);
         var fim = visiveis.Max(t => calculo[t.Id].Fim).AddDays(4);
+        Origem = origem;
+        Calendario = calendario;
+
+        // O prazo da tarefa passa a ser o fim calculado. Antes o prazo era um
+        // compromisso escrito à mão e a barra era o plano; com a corrente
+        // andando sozinha, manter os dois separados fazia o quadro dizer uma
+        // coisa e o cronograma outra sobre a mesma tarefa.
+        foreach (var t in todas)
+        {
+            var fimCalculado = calculo[t.Id].Fim;
+            if (t.Prazo != fimCalculado)
+                _repo.AtualizarPrazo(t.Id, fimCalculado);
+        }
 
         var projetos = _repo.ListarProjetos(incluirArquivados: true).ToDictionary(p => p.Id);
         var membros = _repo.ListarMembros(incluirInativos: true).ToDictionary(m => m.Id);
@@ -274,8 +316,7 @@ public partial class CronogramaViewModel : ViewModelBase
                 Largura = b.DiasCorridos * LarguraDia,
                 Y = linha * AlturaLinha,
                 Concluida = t.ConcluidaEm is not null,
-                Atrasada = b.Atrasada,
-                EstouraPrazo = t.ConcluidaEm is null && t.Prazo is { } prazo && b.Fim > prazo
+                Atrasada = b.Atrasada
             };
 
             Barras.Add(barra);
