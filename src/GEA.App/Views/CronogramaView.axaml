@@ -66,7 +66,7 @@
                     <StackPanel>
 
                         <!-- Semanas -->
-                        <ItemsControl ItemsSource="{Binding Semanas}">
+                        <ItemsControl ItemsSource="{Binding Semanas}" HorizontalAlignment="Left">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Orientation="Horizontal" />
@@ -85,7 +85,7 @@
                         </ItemsControl>
 
                         <!-- Dias: números e menu de dia sem trabalho -->
-                        <ItemsControl ItemsSource="{Binding Dias}" Margin="0,0,0,6">
+                        <ItemsControl ItemsSource="{Binding Dias}" Margin="0,0,0,6" HorizontalAlignment="Left">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Orientation="Horizontal" />
@@ -117,13 +117,18 @@
                         <!-- Área do gráfico. A altura mínima acompanha a janela para
                              que a hachura e as linhas de grade cheguem até embaixo,
                              mesmo com poucas tarefas. -->
+                        <!-- Alinhado à esquerda de propósito: um elemento com largura
+                             fixa e alinhamento "esticar" fica centralizado quando
+                             sobra espaço, e aí a régua de dias e as barras deixam
+                             de bater uma com a outra. -->
                         <Grid x:Name="Grade"
+                              HorizontalAlignment="Left"
                               Width="{Binding LarguraTotal}"
                               MinHeight="{Binding #Rolagem.Viewport.Height,
                                           Converter={StaticResource Menos}, ConverterParameter=92}">
 
                             <!-- Fundo: linhas de grade e marca de hoje -->
-                            <ItemsControl ItemsSource="{Binding Dias}" IsHitTestVisible="False">
+                            <ItemsControl ItemsSource="{Binding Dias}" IsHitTestVisible="False" HorizontalAlignment="Left">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />
@@ -147,6 +152,7 @@
                             <!-- Setas -->
                             <ItemsControl ItemsSource="{Binding Ligacoes}"
                                           VerticalAlignment="Top"
+                                          HorizontalAlignment="Left"
                                           Width="{Binding LarguraTotal}"
                                           Height="{Binding AlturaTotal}">
                                 <ItemsControl.ItemsPanel>
@@ -170,7 +176,8 @@
 
                             <!-- Barras -->
                             <ItemsControl ItemsSource="{Binding Barras}"
-                                          VerticalAlignment="Top">
+                                          VerticalAlignment="Top"
+                                          HorizontalAlignment="Left">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel />
@@ -240,7 +247,7 @@
                             <!-- Hachura por cima de tudo: dia sem trabalho é dia
                                  sem trabalho, mesmo onde passa uma barra. Não
                                  recebe clique, para não atrapalhar o arrasto. -->
-                            <ItemsControl ItemsSource="{Binding Dias}" IsHitTestVisible="False">
+                            <ItemsControl ItemsSource="{Binding Dias}" IsHitTestVisible="False" HorizontalAlignment="Left">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />
