@@ -89,11 +89,22 @@ public partial class App : Application
 
         await _abertura.PrepararEscritorioAsync();
 
-        var principal = new MainWindow
+        var modelo = new MainViewModel(_abertura.Repositorio!, _abertura.Sessao,
+                                       aoSair: () => Reiniciar(desktop));
+
+        var principal = new MainWindow { DataContext = modelo };
+
+        // O ciclo roda fora da linha da tela, para não travá-la enquanto espera
+        // o servidor. Refazer as listas, porém, só pode acontecer nela.
+        _abertura.Sincronizou += (r, queixa) => Dispatcher.UIThread.Post(() =>
         {
-            DataContext = new MainViewModel(_abertura.Repositorio!, _abertura.Sessao,
-                                            aoSair: () => Reiniciar(desktop))
-        };
+            modelo.RecadoSincronismo = queixa ?? "";
+
+            if (r.MudouAlgo && !modelo.AlguemEditando)
+                modelo.RecarregarTudo();
+        });
+
+        _abertura.ComecarCiclo();
 
         desktop.MainWindow = principal;
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;

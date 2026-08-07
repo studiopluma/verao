@@ -110,8 +110,29 @@ public static class EsquemaEspelho
             );
 
             insert or ignore into sinalizador (chave, valor) values ('baixando', 0);
+
+            -- Até onde este espelho já leu o servidor. Fica fora de "config"
+            -- de propósito: config sobe para o servidor, e este marco é de
+            -- cada máquina.
+            create table if not exists marca (
+                chave text primary key,
+                valor text not null
+            );
             """;
         cmd.ExecuteNonQuery();
+
+        // Quando cada linha mudou, segundo o relógio do servidor. Guardar isto
+        // do lado de cá permite saber se a linha que desceu é de fato diferente
+        // da que já estava aqui — sem isso, a sobreposição de segurança entre
+        // duas leituras faria a tela se refazer a cada ciclo, à toa.
+        foreach (var t in Tabelas)
+        {
+            using var alterar = con.CreateCommand();
+            alterar.CommandText =
+                $"alter table {t} add column atualizado_em text not null default '';";
+            try { alterar.ExecuteNonQuery(); }
+            catch (SqliteException) { /* já existe: é o caso comum */ }
+        }
 
         CriarGatilhos(con);
     }

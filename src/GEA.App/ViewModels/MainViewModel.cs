@@ -91,16 +91,15 @@ public partial class MainViewModel : ViewModelBase
 
         Sections.Add(new NavSection { Title = "Projetos", Conteudo = projetos });
 
-        Sections.Add(new NavSection
-        {
-            Title = "Equipe",
-            Conteudo = new EquipeViewModel(repo, tarefas.RecarregarEquipe, sessao)
-        });
+        var equipe = new EquipeViewModel(repo, tarefas.RecarregarEquipe, sessao);
+        Sections.Add(new NavSection { Title = "Equipe", Conteudo = equipe });
 
         Sections.Add(new NavSection { Title = "Tarefas", Conteudo = tarefas });
 
         _cronograma = new CronogramaViewModel(repo);
         _tarefas = tarefas;
+        _projetos = projetos;
+        _equipe = equipe;
 
         Sections.Add(new NavSection { Title = "Cronograma", Conteudo = _cronograma });
 
@@ -112,11 +111,8 @@ public partial class MainViewModel : ViewModelBase
             "Relatório de horas por projeto e por período"
         ]);
 
-        Sections.Add(new NavSection
-        {
-            Title = "Contatos",
-            Conteudo = new ContatosViewModel(repo)
-        });
+        var contatos = new ContatosViewModel(repo);
+        Sections.Add(new NavSection { Title = "Contatos", Conteudo = contatos });
 
         Adicionar("Documentos", "Geração de documentos a partir dos dados cadastrados.",
         [
@@ -150,10 +146,54 @@ public partial class MainViewModel : ViewModelBase
                 Conteudo = new ConfiguracoesViewModel(sessao, aoSair)
             });
 
+        _contatos = contatos;
+
         SelectedSection = Sections.First(s => s.Title == "Tarefas");
     }
 
     private void AtualizarCronograma() => _cronograma?.RecarregarProjetos();
+
+    // ------------------------------------------------------------ sincronismo
+
+    private ProjetosViewModel? _projetos;
+    private ContatosViewModel? _contatos;
+    private EquipeViewModel? _equipe;
+
+    /// <summary>
+    /// Alguém está com uma ficha aberta e o cursor dentro dela. Refazer a tela
+    /// nesse momento apagaria o que a pessoa está escrevendo — por menos que
+    /// seja, é trabalho dela sumindo na frente dela. O que veio do servidor já
+    /// está no banco local; espera o próximo ciclo para aparecer.
+    /// </summary>
+    public bool AlguemEditando =>
+        _tarefas?.PainelAberto == true
+        || _contatos?.EstaEditando == true
+        || _equipe?.EstaEditando == true;
+
+    /// <summary>
+    /// Refaz as listas a partir do banco local, depois de o sincronismo ter
+    /// trazido novidade. Não fala com o servidor: quem faz isso é o Espelho.
+    /// </summary>
+    public void RecarregarTudo()
+    {
+        if (AlguemEditando) return;
+
+        _projetos?.Carregar();
+        _contatos?.Carregar();
+        _equipe?.Carregar();
+
+        _tarefas?.RecarregarProjetos();
+        _tarefas?.RecarregarEquipe();
+        _tarefas?.Carregar();
+
+        _cronograma?.RecarregarProjetos();
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemRecadoSincronismo))]
+    public partial string RecadoSincronismo { get; set; } = "";
+
+    public bool TemRecadoSincronismo => RecadoSincronismo.Length > 0;
 
     partial void OnSelectedSectionChanged(NavSection? value)
     {

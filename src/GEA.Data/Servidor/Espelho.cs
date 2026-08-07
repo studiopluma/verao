@@ -32,7 +32,7 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("numero", Tipo.Texto), new("complemento", Tipo.Texto), new("bairro", Tipo.Texto),
             new("cidade", Tipo.Texto), new("uf", Tipo.Texto), new("observacoes", Tipo.Texto),
             new("ativo", Tipo.Booleano), new("usuario_id", Tipo.Identificador),
-            new("criado_em", Tipo.Texto)
+            new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
         ],
         ["contato"] =
         [
@@ -41,19 +41,20 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("telefone", Tipo.Texto), new("cep", Tipo.Texto), new("logradouro", Tipo.Texto),
             new("numero", Tipo.Texto), new("complemento", Tipo.Texto), new("bairro", Tipo.Texto),
             new("cidade", Tipo.Texto), new("uf", Tipo.Texto), new("observacoes", Tipo.Texto),
-            new("criado_em", Tipo.Texto)
+            new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
         ],
         ["projeto"] =
         [
             new("id", Tipo.Identificador), new("nome", Tipo.Texto), new("codigo", Tipo.Texto),
             new("cliente", Tipo.Texto), new("contato_id", Tipo.Identificador),
             new("situacao", Tipo.Numero), new("inicio", Tipo.Texto), new("entrega", Tipo.Texto),
-            new("criado_em", Tipo.Texto)
+            new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
         ],
         ["coluna"] =
         [
             new("id", Tipo.Identificador), new("nome", Tipo.Texto),
-            new("ordem", Tipo.Numero), new("conclui", Tipo.Booleano)
+            new("ordem", Tipo.Numero), new("conclui", Tipo.Booleano),
+            new("atualizado_em", Tipo.Texto)
         ],
         ["tarefa"] =
         [
@@ -63,20 +64,23 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("prazo", Tipo.Texto), new("inicio", Tipo.Texto), new("duracao_dias", Tipo.Numero),
             new("depende_de", Tipo.Identificador), new("folga_dias", Tipo.Numero),
             new("ordem", Tipo.Numero), new("concluida_em", Tipo.Texto),
-            new("criada_em", Tipo.Texto)
+            new("criada_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
         ],
         ["checklist_item"] =
         [
             new("id", Tipo.Identificador), new("tarefa_id", Tipo.Identificador),
-            new("texto", Tipo.Texto), new("feito", Tipo.Booleano), new("ordem", Tipo.Numero)
+            new("texto", Tipo.Texto), new("feito", Tipo.Booleano), new("ordem", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
         ],
         ["dia_sem_trabalho"] =
         [
-            new("id", Tipo.Identificador), new("data", Tipo.Texto), new("motivo", Tipo.Texto)
+            new("id", Tipo.Identificador), new("data", Tipo.Texto), new("motivo", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
         ],
         ["config"] =
         [
-            new("id", Tipo.Identificador), new("chave", Tipo.Texto), new("valor", Tipo.Texto)
+            new("id", Tipo.Identificador), new("chave", Tipo.Texto), new("valor", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
         ]
     };
 
@@ -106,13 +110,19 @@ public sealed class Espelho(Banco banco, Sessao sessao)
     // ------------------------------------------------------------- descida
 
     /// <summary>
-    /// Apaga o local e traz tudo do servidor. Roda ao entrar e ao atualizar.
+    /// Apaga o local e traz tudo do servidor. É a primeira carga do escritório,
+    /// e o socorro quando a máquina ficou tempo demais sem abrir.
     /// Pendências ainda não enviadas sobem antes, para não serem perdidas.
     /// </summary>
     public async Task BaixarTudoAsync(CancellationToken ct = default)
     {
         if (Pendentes() > 0)
             await EnviarPendentesAsync(ct);
+
+        // O relógio é lido antes da consulta, não depois: assim o intervalo se
+        // sobrepõe em vez de deixar buraco. Baixar duas vezes a mesma linha não
+        // custa nada; deixar uma para trás custa o dado.
+        var inicio = sessao.HoraDoServidor;
 
         var baixado = new Dictionary<string, JsonArray>();
 
@@ -137,12 +147,186 @@ public sealed class Espelho(Banco banco, Sessao sessao)
                     Inserir(con, tx, tabela, linha);
 
             Executar(con, tx, "delete from pendente;");
+            GravarMarco(con, tx, inicio ?? sessao.HoraDoServidor);
             tx.Commit();
         }
         finally
         {
             EsquemaEspelho.Baixando(con, false);
         }
+    }
+
+    /// <summary>O que aconteceu num ciclo de sincronismo.</summary>
+    public readonly record struct Resultado(int Enviados, int Baixados, int Removidos)
+    {
+        /// <summary>Se nada veio de fora, a tela não precisa ser refeita.</summary>
+        public bool MudouAlgo => Baixados > 0 || Removidos > 0;
+    }
+
+    /// <summary>
+    /// Traz só o que mudou desde a última vez, e aplica o que foi apagado por
+    /// outra pessoa. É este o caminho que roda enquanto o aplicativo está
+    /// aberto — baixar tudo de minuto em minuto seria desperdício, e apagar o
+    /// local antes de baixar destruiria o que ainda não subiu.
+    ///
+    /// Sem marco guardado, cai na carga completa: é a primeira vez.
+    /// </summary>
+    public async Task<Resultado> AtualizarAsync(CancellationToken ct = default)
+    {
+        // Sobe primeiro. O que esta máquina fez tem de chegar ao servidor
+        // antes de perguntar o que mudou, senão a resposta viria sem isso.
+        var enviados = await EnviarPendentesAsync(ct);
+
+        if (LerMarco() is not { } marco)
+        {
+            await BaixarTudoAsync(ct);
+            return new Resultado(enviados, -1, 0);
+        }
+
+        var inicio = sessao.HoraDoServidor;
+        var desde = Momento(marco);
+
+        var baixado = new Dictionary<string, JsonArray>();
+        foreach (var tabela in Ordem)
+        {
+            var linhas = await sessao.ObterAsync<JsonArray>(
+                $"/{tabela}?select=*&atualizado_em=gte.{desde}", ct);
+            baixado[tabela] = linhas ?? [];
+        }
+
+        var apagadas = await sessao.ObterAsync<JsonArray>(
+            $"/removido?select=tabela,linha_id&em=gte.{desde}", ct) ?? [];
+
+        using var con = banco.Abrir();
+
+        // O que ainda não subiu é intocável. Se a gravação desta máquina falhou
+        // e ficou na fila, deixar o servidor sobrescrever apagaria o trabalho
+        // de quem está na frente da tela.
+        var naFila = IdsPendentes(con);
+
+        EsquemaEspelho.Baixando(con, true);
+        var baixados = 0;
+        var removidos = 0;
+
+        try
+        {
+            using var tx = con.BeginTransaction();
+
+            foreach (var tabela in Ordem)
+                foreach (var linha in baixado[tabela].OfType<JsonObject>())
+                {
+                    var id = linha["id"]?.GetValue<string>()?.ToUpperInvariant();
+                    if (id is null || naFila.Contains((tabela, id)))
+                        continue;
+
+                    // A leitura pede um instante a mais do que precisaria, de
+                    // propósito, para não deixar buraco entre dois ciclos. O
+                    // preço é a linha da borda voltar sempre. Comparar a marca
+                    // de tempo separa o que de fato mudou do que só reapareceu
+                    // — senão a tela se refaria a cada minuto, sem motivo.
+                    var mudou = MarcaLocal(con, tx, tabela, id)
+                             != linha["atualizado_em"]?.GetValue<string>();
+
+                    Inserir(con, tx, tabela, linha);
+                    if (mudou) baixados++;
+                }
+
+            // Remoções na ordem inversa: o item de checklist sai antes da
+            // tarefa, senão a chave estrangeira do banco local recusa.
+            foreach (var tabela in Ordem.Reverse())
+                foreach (var item in apagadas.OfType<JsonObject>())
+                {
+                    if (item["tabela"]?.GetValue<string>() != tabela) continue;
+
+                    var id = item["linha_id"]?.GetValue<string>()?.ToUpperInvariant();
+                    if (id is null || naFila.Contains((tabela, id))) continue;
+
+                    removidos += Apagar(con, tx, tabela, id);
+                }
+
+            GravarMarco(con, tx, inicio ?? sessao.HoraDoServidor);
+            tx.Commit();
+        }
+        finally
+        {
+            EsquemaEspelho.Baixando(con, false);
+        }
+
+        return new Resultado(enviados, baixados, removidos);
+    }
+
+    // ------------------------------------------------------- marco de leitura
+
+    /// <summary>Formato que o PostgREST entende num filtro de data.</summary>
+    private static string Momento(DateTimeOffset quando) =>
+        Uri.EscapeDataString(quando.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"));
+
+    private DateTimeOffset? LerMarco()
+    {
+        using var con = banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "select valor from marca where chave = 'lido_ate';";
+
+        return cmd.ExecuteScalar() is string texto
+            && DateTimeOffset.TryParse(texto, null,
+                   System.Globalization.DateTimeStyles.RoundtripKind, out var quando)
+            ? quando
+            : null;
+    }
+
+    private static void GravarMarco(SqliteConnection con, SqliteTransaction tx,
+                                    DateTimeOffset? quando)
+    {
+        // Sem hora do servidor não se grava marco nenhum: um marco errado faz
+        // a próxima leitura pular alterações, e isso não dá erro — só falta.
+        if (quando is not { } q) return;
+
+        using var cmd = con.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = """
+            insert into marca (chave, valor) values ('lido_ate', $v)
+            on conflict(chave) do update set valor = excluded.valor;
+            """;
+        cmd.Parameters.AddWithValue("$v", q.UtcDateTime.ToString("O"));
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// A marca de tempo que esta linha já tem aqui, ou nulo se ela nem existe.
+    /// O servidor devolve com fuso ("+00:00"); comparar como texto exige que os
+    /// dois lados falem o mesmo formato, e é ele quem manda nos dois.
+    /// </summary>
+    private static string? MarcaLocal(SqliteConnection con, SqliteTransaction tx,
+                                      string tabela, string id)
+    {
+        using var cmd = con.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = $"select atualizado_em from {tabela} where id = $i;";
+        cmd.Parameters.AddWithValue("$i", id);
+
+        return cmd.ExecuteScalar() as string is { Length: > 0 } m ? m : null;
+    }
+
+    private static HashSet<(string, string)> IdsPendentes(SqliteConnection con)
+    {
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "select tabela, linha_id from pendente;";
+
+        var conjunto = new HashSet<(string, string)>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            conjunto.Add((r.GetString(0), r.GetString(1).ToUpperInvariant()));
+        return conjunto;
+    }
+
+    private static int Apagar(SqliteConnection con, SqliteTransaction tx,
+                              string tabela, string id)
+    {
+        using var cmd = con.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = $"delete from {tabela} where id = $i;";
+        cmd.Parameters.AddWithValue("$i", id);
+        return cmd.ExecuteNonQuery();
     }
 
     private static void Executar(SqliteConnection con, SqliteTransaction tx, string sql)
@@ -260,6 +444,11 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             return true;
 
         linha["empresa_id"] = empresa.ToString();
+
+        // Quem escreve a marca de tempo é o servidor, pelo relógio dele. Mandar
+        // a nossa seria mandar palpite — e numa linha recém-criada aqui ela nem
+        // existe ainda, o que o servidor recusa.
+        linha.Remove("atualizado_em");
 
         try
         {

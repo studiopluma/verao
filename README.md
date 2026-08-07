@@ -154,6 +154,18 @@ do cronograma — início mais duração, seguindo a cadeia. No painel da tarefa
 campo aparece somente para leitura: deixá-lo editável seria uma armadilha,
 já que o cronograma o reescreveria no próximo cálculo.
 
+**Trabalho em equipe — funcional.**
+
+- O quadro se atualiza sozinho a cada minuto, nos dois sentidos: o que você
+  faz sobe, o que os outros fizeram desce
+- Baixa só o que mudou, não o banco inteiro; exclusão feita por um colega some
+  da sua tela, porque o servidor guarda rastro do que foi apagado
+- Enquanto você está com uma ficha aberta, a tela não é refeita — o que chegou
+  já está no banco local e aparece assim que você fecha
+- O que não conseguiu subir fica na fila e não é atropelado pelo servidor
+- Sem conexão, um aviso discreto no rodapé da barra lateral; o trabalho
+  continua e sobe quando a rede voltar
+
 **Conta e escritório — funcional.**
 
 - Tela de entrada antes do aplicativo: entrar, criar conta, criar escritório

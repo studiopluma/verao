@@ -118,6 +118,18 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Só aparece quando há o que dizer. Um indicador que vive
+                         aceso vira paisagem e ninguém lê quando importa. -->
+                    <Border DockPanel.Dock="Bottom" Classes="bento"
+                            Margin="12,0,6,10" Padding="12,9"
+                            Background="{StaticResource AccentSoft}"
+                            BorderThickness="0"
+                            IsVisible="{Binding TemRecadoSincronismo}">
+                        <TextBlock Text="{Binding RecadoSincronismo}"
+                                   TextWrapping="Wrap" FontSize="11"
+                                   Foreground="{StaticResource AccentDark}" />
+                    </Border>
+
                     <TextBlock DockPanel.Dock="Bottom"
                                Margin="26,16,26,20"
                                FontSize="10"

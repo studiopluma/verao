@@ -40,6 +40,14 @@ public sealed class Sessao : IDisposable
 
     public bool PrecisaEscolherEscritorio => Autenticado && EmpresaId is null;
 
+    /// <summary>
+    /// Que horas eram no servidor na última resposta. O sincronismo precisa
+    /// disto: comparar "o que mudou desde" com o relógio desta máquina daria
+    /// errado sempre que ele estivesse adiantado ou atrasado — e daria errado
+    /// em silêncio, deixando alteração para trás.
+    /// </summary>
+    public DateTimeOffset? HoraDoServidor { get; private set; }
+
     public Sessao(ConfigServidor? config = null, GuardaSessao? guarda = null, HttpClient? http = null)
     {
         _config = config ?? ConfigServidor.Carregar();
@@ -316,6 +324,9 @@ public sealed class Sessao : IDisposable
 
         using (resp)
         {
+            if (resp.Headers.Date is { } agora)
+                HoraDoServidor = agora;
+
             var texto = await resp.Content.ReadAsStringAsync(ct);
 
             if (!resp.IsSuccessStatusCode)
