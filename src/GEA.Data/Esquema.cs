@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 9;
+    private const int VersaoAtual = 10;
 
     public static void Garantir(Banco banco)
     {
@@ -47,6 +47,9 @@ public static class Esquema
 
         if (versao < 9)
             Versao9(con, tx);
+
+        if (versao < 10)
+            Versao10(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -311,6 +314,17 @@ public static class Esquema
                 data   TEXT PRIMARY KEY,
                 motivo TEXT NOT NULL DEFAULT ''
             );
+            """);
+    }
+
+    /// <summary>
+    /// Folga entre uma tarefa e a anterior. Permite arrastar o começo de uma
+    /// tarefa abrindo um vão, em vez de obrigá-la a emendar na anterior.
+    /// </summary>
+    private static void Versao10(SqliteConnection con, SqliteTransaction tx)
+    {
+        Executar(con, tx, """
+            ALTER TABLE tarefa ADD COLUMN folga_dias INTEGER NOT NULL DEFAULT 0;
             """);
     }
 

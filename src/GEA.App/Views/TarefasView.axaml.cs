@@ -48,6 +48,12 @@ public partial class TarefasView : UserControl
         // texto, então LostFocus sozinho nunca dispara. Este handler observa
         // o clique na descida do evento e fecha a edição aberta.
         AddHandler(PointerPressedEvent, AoClicarNaTela, RoutingStrategies.Tunnel);
+
+        // Eventos simples do painel são ligados aqui, e não no XAML: a
+        // linguagem de marcação só aceita eventos no formato do próprio
+        // framework, e um Action simples deixa o componente mais leve.
+        Painel.Fechou += () => Modelo?.FecharPainel();
+        Painel.Excluiu += _ => Modelo?.ExcluirTarefaAbertaCommand.Execute(null);
     }
 
     private TarefasViewModel? Modelo => DataContext as TarefasViewModel;
@@ -144,33 +150,6 @@ public partial class TarefasView : UserControl
 
     // ------------------------------------------- reordenar itens do checklist
 
-    private async void ItemChecklist_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            return;
-
-        // Só o pegador inicia o arrasto; clicar no texto ou na caixa continua
-        // fazendo o de sempre.
-        if (!VeioDoPegador(e.Source))
-            return;
-
-        if (sender is not Border { DataContext: ItemChecklistViewModel item })
-            return;
-
-        MostrarFantasma(item.Texto, null, 300, e.GetPosition(this));
-
-        var transporte = new DataTransfer();
-        transporte.Add(DataTransferItem.Create(FormatoItem, item));
-
-        try
-        {
-            await DragDrop.DoDragDropAsync(e, transporte, DragDropEffects.Move);
-        }
-        finally
-        {
-            EsconderFantasma();
-        }
-    }
 
     /// <summary>O clique nasceu dentro do pegador de arrasto?</summary>
     private static bool VeioDoPegador(object? origem)
@@ -205,103 +184,19 @@ public partial class TarefasView : UserControl
         e.Handled = true;
     }
 
-    private void FecharPainel_Click(object? sender, RoutedEventArgs e) => Modelo?.FecharPainel();
 
-    private async void ExcluirTarefa_Click(object? sender, RoutedEventArgs e)
-    {
-        if (Modelo?.Edicao is not { } edicao || Janela is null)
-            return;
 
-        var confirmou = await AvisoDialog.Perguntar(Janela,
-            $"Excluir “{edicao.Titulo}”?",
-            "A tarefa e todos os itens do checklist dela serão removidos. Esta ação não pode ser desfeita.",
-            "Excluir");
 
-        if (confirmou)
-            Modelo.ExcluirTarefaAbertaCommand.Execute(null);
-    }
 
-    private void Titulo_LostFocus(object? sender, RoutedEventArgs e) =>
-        Modelo?.Edicao?.ConfirmarTitulo();
 
-    private void Titulo_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key is Key.Enter or Key.Escape)
-        {
-            Modelo?.Edicao?.ConfirmarTitulo();
-            e.Handled = true;
-        }
-    }
 
-    private void Duracao_LostFocus(object? sender, RoutedEventArgs e) =>
-        Modelo?.Edicao?.ConfirmarDuracao();
 
-    private void Duracao_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key is Key.Enter or Key.Escape)
-        {
-            Modelo?.Edicao?.ConfirmarDuracao();
-            e.Handled = true;
-        }
-    }
 
-    private void Responsavel_LostFocus(object? sender, RoutedEventArgs e) =>
-        Modelo?.Edicao?.ConfirmarResponsavel();
 
-    private void Responsavel_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key is Key.Enter or Key.Escape)
-        {
-            Modelo?.Edicao?.ConfirmarResponsavel();
-            e.Handled = true;
-        }
-    }
 
-    private void Descricao_LostFocus(object? sender, RoutedEventArgs e) =>
-        Modelo?.Edicao?.ConfirmarDescricao();
 
-    // Enter aqui quebra linha, então só Esc confirma.
-    private void Descricao_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Escape)
-            return;
 
-        Modelo?.Edicao?.ConfirmarDescricao();
-        e.Handled = true;
-    }
 
-    private void ItemChecklist_LostFocus(object? sender, RoutedEventArgs e)
-    {
-        if (sender is TextBox { DataContext: ItemChecklistViewModel item })
-            item.ConfirmarTexto();
-    }
-
-    private void ItemChecklist_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key is not (Key.Enter or Key.Escape))
-            return;
-
-        if (sender is TextBox { DataContext: ItemChecklistViewModel item })
-        {
-            item.ConfirmarTexto();
-            e.Handled = true;
-        }
-    }
-
-    private void ExcluirItemChecklist_Click(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { DataContext: ItemChecklistViewModel item })
-            Modelo?.Edicao?.ExcluirItemCommand.Execute(item);
-    }
-
-    private void NovoItem_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter)
-            return;
-
-        Modelo?.Edicao?.AdicionarItemCommand.Execute(null);
-        e.Handled = true;
-    }
 
     // ------------------------------------------------ fechar edições em aberto
 

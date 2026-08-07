@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:GEA.App.ViewModels"
              xmlns:modelos="using:GEA.Core.Modelos"
+             xmlns:views="using:GEA.App.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
@@ -15,13 +16,38 @@
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="Cronograma" FontSize="25" FontWeight="Bold" />
-                    <TextBlock Text="{Binding Periodo}"
+                    <TextBlock Text="{Binding PeriodoTexto}"
                                FontSize="12" Margin="0,6,0,0"
                                Foreground="{StaticResource OnAccentSoft}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
-                            VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" Spacing="9" VerticalAlignment="Center">
+
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                        <CheckBox Classes="chipSituacao" Content="Semana"
+                                  IsChecked="{Binding EhSemana, Mode=OneWay}"
+                                  Command="{Binding DefinirPeriodoCommand}" CommandParameter="semana" />
+                        <CheckBox Classes="chipSituacao" Content="Mês"
+                                  IsChecked="{Binding EhMes, Mode=OneWay}"
+                                  Command="{Binding DefinirPeriodoCommand}" CommandParameter="mes" />
+                        <CheckBox Classes="chipSituacao" Content="Ano"
+                                  IsChecked="{Binding EhAno, Mode=OneWay}"
+                                  Command="{Binding DefinirPeriodoCommand}" CommandParameter="ano" />
+                        <CheckBox Classes="chipSituacao" Content="Projeto inteiro"
+                                  IsChecked="{Binding EhProjeto, Mode=OneWay}"
+                                  Command="{Binding DefinirPeriodoCommand}" CommandParameter="projeto" />
+
+                        <Button Classes="ghost navegar" Content="◀"
+                                ToolTip.Tip="Período anterior"
+                                IsVisible="{Binding PodeAndar}"
+                                Command="{Binding RecuarCommand}" />
+                        <Button Classes="ghost navegar" Content="▶"
+                                ToolTip.Tip="Próximo período"
+                                IsVisible="{Binding PodeAndar}"
+                                Command="{Binding AvancarCommand}" />
+                    </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
                     <Border Background="#33FFFFFF" CornerRadius="8" Padding="12,7"
                             IsVisible="{Binding TemAtrasadas}">
                         <StackPanel Orientation="Horizontal" Spacing="7">
@@ -40,6 +66,7 @@
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                </StackPanel>
                 </StackPanel>
             </Grid>
         </Border>
@@ -60,8 +87,9 @@
             <Border Classes="bento" Margin="0,0,18,18" Padding="0"
                     IsVisible="{Binding TemBarras}" ClipToBounds="True">
                 <ScrollViewer x:Name="Rolagem"
-                              HorizontalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
                               VerticalScrollBarVisibility="Auto"
+                              SizeChanged="Rolagem_SizeChanged"
                               Padding="16">
                     <StackPanel>
 
@@ -94,6 +122,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:DiaViewModel">
                                     <Border Classes="colunaDia"
+                                            Width="{Binding Largura}"
                                             Classes.naoUtil="{Binding NaoUtil}"
                                             Classes.hoje="{Binding EhHoje}"
                                             Tag="{Binding}"
@@ -106,8 +135,8 @@
                                             </ContextMenu>
                                         </Border.ContextMenu>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Inicial}" Classes="diaInicial" />
-                                            <TextBlock Text="{Binding Numero}" Classes="diaNumero" />
+                                            <TextBlock Text="{Binding Inicial}" Classes="diaInicial" IsVisible="{Binding MostrarInicial}" />
+                                            <TextBlock Text="{Binding Numero}" Classes="diaNumero" IsVisible="{Binding MostrarNumero}" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -136,7 +165,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DiaViewModel">
-                                        <Panel Width="30" VerticalAlignment="Stretch">
+                                        <Panel Width="{Binding Largura}" VerticalAlignment="Stretch">
                                             <Rectangle Width="1" HorizontalAlignment="Left"
                                                        Fill="{StaticResource Line}"
                                                        Opacity="0.6" />
@@ -185,18 +214,38 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:BarraViewModel">
-                                        <StackPanel Orientation="Horizontal"
-                                                    Margin="{Binding Margem}"
-                                                    HorizontalAlignment="Left">
+                                        <Panel Margin="{Binding Margem}"
+                                               HorizontalAlignment="Left">
+
+                                          <!-- Fantasma: onde a tarefa vai parar -->
+                                          <Border Classes="fantasmaBarra"
+                                                  Width="{Binding LarguraFantasma}"
+                                                  Margin="{Binding MargemFantasma}"
+                                                  IsVisible="{Binding MostrarFantasma}"
+                                                  HorizontalAlignment="Left" />
+
+                                          <StackPanel Orientation="Horizontal"
+                                                      HorizontalAlignment="Left">
 
                                             <Border Classes="barra"
                                                     Classes.feita="{Binding Concluida}"
                                                     Classes.atrasada="{Binding Atrasada}"
+                                                    Classes.arrastando="{Binding Arrastando}"
                                                     Width="{Binding Largura}"
                                                     Height="30"
                                                     Tag="{Binding}"
                                                     ToolTip.Tip="{Binding Periodo}"
-                                                    PointerPressed="Barra_PointerPressed">
+                                                    PointerPressed="Barra_PointerPressed"
+                                                    PointerMoved="Barra_PointerMoved"
+                                                    PointerReleased="Barra_PointerReleased"
+                                                    ContextRequested="Barra_ContextRequested">
+                                                <Border.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="Editar tarefa" Click="MenuEditar_Click" />
+                                                        <Separator />
+                                                        <MenuItem Header="Excluir tarefa" Click="MenuExcluir_Click" />
+                                                    </ContextMenu>
+                                                </Border.ContextMenu>
                                               <Panel>
                                                 <!-- Parte já cumprida, medida pelo checklist -->
                                                 <Border Classes="preenchimento"
@@ -224,7 +273,15 @@
                                                                VerticalAlignment="Center" />
                                                 </Grid>
 
-                                                <!-- Pega para esticar: arrastar muda a duração -->
+                                                <!-- Pega da esquerda: muda só o começo, sem mexer no fim -->
+                                                <Border Classes="pegaBarra inicio"
+                                                        Tag="{Binding}"
+                                                        ToolTip.Tip="Arraste para mudar o começo, abrindo folga"
+                                                        PointerPressed="PegaInicio_PointerPressed"
+                                                        PointerMoved="PegaInicio_PointerMoved"
+                                                        PointerReleased="PegaInicio_PointerReleased" />
+
+                                                <!-- Pega da direita: muda a duração -->
                                                 <Border Classes="pegaBarra"
                                                         Tag="{Binding}"
                                                         ToolTip.Tip="Arraste para mudar a duração"
@@ -239,7 +296,8 @@
                                                        Classes="barraFora"
                                                        Margin="9,0,0,0"
                                                        VerticalAlignment="Center" />
-                                        </StackPanel>
+                                          </StackPanel>
+                                        </Panel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -255,7 +313,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:DiaViewModel">
-                                        <Panel Width="30" VerticalAlignment="Stretch">
+                                        <Panel Width="{Binding Largura}" VerticalAlignment="Stretch">
                                             <Rectangle Fill="{StaticResource Hachura}"
                                                        IsVisible="{Binding NaoUtil}" />
                                         </Panel>
@@ -266,6 +324,11 @@
                     </StackPanel>
                 </ScrollViewer>
             </Border>
+            <!-- Painel de edição, o mesmo componente usado no quadro -->
+            <Panel IsVisible="{Binding PainelAberto}">
+                <Border Background="#26000000" PointerPressed="Veu_PointerPressed" />
+                <views:EdicaoTarefaView x:Name="Painel" DataContext="{Binding Edicao}" />
+            </Panel>
         </Panel>
     </DockPanel>
 </UserControl>

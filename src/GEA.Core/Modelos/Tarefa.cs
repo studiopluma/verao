@@ -30,6 +30,13 @@ public sealed class Tarefa
     /// </summary>
     public int? DependeDe { get; set; }
 
+    /// <summary>
+    /// Dias úteis de espera entre o fim da tarefa anterior e o começo desta.
+    /// Zero significa emendar. É o que permite empurrar só o começo de uma
+    /// tarefa, abrindo um vão, sem mexer em quem vem depois.
+    /// </summary>
+    public int FolgaDias { get; set; }
+
     /// <summary>Posição dentro da coluna. Menor number aparece em cima.</summary>
     public int Ordem { get; set; }
 

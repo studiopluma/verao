@@ -116,7 +116,14 @@ Painel de edição (clique no cartão):
 
 - Um projeto por vez: correntes de projetos diferentes não se comparam
 - Uma barra por tarefa, posicionada por início e duração em **dias úteis**
-- Arrastar a ponta direita da barra muda a duração e reorganiza a cadeia
+- Período visível em semana, mês, ano ou projeto inteiro, com botões para
+  andar no tempo; o recorte cabe na tela, sem rolagem lateral
+- Arrastar a ponta direita muda a duração e reorganiza a cadeia
+- Arrastar a ponta esquerda muda só o começo, abrindo folga com a tarefa
+  anterior sem mexer em nada que venha depois
+- Arrastar o corpo da barra move a tarefa, e a cadeia anda junto
+- Botão direito na barra: editar ou excluir; o painel de edição é o mesmo
+  do quadro e abre ali mesmo
 - A barra é preenchida conforme o checklist da tarefa vai sendo marcado
 - Sábado, domingo e dias marcados como folga aparecem hachurados e não contam
 - Botão direito num dia da régua marca ou desmarca dia sem trabalho; o

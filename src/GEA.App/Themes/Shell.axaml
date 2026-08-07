@@ -1228,4 +1228,38 @@
         <Setter Property="Opacity" Value="0.22" />
     </Style>
 
+    <Style Selector="Border.pegaBarra.inicio">
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+
+    <Style Selector="Button.navegar">
+        <Setter Property="Padding" Value="10,5" />
+        <Setter Property="FontSize" Value="11" />
+    </Style>
+
+    <!-- Fantasma da tarefa sendo arrastada no cronograma -->
+    <Style Selector="Border.fantasmaBarra">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Background" Value="#26BB6F58" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
+    <Style Selector="Border.barra.arrastando">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- Rolagem das colunas do quadro: mais fina que a padrão do aplicativo,
+         com um respiro entre ela e os cartões. -->
+    <Style Selector="ScrollViewer.coluna ScrollBar[Orientation=Vertical]">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="MinWidth" Value="8" />
+        <Setter Property="Margin" Value="7,0,0,0" />
+    </Style>
+
+    <Style Selector="ScrollViewer.coluna ScrollBar Thumb">
+        <Setter Property="MinWidth" Value="6" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
 </Styles>

@@ -53,9 +53,21 @@ public static class Cronograma
             if (!visitando.Add(id))
                 return Montar(tarefa, tarefa.Inicio ?? hoje);
 
-            var inicio = tarefa.DependeDe is { } anteriorId && porId.ContainsKey(anteriorId)
-                ? Resolver(anteriorId).FimEfetivo.AddDays(1)
-                : tarefa.Inicio ?? hoje;
+            DateOnly inicio;
+
+            if (tarefa.DependeDe is { } anteriorId && porId.ContainsKey(anteriorId))
+            {
+                // Emenda na anterior, mais a folga escolhida. A folga é o vão
+                // aberto ao arrastar o começo da barra.
+                inicio = calendario.ProximoDiaUtil(Resolver(anteriorId).FimEfetivo.AddDays(1));
+
+                for (var i = 0; i < Math.Max(0, tarefa.FolgaDias); i++)
+                    inicio = calendario.ProximoDiaUtil(inicio.AddDays(1));
+            }
+            else
+            {
+                inicio = tarefa.Inicio ?? hoje;
+            }
 
             visitando.Remove(id);
 

@@ -503,7 +503,7 @@ public sealed class Repositorio(Banco banco)
         cmd.CommandText = """
             SELECT id, titulo, descricao, projeto_id, membro_id, coluna_id,
                    prioridade, prazo, ordem, criada_em, concluida_em,
-                   inicio, duracao_dias, depende_de
+                   inicio, duracao_dias, depende_de, folga_dias
               FROM tarefa WHERE id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id);
@@ -527,7 +527,8 @@ public sealed class Repositorio(Banco banco)
             ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
             Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
             DuracaoDias = r.GetInt32(12),
-            DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13)
+            DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13),
+            FolgaDias = r.GetInt32(14)
         };
     }
 
@@ -550,7 +551,7 @@ public sealed class Repositorio(Banco banco)
         cmd.CommandText = """
             SELECT t.id, t.titulo, t.descricao, t.projeto_id, t.membro_id, t.coluna_id,
                    t.prioridade, t.prazo, t.ordem, t.criada_em, t.concluida_em,
-                   t.inicio, t.duracao_dias, t.depende_de,
+                   t.inicio, t.duracao_dias, t.depende_de, t.folga_dias,
                    (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id),
                    (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id AND c.feito = 1)
               FROM tarefa t
@@ -576,10 +577,11 @@ public sealed class Repositorio(Banco banco)
                 ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
                 Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
                 DuracaoDias = r.GetInt32(12),
-                DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13)
+                DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13),
+                FolgaDias = r.GetInt32(14)
             };
 
-            lista.Add(new TarefaNoCronograma(tarefa, r.GetInt32(14), r.GetInt32(15)));
+            lista.Add(new TarefaNoCronograma(tarefa, r.GetInt32(15), r.GetInt32(16)));
         }
         return lista;
     }
@@ -592,7 +594,7 @@ public sealed class Repositorio(Banco banco)
         cmd.CommandText = """
             SELECT id, titulo, descricao, projeto_id, membro_id, coluna_id,
                    prioridade, prazo, ordem, criada_em, concluida_em,
-                   inicio, duracao_dias, depende_de
+                   inicio, duracao_dias, depende_de, folga_dias
               FROM tarefa
              ORDER BY projeto_id, ordem, id;
             """;
@@ -616,7 +618,8 @@ public sealed class Repositorio(Banco banco)
                 ConcluidaEm = r.IsDBNull(10) ? null : DateTime.Parse(r.GetString(10)),
                 Inicio = r.IsDBNull(11) ? null : DateOnly.ParseExact(r.GetString(11), Iso),
                 DuracaoDias = r.GetInt32(12),
-                DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13)
+                DependeDe = r.IsDBNull(13) ? null : r.GetInt32(13),
+                FolgaDias = r.GetInt32(14)
             });
         }
         return lista;
@@ -637,7 +640,8 @@ public sealed class Repositorio(Banco banco)
                    prazo      = $prazo,
                    inicio     = $inicio,
                    duracao_dias = $duracao,
-                   depende_de = $depende
+                   depende_de = $depende,
+                   folga_dias = $folga
              WHERE id = $id;
             """;
         cmd.Parameters.AddWithValue("$titulo", t.Titulo);
@@ -649,6 +653,7 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$inicio", t.Inicio is { } i ? i.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$duracao", Math.Max(1, t.DuracaoDias));
         cmd.Parameters.AddWithValue("$depende", (object?)t.DependeDe ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$folga", Math.Max(0, t.FolgaDias));
         cmd.Parameters.AddWithValue("$id", t.Id);
         cmd.ExecuteNonQuery();
     }
@@ -863,6 +868,23 @@ public sealed class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         cmd.CommandText = "UPDATE tarefa SET prazo = $p WHERE id = $id;";
         cmd.Parameters.AddWithValue("$p", prazo is { } d ? d.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$id", tarefaId);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Grava o plano da tarefa de uma vez: início, duração e folga.</summary>
+    public void AtualizarPlano(int tarefaId, DateOnly? inicio, int duracao, int folga)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            UPDATE tarefa
+               SET inicio = $i, duracao_dias = $d, folga_dias = $f
+             WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$i", inicio is { } x ? x.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$d", Math.Max(1, duracao));
+        cmd.Parameters.AddWithValue("$f", Math.Max(0, folga));
         cmd.Parameters.AddWithValue("$id", tarefaId);
         cmd.ExecuteNonQuery();
     }
