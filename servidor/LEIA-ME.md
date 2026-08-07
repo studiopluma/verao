@@ -18,6 +18,11 @@ nada disso: é a base sobre a qual a migração vai ser feita.
    - `01_esquema.sql`
    - `02_acesso.sql`
    - `03_funcoes.sql`
+   - `05_reforco.sql`
+   - `06_correcao_convite.sql`
+
+   O `04_conferencia.sql` não altera nada: só mostra se as proteções estão no
+   lugar. O `07_limpar_testes.sql` remove as contas de teste depois.
 
 4. Vá em **Project Settings → API** e me passe:
    - **Project URL** (algo como `https://xxxx.supabase.co`)
@@ -49,6 +54,24 @@ simula dois escritórios com quatro contas. Ele confere, entre outras coisas:
 Rodar o teste exige um PostgreSQL local; `00_supabase_falso.sql` imita o
 mínimo do Supabase (o esquema `auth` e a função `auth.uid()`) para que os
 mesmos arquivos possam ser testados fora dele.
+
+## Duas coisas que só o teste contra o servidor real revelou
+
+**O visitante não autenticado tinha permissão de tabela.** As políticas já
+barravam tudo — leitura voltava vazia, gravação era recusada —, mas a
+concessão padrão do Supabase ao papel `anon` continuava ali. O
+`05_reforco.sql` a remove: agora é preciso duas falhas simultâneas para
+vazar dado, não uma.
+
+**O código do convite não era gerado.** A versão original usava
+`gen_random_bytes()`, da extensão pgcrypto, que no Supabase mora num schema
+separado — fora do caminho de busca que as funções fixam de propósito, como
+proteção contra sequestro de schema. O `06_correcao_convite.sql` troca por
+`gen_random_uuid()`, que é do próprio PostgreSQL, sem extensão, com a mesma
+qualidade de aleatoriedade.
+
+Nenhuma das duas apareceu no laboratório. Apareceram ao rodar contra o
+servidor de verdade — que é o motivo de o teste existir.
 
 ## Decisões que valem registro
 
