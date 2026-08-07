@@ -32,8 +32,12 @@ public partial class EquipeViewModel : ViewModelBase
     public bool MostrandoLista => Editando is null;
     public bool TemMembros => Total > 0;
 
+    /// <summary>Quem está com cada ficha. Sem servidor, ninguém trava nada.</summary>
+    public TravaDeFicha Trava { get; }
+
     public EquipeViewModel(Repositorio repo, Action? aoMudarEquipe = null, Sessao? sessao = null)
     {
+        Trava = new TravaDeFicha("membro", sessao);
         _repo = repo;
         _aoMudarEquipe = aoMudarEquipe;
         _sessao = sessao;
@@ -129,13 +133,18 @@ public partial class EquipeViewModel : ViewModelBase
         Editando = Membros.FirstOrDefault(m => m.Id == id);
     }
 
-    public void Abrir(MembroViewModel membro) => Editando = membro;
+    public void Abrir(MembroViewModel membro)
+    {
+        Editando = membro;
+        _ = Trava.AbrirAsync(membro.Id);
+    }
 
     [RelayCommand]
     private void Voltar()
     {
         Editando?.ConfirmarTudo();
         Editando = null;
+        _ = Trava.FecharAsync();
         Carregar();
         _aoMudarEquipe?.Invoke();
     }

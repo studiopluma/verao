@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GEA.Core.Modelos;
+using System.Threading.Tasks;
 using GEA.Data;
+using GEA.Data.Servidor;
 
 namespace GEA.App.ViewModels;
 
@@ -43,9 +45,13 @@ public partial class ContatosViewModel : ViewModelBase
     public bool SoFornecedores => PapelFiltrado == PapelContato.Fornecedor;
     public bool SoColaboradores => PapelFiltrado == PapelContato.Colaborador;
 
-    public ContatosViewModel(Repositorio repo)
+    /// <summary>Quem está com cada ficha. Sem servidor, ninguém trava nada.</summary>
+    public TravaDeFicha Trava { get; }
+
+    public ContatosViewModel(Repositorio repo, Sessao? sessao = null)
     {
         _repo = repo;
+        Trava = new TravaDeFicha("contato", sessao);
         Carregar();
     }
 
@@ -93,7 +99,11 @@ public partial class ContatosViewModel : ViewModelBase
         Editando = Contatos.FirstOrDefault(c => c.Id == id);
     }
 
-    public void Abrir(ContatoViewModel contato) => Editando = contato;
+    public void Abrir(ContatoViewModel contato)
+    {
+        Editando = contato;
+        _ = Trava.AbrirAsync(contato.Id);
+    }
 
     /// <summary>
     /// Fecha a ficha. Grava o que estiver pendente e recarrega, para que nome
@@ -104,6 +114,7 @@ public partial class ContatosViewModel : ViewModelBase
     {
         Editando?.ConfirmarTudo();
         Editando = null;
+        _ = Trava.FecharAsync();
         Carregar();
     }
 

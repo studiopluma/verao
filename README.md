@@ -156,8 +156,14 @@ já que o cronograma o reescreveria no próximo cálculo.
 
 **Trabalho em equipe — funcional.**
 
-- O quadro se atualiza sozinho a cada minuto, nos dois sentidos: o que você
-  faz sobe, o que os outros fizeram desce
+- O quadro se atualiza em segundos: o servidor avisa assim que algo muda, por
+  uma conexão aberta. Medido, meio segundo até o aviso e pouco mais de um
+  segundo até a tela do colega estar refeita
+- Um ciclo de cinco minutos continua rodando por baixo, como rede de segurança:
+  conexão caída não avisa que caiu
+- Ficha aberta por alguém trava para os outros, com o nome de quem está nela.
+  A trava vence sozinha em 90 segundos se o aplicativo fechar ou a máquina
+  hibernar — trava que não vence prende a tarefa para sempre
 - Baixa só o que mudou, não o banco inteiro; exclusão feita por um colega some
   da sua tela, porque o servidor guarda rastro do que foi apagado
 - Enquanto você está com uma ficha aberta, a tela não é refeita — o que chegou

@@ -151,8 +151,22 @@
                             HorizontalAlignment="Left" Margin="0,18,0,0"
                             Content="Excluir projeto" Click="ExcluirProjeto_Click" />
 
+                    <Border DockPanel.Dock="Top" Classes="bento travada"
+                            Margin="0,0,0,14"
+                            IsVisible="{Binding Trava.Travada}">
+                        <Grid ColumnDefinitions="Auto,10,*">
+                        <Border Grid.Column="0" Width="7" Height="7" CornerRadius="3.5"
+                                VerticalAlignment="Top" Margin="0,5,0,0"
+                                Background="{StaticResource AccentDark}" />
+                        <TextBlock Grid.Column="2" Text="{Binding Trava.Aviso}"
+                                   TextWrapping="Wrap" FontSize="12"
+                                   Foreground="{StaticResource AccentDark}" />
+                    </Grid>
+                    </Border>
+
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
+                                  HorizontalScrollBarVisibility="Disabled"
+                                  IsEnabled="{Binding Trava.Liberada}">
                         <StackPanel Spacing="18" Margin="0,0,10,0">
 
                             <StackPanel Spacing="6">

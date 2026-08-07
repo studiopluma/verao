@@ -82,12 +82,12 @@ public partial class MainViewModel : ViewModelBase
 
         // Os dois módulos conversam: mexer num projeto atualiza o filtro do
         // quadro, e o quadro alimenta a contagem no cartão do projeto.
-        var tarefas = new TarefasViewModel(repo);
+        var tarefas = new TarefasViewModel(repo, sessao);
         var projetos = new ProjetosViewModel(repo, () =>
         {
             tarefas.RecarregarProjetos();
             AtualizarCronograma();
-        });
+        }, sessao);
 
         Sections.Add(new NavSection { Title = "Projetos", Conteudo = projetos });
 
@@ -111,7 +111,7 @@ public partial class MainViewModel : ViewModelBase
             "Relatório de horas por projeto e por período"
         ]);
 
-        var contatos = new ContatosViewModel(repo);
+        var contatos = new ContatosViewModel(repo, sessao);
         Sections.Add(new NavSection { Title = "Contatos", Conteudo = contatos });
 
         Adicionar("Documentos", "Geração de documentos a partir dos dados cadastrados.",

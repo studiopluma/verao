@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GEA.Core.Modelos;
 using GEA.Data;
+using GEA.Data.Servidor;
 
 namespace GEA.App.ViewModels;
 
@@ -43,8 +44,12 @@ public partial class TarefasViewModel : ViewModelBase
 
     public bool TemAtrasadas => TotalAtrasadas > 0;
 
-    public TarefasViewModel(Repositorio repo)
+    /// <summary>Quem está com cada ficha. Sem servidor, ninguém trava nada.</summary>
+    public TravaDeFicha Trava { get; }
+
+    public TarefasViewModel(Repositorio repo, Sessao? sessao = null)
     {
+        Trava = new TravaDeFicha("tarefa", sessao);
         _repo = repo;
         Subtitulo = _repo.LerConfig("tarefas.subtitulo",
             "Quadro Kanban das atividades do escritório.");
@@ -127,13 +132,15 @@ public partial class TarefasViewModel : ViewModelBase
 
         // O quadro é recarregado a cada alteração para que o cartão reflita na
         // hora o que foi editado no painel.
-        Edicao = new EdicaoTarefaViewModel(tarefa, _repo, RecarregarMantendoPainel);
+        Edicao = new EdicaoTarefaViewModel(tarefa, _repo, RecarregarMantendoPainel, Trava);
+        _ = Trava.AbrirAsync(tarefa.Id);
     }
 
     public void FecharPainel()
     {
         Edicao?.Encerrar();
         Edicao = null;
+        _ = Trava.FecharAsync();
     }
 
     private void RecarregarMantendoPainel()

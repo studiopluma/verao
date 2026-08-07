@@ -2,7 +2,9 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GEA.Core.Modelos;
+using System.Threading.Tasks;
 using GEA.Data;
+using GEA.Data.Servidor;
 
 namespace GEA.App.ViewModels;
 
@@ -33,8 +35,13 @@ public partial class ProjetosViewModel : ViewModelBase
     public bool PainelAberto => Edicao is not null;
     public bool TemProjetos => Total > 0;
 
-    public ProjetosViewModel(Repositorio repo, Action? aoMudarProjetos = null)
+    /// <summary>Quem está com cada ficha. Sem servidor, ninguém trava nada.</summary>
+    public TravaDeFicha Trava { get; }
+
+    public ProjetosViewModel(Repositorio repo, Action? aoMudarProjetos = null,
+                             Sessao? sessao = null)
     {
+        Trava = new TravaDeFicha("projeto", sessao);
         _repo = repo;
         _aoMudarProjetos = aoMudarProjetos;
         Carregar();
@@ -87,12 +94,14 @@ public partial class ProjetosViewModel : ViewModelBase
         }
 
         Edicao = new EdicaoProjetoViewModel(projeto, _repo, RecarregarMantendoPainel);
+        _ = Trava.AbrirAsync(cartao.Id);
     }
 
     public void FecharPainel()
     {
         Edicao?.Encerrar();
         Edicao = null;
+        _ = Trava.FecharAsync();
         _aoMudarProjetos?.Invoke();
     }
 

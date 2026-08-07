@@ -223,7 +223,9 @@
             <!-- Véu: escurece o quadro e fecha o painel ao ser clicado -->
             <Border Background="#26000000" PointerPressed="Veu_PointerPressed" />
 
-            <views:EdicaoTarefaView x:Name="Painel" DataContext="{Binding Edicao}" />
+            <views:EdicaoTarefaView x:Name="Painel" DataContext="{Binding Edicao}"
+                                    IsEnabled="{Binding $parent[UserControl].((vm:TarefasViewModel)DataContext).Trava.Liberada}" />
+
         </Panel>
 
         <!-- ===== Fantasma que acompanha o mouse durante o arrasto ===== -->

@@ -85,8 +85,16 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Situacao { get; set; } = "";
 
-    public EdicaoTarefaViewModel(Tarefa tarefa, Repositorio repo, Action aoMudar)
+    /// <summary>
+    /// Quem está com esta tarefa. Vem de fora porque quem pede e devolve a
+    /// ficha é a tela do quadro, não o painel.
+    /// </summary>
+    public TravaDeFicha? Trava { get; }
+
+    public EdicaoTarefaViewModel(Tarefa tarefa, Repositorio repo, Action aoMudar,
+                                 TravaDeFicha? trava = null)
     {
+        Trava = trava;
         _tarefa = tarefa;
         _repo = repo;
         _aoMudar = aoMudar;
