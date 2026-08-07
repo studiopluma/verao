@@ -19,6 +19,14 @@ public sealed class ConfigServidor
     public string UrlRest => $"{Url.TrimEnd('/')}/rest/v1";
     public string UrlAuth => $"{Url.TrimEnd('/')}/auth/v1";
 
+    /// <summary>
+    /// Canal de tempo real. É o mesmo endereço do projeto, trocando http por
+    /// ws: a conexão fica aberta em vez de ser uma pergunta por vez.
+    /// </summary>
+    public string UrlTempoReal =>
+        $"{Url.TrimEnd('/').Replace("https://", "wss://").Replace("http://", "ws://")}"
+        + "/realtime/v1/websocket";
+
     private const string Arquivo = "servidor.json";
 
     /// <summary>

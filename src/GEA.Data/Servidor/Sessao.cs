@@ -192,6 +192,19 @@ public sealed class Sessao : IDisposable
             return r!;
         }, ct);
 
+    /// <summary>
+    /// Credencial de acesso válida agora, renovando se estiver perto de vencer.
+    /// A conexão de tempo real precisa dela: ela não passa por HTTP, então não
+    /// tem como pegar carona no cabeçalho das requisições.
+    /// </summary>
+    public async Task<string?> TokenValidoAsync(CancellationToken ct = default)
+    {
+        if (!Autenticado) return null;
+
+        await GarantirTokenAsync(ct);
+        return _acesso;
+    }
+
     // --------------------------------------------------------------- interno
 
     private async Task<T> ComTokenValidoAsync<T>(Func<Task<T>> acao, CancellationToken ct)

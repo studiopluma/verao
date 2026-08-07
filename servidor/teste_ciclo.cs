@@ -17,7 +17,7 @@ string Email(string q) => $"teste.gea.{marca}.{q}@exemplo-teste.com";
 const string senha = "SenhaDeTeste123!";
 
 // Máquina do Mayckon, pelo caminho de verdade da abertura do aplicativo.
-var a = new Abertura(TimeSpan.FromSeconds(2));
+var a = new Abertura(TimeSpan.FromMinutes(5));
 await a.Sessao.CadastrarAsync(Email("a"), senha);
 await a.Sessao.CriarEscritorioAsync("Escritório de Exemplo (teste)", "Mayckon");
 await a.PrepararEscritorioAsync();
@@ -58,7 +58,12 @@ async Task<bool> EsperarAte(Func<bool> condicao, int segundos = 25)
     return false;
 }
 
-Console.WriteLine("\n=== O quadro se atualiza sozinho ===");
+Console.WriteLine("\n=== A escuta sobe ===");
+Ok("conectou ao servidor",
+   await EsperarAte(() => a.Escuta?.Ligado == true, 20));
+
+Console.WriteLine("\n=== O quadro se atualiza em segundos, sem timer ===");
+var relogio = System.Diagnostics.Stopwatch.StartNew();
 var proj = repoB.CriarProjeto("Residência Vila Nova", "RVN", "Família Duarte");
 await espB.EnviarPendentesAsync();
 
@@ -66,6 +71,8 @@ var apareceu = await EsperarAte(() =>
     modelo.Sections.First(s => s.Title == "Projetos").Conteudo is ProjetosViewModel p
     && p.Projetos.Any(x => x.Codigo == "RVN"));
 Ok("o projeto criado por ela apareceu sem ninguém apertar nada", apareceu);
+Ok("e apareceu em menos de 5 segundos, não no próximo ciclo",
+   relogio.ElapsedMilliseconds < 5000, $"{relogio.ElapsedMilliseconds} ms");
 Ok("sem queixa nenhuma", ultimaQueixa is null, ultimaQueixa);
 
 Console.WriteLine("\n=== A tarefa dela chega no quadro dele ===");
@@ -90,8 +97,7 @@ repoB.SalvarProjeto(p2);
 await espB.EnviarPendentesAsync();
 
 // Espera passar pelo menos duas voltas do ciclo.
-var voltasAntes = voltas;
-await EsperarAte(() => voltas >= voltasAntes + 2);
+await Task.Delay(4000);
 Ok("o painel continua aberto", modelo.AlguemEditando);
 var projetos = modelo.Sections.First(s => s.Title == "Projetos").Conteudo as ProjetosViewModel;
 Ok("a lista ainda mostra o nome antigo, e nada sumiu da frente dele",
@@ -100,7 +106,11 @@ Ok("a lista ainda mostra o nome antigo, e nada sumiu da frente dele",
 Console.WriteLine("\n=== Fechado o painel, a novidade entra ===");
 tarefas.FecharPainel();
 Ok("não há mais ninguém editando", !modelo.AlguemEditando);
-Ok("e o nome novo aparece na volta seguinte",
+// O aviso ja passou enquanto o painel estava aberto. Uma alteracao nova
+// dispara o proximo, e com ela vem tambem o que ficou represado.
+repoB.SalvarProjeto(repoB.ObterProjeto(proj)!);
+await espB.EnviarPendentesAsync();
+Ok("e o nome novo aparece assim que o proximo aviso chega",
    await EsperarAte(() => projetos.Projetos.Any(x => x.Nome == "Nome trocado enquanto ele digitava")));
 
 Console.WriteLine("\n=== Exclusão feita por ela some da tela dele ===");
@@ -110,10 +120,14 @@ Ok("a tarefa sumiu do quadro dele sozinha",
    await EsperarAte(() => !tarefas.Colunas.SelectMany(c => c.Tarefas)
                                   .Any(t => t.Titulo == "Levantamento do terreno")));
 
-Console.WriteLine("\n=== Fechar o aplicativo encerra o ciclo ===");
+Console.WriteLine("\n=== Fechar o aplicativo encerra tudo ===");
 await a.DespedirAsync();
+Ok("a escuta caiu", a.Escuta?.Ligado != true);
+
 var depoisDeFechar = voltas;
-await Task.Delay(5000);
+repoB.CriarProjeto("Depois de fechado", "DF", "");
+await espB.EnviarPendentesAsync();
+await Task.Delay(6000);
 Ok("nenhuma volta nova depois de despedir", voltas == depoisDeFechar, $"{depoisDeFechar} -> {voltas}");
 
 a.Dispose();

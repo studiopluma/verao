@@ -55,24 +55,29 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
     // ------------------------------------------------------- ciclo automático
 
     /// <summary>
-    /// De quanto em quanto tempo o aplicativo conversa com o servidor. Um
-    /// minuto é o meio-termo entre "o colega aparece rápido" e "não fica
-    /// batendo no servidor à toa" — e o plano gratuito tem limite de tráfego.
+    /// De quanto em quanto tempo o aplicativo conversa com o servidor mesmo
+    /// sem ninguém avisar. Quem faz a tela andar em segundos é a escuta; este
+    /// ciclo é a rede de segurança, porque conexão caída não avisa que caiu.
     ///
-    /// É parâmetro para que o teste possa encurtá-lo. Esperar um minuto de
+    /// É parâmetro para que o teste possa encurtá-lo. Esperar cinco minutos de
     /// verdade a cada volta faria o teste demorar tanto que ninguém o rodaria,
     /// e teste que ninguém roda não protege nada.
     /// </summary>
-    private readonly TimeSpan _intervalo = intervalo ?? TimeSpan.FromMinutes(1);
+    private readonly TimeSpan _intervalo = intervalo ?? TimeSpan.FromMinutes(5);
 
     private CancellationTokenSource? _ciclo;
+
+    /// <summary>Uma sincronização por vez: duas ao mesmo tempo se atropelam.</summary>
+    private readonly SemaphoreSlim _vez = new(1, 1);
+
+    public TempoReal? Escuta { get; private set; }
 
     /// <summary>Depois de cada volta: o que aconteceu, e se houve queixa.</summary>
     public event Action<Espelho.Resultado, string?>? Sincronizou;
 
     /// <summary>
-    /// Começa a sincronizar sozinho, até o aplicativo fechar. Cada volta sobe o
-    /// que ficou pendente e traz o que mudou.
+    /// Começa a ouvir o servidor e a sincronizar sozinho, até o aplicativo
+    /// fechar. Cada volta sobe o que ficou pendente e traz o que mudou.
     /// </summary>
     public void ComecarCiclo()
     {
@@ -81,43 +86,86 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         _ciclo = new CancellationTokenSource();
         var ct = _ciclo.Token;
 
+        LigarEscuta(ct);
+
         _ = Task.Run(async () =>
         {
             while (!ct.IsCancellationRequested)
             {
-                try
-                {
-                    await Task.Delay(_intervalo, ct);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
+                try { await Task.Delay(_intervalo, ct); }
+                catch (OperationCanceledException) { return; }
 
                 if (ct.IsCancellationRequested) return;
-
-                try
-                {
-                    var r = await Espelho.AtualizarAsync(ct);
-
-                    var queixa = Espelho.Falhas.Count > 0
-                        ? string.Join(" · ", Espelho.Falhas)
-                        : null;
-
-                    Sincronizou?.Invoke(r, queixa);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-                catch (Exception e)
-                {
-                    // Queda de rede é rotina, não acidente: avisa e tenta de
-                    // novo na volta seguinte. O que foi feito continua na fila.
-                    Sincronizou?.Invoke(default, Recado(e));
-                }
+                await SincronizarAsync(ct);
             }
         }, ct);
+    }
+
+    private void LigarEscuta(CancellationToken ct)
+    {
+        Escuta = new TempoReal(ConfigServidor.Carregar(), Sessao);
+
+        // Um aviso raramente vem sozinho: salvar uma tarefa mexe na tarefa e
+        // nos itens do checklist. Esperar o silêncio evita quatro consultas
+        // onde uma resolve.
+        Escuta.Mudou += _ => Adiar(ct);
+
+        // Reconectou. Enquanto esteve fora — e durante o instante em que o
+        // servidor ainda registrava a inscrição — os avisos não chegaram.
+        // Sincronizar aqui fecha essa janela sem depender de sorte.
+        Escuta.Conexao += ligado => { if (ligado) Adiar(ct, TimeSpan.FromMilliseconds(200)); };
+
+        Escuta.Comecar();
+    }
+
+    private CancellationTokenSource? _espera;
+
+    private void Adiar(CancellationToken ct, TimeSpan? quanto = null)
+    {
+        _espera?.Cancel();
+        _espera?.Dispose();
+        _espera = CancellationTokenSource.CreateLinkedTokenSource(ct);
+
+        var meu = _espera.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(quanto ?? TimeSpan.FromMilliseconds(400), meu); }
+            catch (OperationCanceledException) { return; }
+
+            await SincronizarAsync(meu);
+        }, meu);
+    }
+
+    private async Task SincronizarAsync(CancellationToken ct)
+    {
+        if (Espelho is null) return;
+        if (!await _vez.WaitAsync(0, CancellationToken.None)) return;
+
+        try
+        {
+            var r = await Espelho.AtualizarAsync(ct);
+
+            var queixa = Espelho.Falhas.Count > 0
+                ? string.Join(" · ", Espelho.Falhas)
+                : null;
+
+            Sincronizou?.Invoke(r, queixa);
+        }
+        catch (OperationCanceledException)
+        {
+            // O aplicativo está fechando, ou outro aviso chegou antes.
+        }
+        catch (Exception e)
+        {
+            // Queda de rede é rotina, não acidente: avisa e tenta de novo na
+            // volta seguinte. O que foi feito continua na fila.
+            Sincronizou?.Invoke(default, Recado(e));
+        }
+        finally
+        {
+            _vez.Release();
+        }
     }
 
     private static string Recado(Exception e) => e is ErroServidor s
@@ -132,6 +180,7 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
     public async Task DespedirAsync()
     {
         _ciclo?.Cancel();
+        Escuta?.Dispose();
 
         if (Espelho is null) return;
         try
@@ -149,6 +198,15 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         _ciclo?.Cancel();
         _ciclo?.Dispose();
         _ciclo = null;
+
+        _espera?.Cancel();
+        _espera?.Dispose();
+        _espera = null;
+
+        Escuta?.Dispose();
+        Escuta = null;
+
+        _vez.Dispose();
         Sessao.Dispose();
     }
 }
