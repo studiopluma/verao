@@ -90,8 +90,9 @@ Painel de edição (clique no cartão):
 
 **Módulo de Contatos — funcional.**
 
-- Lista em cartões largos, com todos os campos visíveis e editáveis na própria
-  linha; não há painel lateral aqui
+- Lista compacta e só de leitura, com nome, telefone e papel lado a lado
+- Clicar na linha abre a ficha do contato, com todos os campos editáveis;
+  não há painel lateral aqui, a ficha ocupa a tela e Esc volta para a lista
 - Pessoa física ou jurídica, com o rótulo do nome e do documento mudando junto
 - CPF e CNPJ conferidos pelos dígitos verificadores; o campo é marcado quando
   não fecha, mas nada é bloqueado

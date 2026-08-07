@@ -19,10 +19,14 @@ public partial class ContatoViewModel : ViewModelBase
 
     public int Id => _contato.Id;
 
-    [ObservableProperty] public partial string Nome { get; set; } = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Iniciais))]
+    public partial string Nome { get; set; } = "";
     [ObservableProperty] public partial string Documento { get; set; } = "";
     [ObservableProperty] public partial string Email { get; set; } = "";
-    [ObservableProperty] public partial string Telefone { get; set; } = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TelefoneNaLista))]
+    public partial string Telefone { get; set; } = "";
     [ObservableProperty] public partial string Cep { get; set; } = "";
     [ObservableProperty] public partial string Logradouro { get; set; } = "";
     [ObservableProperty] public partial string Numero { get; set; } = "";
@@ -39,7 +43,8 @@ public partial class ContatoViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EhCliente), nameof(EhFornecedor),
-                              nameof(EhColaborador), nameof(EhOutro))]
+                              nameof(EhColaborador), nameof(EhOutro),
+                              nameof(PapelTexto))]
     public partial PapelContato Papel { get; set; }
 
     /// <summary>Falso quando o documento foi preenchido mas não fecha a conta.</summary>
@@ -84,6 +89,17 @@ public partial class ContatoViewModel : ViewModelBase
     public bool EhOutro => Papel == PapelContato.Outro;
 
     public string Iniciais => Repositorio.Iniciais(Nome);
+
+    /// <summary>Traço quando não há telefone, para a coluna não ficar vazia.</summary>
+    public string TelefoneNaLista => string.IsNullOrWhiteSpace(Telefone) ? "—" : Telefone;
+
+    public string PapelTexto => Papel switch
+    {
+        PapelContato.Cliente => "Cliente",
+        PapelContato.Fornecedor => "Fornecedor",
+        PapelContato.Colaborador => "Colaborador",
+        _ => "Outro"
+    };
 
     [RelayCommand]
     private void DefinirTipo(string qual)

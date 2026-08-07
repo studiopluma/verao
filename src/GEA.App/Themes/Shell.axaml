@@ -1050,4 +1050,18 @@
         <Setter Property="FontSize" Value="11" />
     </Style>
 
+    <!-- Linha da lista de contatos: só leitura, clicável -->
+    <Style Selector="Border.linhaLista">
+        <Setter Property="Background" Value="{StaticResource CardSolid}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="16,13" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="Border.linhaLista:pointerover">
+        <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    </Style>
+
 </Styles>

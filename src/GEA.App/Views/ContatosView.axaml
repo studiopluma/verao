@@ -20,7 +20,8 @@
                                Foreground="{StaticResource OnAccentSoft}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Spacing="9" VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" Spacing="9" VerticalAlignment="Center"
+                            IsVisible="{Binding MostrandoLista}">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <CheckBox Classes="chipSituacao" Content="Todos"
                                   IsChecked="{Binding TodosOsPapeis, Mode=OneWay}"
@@ -45,181 +46,91 @@
                                 Command="{Binding NovoContatoCommand}" />
                     </StackPanel>
                 </StackPanel>
+
+                <!-- Na ficha, o cabeçalho vira a saída -->
+                <Button Grid.Column="1" Classes="ghost"
+                        Content="← voltar para a lista"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding EstaEditando}"
+                        Command="{Binding VoltarCommand}" />
             </Grid>
         </Border>
 
-        <!-- Lista vazia -->
-        <Border Classes="bento" Margin="0,0,18,18" Padding="40"
-                IsVisible="{Binding !TemContatos}" VerticalAlignment="Top">
-            <StackPanel Spacing="8" HorizontalAlignment="Center">
-                <TextBlock Text="Nenhum contato encontrado" FontSize="15" FontWeight="Bold"
-                           HorizontalAlignment="Center" />
-                <TextBlock Text="Ajuste a busca ou use “+ contato” para cadastrar."
-                           FontSize="12.5" HorizontalAlignment="Center"
-                           Foreground="{StaticResource TextSecondary}" />
-            </StackPanel>
-        </Border>
+        <!-- Os dois estados vivem no mesmo espaço. Precisam estar dentro de um
+             único filho do DockPanel: soltos, o primeiro seria ancorado à
+             esquerda e ocuparia só a largura do próprio conteúdo. -->
+        <Panel>
 
-        <!-- Lista -->
+        <!-- ===== Ficha do contato ===== -->
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
-                      IsVisible="{Binding TemContatos}">
-            <ItemsControl ItemsSource="{Binding Contatos}" Margin="0,0,18,18">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="12" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
+                      IsVisible="{Binding EstaEditando}">
+            <StackPanel Margin="0,0,18,18" Spacing="12">
+                <ContentControl Content="{Binding Editando}" />
 
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ContatoViewModel">
-                        <Border Classes="linhaContato">
-                            <StackPanel Spacing="14">
+                <Button Classes="secundario" HorizontalAlignment="Left"
+                        Content="Excluir contato" Click="Excluir_Click" />
+            </StackPanel>
+        </ScrollViewer>
 
-                                <!-- Identificação -->
-                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+        <!-- ===== Lista ===== -->
+        <Panel IsVisible="{Binding MostrandoLista}">
 
-                                    <Border Grid.Column="0" Classes="avatarGrande">
-                                        <TextBlock Text="{Binding Iniciais}" Classes="avatarTextoGrande" />
+            <Border Classes="bento" Margin="0,0,18,18" Padding="40"
+                    IsVisible="{Binding !TemContatos}" VerticalAlignment="Top">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nenhum contato encontrado" FontSize="15" FontWeight="Bold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Ajuste a busca ou use “+ contato” para cadastrar."
+                               FontSize="12.5" HorizontalAlignment="Center"
+                               Foreground="{StaticResource TextSecondary}" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding TemContatos}">
+                <ItemsControl ItemsSource="{Binding Contatos}" Margin="0,0,18,18">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ContatoViewModel">
+                            <Border Classes="linhaLista"
+                                    PointerPressed="Linha_PointerPressed">
+                                <Grid ColumnDefinitions="Auto,2*,1.2*,Auto" ColumnSpacing="16">
+
+                                    <Border Grid.Column="0" Classes="avatar">
+                                        <TextBlock Classes="avatarTexto" Text="{Binding Iniciais}" />
                                     </Border>
 
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="{Binding RotuloNome}" />
-                                        <TextBox Classes="linha titulo"
-                                                 Text="{Binding Nome, Mode=TwoWay}"
-                                                 LostFocus="Nome_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Nome}"
+                                               FontSize="13.5" FontWeight="Medium"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
 
-                                    <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
-                                        <TextBlock Classes="rotulo" Text="TIPO" />
-                                        <StackPanel Orientation="Horizontal">
-                                            <CheckBox Classes="chipClaro" Content="Física"
-                                                      IsChecked="{Binding EhFisica, Mode=OneWay}"
-                                                      Command="{Binding DefinirTipoCommand}" CommandParameter="fisica" />
-                                            <CheckBox Classes="chipClaro" Content="Jurídica"
-                                                      IsChecked="{Binding EhJuridica, Mode=OneWay}"
-                                                      Command="{Binding DefinirTipoCommand}" CommandParameter="juridica" />
-                                        </StackPanel>
-                                    </StackPanel>
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding TelefoneNaLista}"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center"
+                                               Foreground="{StaticResource TextSecondary}" />
 
-                                    <Button Grid.Column="3" Classes="apagarColuna"
-                                            VerticalAlignment="Top"
-                                            ToolTip.Tip="Excluir contato"
-                                            Click="Excluir_Click">
-                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
-                                    </Button>
+                                    <Border Grid.Column="3" Classes="selo"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Classes="seloTexto" Text="{Binding PapelTexto}" />
+                                    </Border>
                                 </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
 
-                                <!-- Papel -->
-                                <StackPanel Spacing="4">
-                                    <TextBlock Classes="rotulo" Text="PAPEL" />
-                                    <StackPanel Orientation="Horizontal">
-                                        <CheckBox Classes="chipClaro" Content="Cliente"
-                                                  IsChecked="{Binding EhCliente, Mode=OneWay}"
-                                                  Command="{Binding DefinirPapelCommand}" CommandParameter="cliente" />
-                                        <CheckBox Classes="chipClaro" Content="Fornecedor"
-                                                  IsChecked="{Binding EhFornecedor, Mode=OneWay}"
-                                                  Command="{Binding DefinirPapelCommand}" CommandParameter="fornecedor" />
-                                        <CheckBox Classes="chipClaro" Content="Colaborador"
-                                                  IsChecked="{Binding EhColaborador, Mode=OneWay}"
-                                                  Command="{Binding DefinirPapelCommand}" CommandParameter="colaborador" />
-                                        <CheckBox Classes="chipClaro" Content="Outro"
-                                                  IsChecked="{Binding EhOutro, Mode=OneWay}"
-                                                  Command="{Binding DefinirPapelCommand}" CommandParameter="outro" />
-                                    </StackPanel>
-                                </StackPanel>
-
-                                <!-- Documento e contato -->
-                                <Grid ColumnDefinitions="1.1*,1.4*,1*" ColumnSpacing="14">
-                                    <StackPanel Grid.Column="0" Spacing="4">
-                                        <Grid ColumnDefinitions="Auto,*">
-                                            <TextBlock Grid.Column="0" Classes="rotulo"
-                                                       Text="{Binding RotuloDocumento}" />
-                                            <TextBlock Grid.Column="1" Classes="aviso"
-                                                       Text="não confere"
-                                                       IsVisible="{Binding !DocumentoOk}" />
-                                        </Grid>
-                                        <TextBox Classes="linha"
-                                                 Classes.invalido="{Binding !DocumentoOk}"
-                                                 Text="{Binding Documento, Mode=TwoWay}"
-                                                 LostFocus="Documento_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="E-MAIL" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Email, Mode=TwoWay}"
-                                                 LostFocus="Texto_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-
-                                    <StackPanel Grid.Column="2" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="TELEFONE" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Telefone, Mode=TwoWay}"
-                                                 LostFocus="Telefone_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                </Grid>
-
-                                <!-- Endereço -->
-                                <Grid ColumnDefinitions="0.7*,2*,0.6*,0.9*" ColumnSpacing="14">
-                                    <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="CEP" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Cep, Mode=TwoWay}"
-                                                 LostFocus="Cep_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="LOGRADOURO" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Logradouro, Mode=TwoWay}"
-                                                 LostFocus="Texto_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="NÚMERO" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Numero, Mode=TwoWay}"
-                                                 LostFocus="Texto_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="3" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="COMPLEMENTO" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Complemento, Mode=TwoWay}"
-                                                 LostFocus="Texto_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                </Grid>
-
-                                <Grid ColumnDefinitions="1.2*,1.2*,0.5*,2*" ColumnSpacing="14">
-                                    <StackPanel Grid.Column="0" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="BAIRRO" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Bairro, Mode=TwoWay}"
-                                                 LostFocus="Texto_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="CIDADE" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Cidade, Mode=TwoWay}"
-                                                 LostFocus="Texto_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="UF" />
-                                        <TextBox Classes="linha" MaxLength="2"
-                                                 Text="{Binding Uf, Mode=TwoWay}"
-                                                 LostFocus="Uf_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="3" Spacing="4">
-                                        <TextBlock Classes="rotulo" Text="OBSERVAÇÕES" />
-                                        <TextBox Classes="linha"
-                                                 Text="{Binding Observacoes, Mode=TwoWay}"
-                                                 LostFocus="Texto_LostFocus" KeyDown="Campo_KeyDown" />
-                                    </StackPanel>
-                                </Grid>
-
-                            </StackPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+        </Panel>
     </DockPanel>
 </UserControl>

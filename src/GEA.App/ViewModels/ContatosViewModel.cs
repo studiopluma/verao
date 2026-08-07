@@ -19,10 +19,21 @@ public partial class ContatosViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Busca { get; set; } = "";
 
+    /// <summary>
+    /// Contato aberto na ficha. Nulo significa que a lista está à mostra.
+    /// A lista e a ficha são a mesma tela em dois estados, não duas telas.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstaEditando), nameof(MostrandoLista))]
+    public partial ContatoViewModel? Editando { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TodosOsPapeis), nameof(SoClientes),
                               nameof(SoFornecedores), nameof(SoColaboradores))]
     public partial PapelContato? PapelFiltrado { get; set; }
+
+    public bool EstaEditando => Editando is not null;
+    public bool MostrandoLista => Editando is null;
 
     public bool TemContatos => Total > 0;
     public string Resumo => Total == 1 ? "1 contato" : $"{Total} contatos";
@@ -74,12 +85,33 @@ public partial class ContatosViewModel : ViewModelBase
         Busca = "";
         PapelFiltrado = null;
 
-        _repo.CriarContato();
+        var id = _repo.CriarContato();
+        Carregar();
+
+        // Abre a ficha em seguida: um contato novo só tem o nome provisório,
+        // então a lista não teria nada de útil para mostrar.
+        Editando = Contatos.FirstOrDefault(c => c.Id == id);
+    }
+
+    public void Abrir(ContatoViewModel contato) => Editando = contato;
+
+    /// <summary>
+    /// Fecha a ficha. Grava o que estiver pendente e recarrega, para que nome
+    /// e telefone alterados apareçam já corrigidos na lista.
+    /// </summary>
+    [RelayCommand]
+    private void Voltar()
+    {
+        Editando?.ConfirmarTudo();
+        Editando = null;
         Carregar();
     }
 
     public void Excluir(ContatoViewModel contato)
     {
+        if (Editando?.Id == contato.Id)
+            Editando = null;
+
         _repo.ExcluirContato(contato.Id);
         Carregar();
     }
