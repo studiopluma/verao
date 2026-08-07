@@ -27,7 +27,9 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     public int Id => _tarefa.Id;
 
     public List<Projeto> Projetos { get; }
-    public List<Membro> Membros { get; }
+
+    /// <summary>Integrantes oferecidos na busca do responsável.</summary>
+    public ObservableCollection<Membro> Membros { get; } = [];
 
     public ObservableCollection<ItemChecklistViewModel> Checklist { get; } = [];
 
@@ -41,7 +43,17 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     public partial Projeto? Projeto { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResponsavelVinculado), nameof(PodeCriarMembro),
+                              nameof(SituacaoResponsavel))]
     public partial Membro? Responsavel { get; set; }
+
+    /// <summary>
+    /// Texto digitado no campo de responsável. Pode ser alguém da equipe ou um
+    /// nome solto, do mesmo jeito que o cliente no painel de projeto.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeCriarMembro), nameof(SituacaoResponsavel))]
+    public partial string TextoResponsavel { get; set; } = "";
 
     [ObservableProperty]
     public partial Prioridade Prioridade { get; set; }
@@ -62,12 +74,13 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
         _aoMudar = aoMudar;
 
         Projetos = repo.ListarProjetos();
-        Membros = repo.ListarMembros();
+        RecarregarMembros();
 
         Titulo = tarefa.Titulo;
         Descricao = tarefa.Descricao;
         Projeto = Projetos.FirstOrDefault(p => p.Id == tarefa.ProjetoId);
         Responsavel = Membros.FirstOrDefault(m => m.Id == tarefa.MembroId);
+        TextoResponsavel = Responsavel?.Nome ?? "";
         Prioridade = tarefa.Prioridade;
         Prazo = tarefa.Prazo?.ToDateTime(TimeOnly.MinValue);
 
@@ -106,7 +119,67 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     // ---------------------------------------- campos que gravam ao mudar
 
     partial void OnProjetoChanged(Projeto? value) => Gravar();
-    partial void OnResponsavelChanged(Membro? value) => Gravar();
+    partial void OnResponsavelChanged(Membro? value)
+    {
+        if (value is not null)
+            TextoResponsavel = value.Nome;
+
+        Gravar();
+    }
+
+    public bool ResponsavelVinculado => Responsavel is not null;
+
+    public bool PodeCriarMembro =>
+        !string.IsNullOrWhiteSpace(TextoResponsavel) && Responsavel is null;
+
+    public string SituacaoResponsavel => Responsavel is not null
+        ? "integrante da equipe"
+        : string.IsNullOrWhiteSpace(TextoResponsavel)
+            ? ""
+            : "não está na equipe";
+
+    /// <summary>Fecha o campo de responsável, aceitando nome digitado por extenso.</summary>
+    public void ConfirmarResponsavel()
+    {
+        TextoResponsavel = TextoResponsavel.Trim();
+
+        Responsavel ??= Membros.FirstOrDefault(
+            m => string.Equals(m.Nome, TextoResponsavel, StringComparison.CurrentCultureIgnoreCase));
+
+        if (string.IsNullOrEmpty(TextoResponsavel))
+            Responsavel = null;
+
+        Gravar();
+    }
+
+    /// <summary>
+    /// Cadastra o nome digitado como integrante e já o atribui. Evita sair da
+    /// tarefa no meio da distribuição do trabalho.
+    /// </summary>
+    [RelayCommand]
+    private void CriarMembroResponsavel()
+    {
+        var nome = TextoResponsavel.Trim();
+        if (string.IsNullOrEmpty(nome))
+            return;
+
+        var id = _repo.CriarMembro(nome);
+        RecarregarMembros();
+        Responsavel = Membros.FirstOrDefault(m => m.Id == id);
+    }
+
+    /// <summary>Chamado quando a equipe muda em outro módulo.</summary>
+    public void RecarregarMembros()
+    {
+        var atual = Responsavel?.Id;
+
+        Membros.Clear();
+        foreach (var m in _repo.ListarMembros())
+            Membros.Add(m);
+
+        if (atual is { } id)
+            Responsavel = Membros.FirstOrDefault(m => m.Id == id) ?? Responsavel;
+    }
 
     partial void OnPrazoChanged(DateTime? value)
     {

@@ -74,6 +74,16 @@ public partial class TarefasViewModel : ViewModelBase
         Carregar();
     }
 
+    /// <summary>
+    /// Chamada pelo módulo de Equipe quando alguém entra, sai ou muda de nome,
+    /// para o campo de responsável nunca oferecer quem não existe mais.
+    /// </summary>
+    public void RecarregarEquipe()
+    {
+        Edicao?.RecarregarMembros();
+        Carregar();
+    }
+
     partial void OnProjetoFiltradoChanged(Projeto? value) => Carregar();
 
     public void Carregar()

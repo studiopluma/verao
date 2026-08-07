@@ -83,7 +83,8 @@ Quadro:
 
 Painel de edição (clique no cartão):
 
-- Título, descrição, projeto, responsável, prioridade e prazo
+- Título, descrição, prioridade e prazo
+- Projeto e responsável com busca; quem não existe pode ser cadastrado ali mesmo
 - Checklist com marcar, editar, reordenar arrastando, adicionar e remover
 - Sem botão salvar: cada campo grava ao sair dele
 - Fecha com Esc, com o X ou clicando fora
@@ -101,10 +102,18 @@ Painel de edição (clique no cartão):
 - Busca por nome, e-mail, cidade, bairro, documento ou telefone
 - Filtro por papel: cliente, fornecedor ou colaborador
 
+**Módulo de Equipe — funcional.**
+
+- Mesmo formato de Contatos: lista compacta e ficha completa ao clicar
+- Cargo ou função em texto livre, sem lista fechada
+- Integrante desligado some das listas de escolha, mas continua na tela e no
+  histórico das tarefas
+- Excluir um integrante não apaga as tarefas dele, apenas as deixa sem responsável
+
 **Demais módulos** — apenas a tela de plano, sem funcionalidade.
 
 ## Próximos passos
 
-1. Módulo de Equipe: cadastro de membros, hoje só existe o registro semeado
-2. Módulo de Cronograma (Gantt) sobre a mesma base de dados
-3. Vincular cliente do projeto ao futuro módulo de Contatos, hoje é texto livre
+1. Módulo de Cronograma (Gantt) sobre a mesma base de dados
+2. Módulo de Tempo: contador de horas por tarefa e por projeto
+3. Módulo de Documentos: modelos preenchidos com dados de projeto e contato

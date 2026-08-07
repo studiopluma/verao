@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GEA.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="GEA.App.Views.EquipeView"
+             x:DataType="vm:EquipeViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Equipe" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="Quem executa o trabalho no escritório."
+                               FontSize="12" Margin="0,6,0,0"
+                               Foreground="{StaticResource OnAccentSoft}" />
+                </StackPanel>
+
+                <Button Grid.Column="1" Classes="ghost" Content="+ integrante"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding MostrandoLista}"
+                        Command="{Binding NovoMembroCommand}" />
+
+                <Button Grid.Column="1" Classes="ghost" Content="← voltar para a lista"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding EstaEditando}"
+                        Command="{Binding VoltarCommand}" />
+            </Grid>
+        </Border>
+
+        <Panel>
+
+            <!-- Ficha -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding EstaEditando}">
+                <StackPanel Margin="0,0,18,18" Spacing="12">
+                    <ContentControl Content="{Binding Editando}" />
+                    <Button Classes="secundario" HorizontalAlignment="Left"
+                            Content="Excluir integrante" Click="Excluir_Click" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Lista -->
+            <Panel IsVisible="{Binding MostrandoLista}">
+
+                <Border Classes="bento" Margin="0,0,18,18" Padding="40"
+                        IsVisible="{Binding !TemMembros}" VerticalAlignment="Top">
+                    <StackPanel Spacing="8" HorizontalAlignment="Center">
+                        <TextBlock Text="Nenhum integrante cadastrado" FontSize="15" FontWeight="Bold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Use “+ integrante” para cadastrar o primeiro."
+                                   FontSize="12.5" HorizontalAlignment="Center"
+                                   Foreground="{StaticResource TextSecondary}" />
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding TemMembros}">
+                    <ItemsControl ItemsSource="{Binding Membros}" Margin="0,0,18,18">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MembroViewModel">
+                                <Border Classes="linhaLista"
+                                        Classes.apagado="{Binding !Ativo}"
+                                        PointerPressed="Linha_PointerPressed">
+                                    <Grid ColumnDefinitions="Auto,2*,1.3*,1.2*,Auto" ColumnSpacing="16">
+
+                                        <Border Grid.Column="0" Classes="avatar">
+                                            <TextBlock Classes="avatarTexto" Text="{Binding Iniciais}" />
+                                        </Border>
+
+                                        <TextBlock Grid.Column="1" Text="{Binding Nome}"
+                                                   FontSize="13.5" FontWeight="Medium"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+
+                                        <TextBlock Grid.Column="2" Text="{Binding CargoNaLista}"
+                                                   FontSize="12.5"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource TextSecondary}" />
+
+                                        <TextBlock Grid.Column="3" Text="{Binding TelefoneNaLista}"
+                                                   FontSize="12.5"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{StaticResource TextSecondary}" />
+
+                                        <Border Grid.Column="4" Classes="selo"
+                                                Classes.arquivado="{Binding !Ativo}"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Classes="seloTexto" Text="{Binding SituacaoTexto}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+        </Panel>
+    </DockPanel>
+</UserControl>

@@ -9,7 +9,7 @@ namespace GEA.Data;
 /// </summary>
 public static class Esquema
 {
-    private const int VersaoAtual = 6;
+    private const int VersaoAtual = 7;
 
     public static void Garantir(Banco banco)
     {
@@ -38,6 +38,9 @@ public static class Esquema
 
         if (versao < 6)
             Versao6(con, tx);
+
+        if (versao < 7)
+            Versao7(con, tx);
 
         GravarVersao(con, tx, VersaoAtual);
         tx.Commit();
@@ -239,6 +242,36 @@ public static class Esquema
                                   WHERE c.nome = projeto.cliente LIMIT 1)
              WHERE cliente <> '';
             """);
+    }
+
+    /// <summary>
+    /// O membro deixa de ser só um nome e vira uma ficha: cargo, contato,
+    /// documento e endereço. A tabela é a mesma, então o responsável já
+    /// gravado nas tarefas continua apontando para o mesmo registro.
+    /// </summary>
+    private static void Versao7(SqliteConnection con, SqliteTransaction tx)
+    {
+        Executar(con, tx, """
+            ALTER TABLE membro ADD COLUMN cargo       TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN telefone    TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN documento   TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN cep         TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN logradouro  TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN numero      TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN complemento TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN bairro      TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN cidade      TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN uf          TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN observacoes TEXT NOT NULL DEFAULT '';
+            ALTER TABLE membro ADD COLUMN criado_em   TEXT NOT NULL DEFAULT '';
+            """);
+
+        // Registros anteriores não tinham data de criação.
+        using var cmd = con.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = "UPDATE membro SET criado_em = $agora WHERE criado_em = '';";
+        cmd.Parameters.AddWithValue("$agora", DateTime.Now.ToString("o"));
+        cmd.ExecuteNonQuery();
     }
 
     private static int? EscalarInt(SqliteConnection con, SqliteTransaction tx, string sql)

@@ -277,16 +277,45 @@
 
                             <StackPanel Spacing="6">
                                 <TextBlock Classes="rotulo" Text="RESPONSÁVEL" />
-                                <ComboBox Classes="campo"
-                                          HorizontalAlignment="Stretch"
-                                          ItemsSource="{Binding Edicao.Membros}"
-                                          SelectedItem="{Binding Edicao.Responsavel, Mode=TwoWay}">
-                                    <ComboBox.ItemTemplate>
+
+                                <!-- Busca sobre a equipe, aceitando também um
+                                     nome que ainda não foi cadastrado. -->
+                                <AutoCompleteBox Classes="campo"
+                                                 FilterMode="ContainsOrdinal"
+                                                 MinimumPrefixLength="0"
+                                                 MaxDropDownHeight="220"
+                                                 PlaceholderText="buscar ou digitar"
+                                                 ItemsSource="{Binding Edicao.Membros}"
+                                                 ValueMemberBinding="{Binding Nome}"
+                                                 Text="{Binding Edicao.TextoResponsavel, Mode=TwoWay}"
+                                                 SelectedItem="{Binding Edicao.Responsavel, Mode=TwoWay}"
+                                                 LostFocus="Responsavel_LostFocus"
+                                                 KeyDown="Responsavel_KeyDown">
+                                    <AutoCompleteBox.ItemTemplate>
                                         <DataTemplate x:DataType="modelos:Membro">
-                                            <TextBlock Text="{Binding Nome}" />
+                                            <StackPanel Spacing="1" Margin="0,2">
+                                                <TextBlock Text="{Binding Nome}" FontSize="12.5" />
+                                                <TextBlock Text="{Binding Cargo}"
+                                                           FontSize="10.5"
+                                                           Foreground="{StaticResource TextMuted}" />
+                                            </StackPanel>
                                         </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
+                                    </AutoCompleteBox.ItemTemplate>
+                                </AutoCompleteBox>
+
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Edicao.SituacaoResponsavel}"
+                                               Classes="dica"
+                                               Classes.ligado="{Binding Edicao.ResponsavelVinculado}"
+                                               VerticalAlignment="Center" />
+
+                                    <Button Grid.Column="1"
+                                            Classes="secundario compacto"
+                                            Content="cadastrar integrante"
+                                            IsVisible="{Binding Edicao.PodeCriarMembro}"
+                                            Command="{Binding Edicao.CriarMembroResponsavelCommand}" />
+                                </Grid>
                             </StackPanel>
 
                             <StackPanel Spacing="6">

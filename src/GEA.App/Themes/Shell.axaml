@@ -1064,4 +1064,8 @@
         <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
     </Style>
 
+    <Style Selector="Border.linhaLista.apagado">
+        <Setter Property="Opacity" Value="0.55" />
+    </Style>
+
 </Styles>

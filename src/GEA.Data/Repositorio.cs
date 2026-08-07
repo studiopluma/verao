@@ -255,29 +255,58 @@ public sealed class Repositorio(Banco banco)
 
     // ---------------------------------------------------------------- membros
 
-    public List<Membro> ListarMembros()
+    private const string CamposMembro =
+        "id, nome, cargo, iniciais, email, telefone, documento, cep, logradouro, " +
+        "numero, complemento, bairro, cidade, uf, observacoes, ativo, criado_em";
+
+    private static Membro LerMembro(SqliteDataReader r) => new()
+    {
+        Id = r.GetInt32(0),
+        Nome = r.GetString(1),
+        Cargo = r.GetString(2),
+        Iniciais = r.GetString(3),
+        Email = r.GetString(4),
+        Telefone = r.GetString(5),
+        Documento = r.GetString(6),
+        Cep = r.GetString(7),
+        Logradouro = r.GetString(8),
+        Numero = r.GetString(9),
+        Complemento = r.GetString(10),
+        Bairro = r.GetString(11),
+        Cidade = r.GetString(12),
+        Uf = r.GetString(13),
+        Observacoes = r.GetString(14),
+        Ativo = r.GetInt32(15) == 1,
+        CriadoEm = DateTime.Parse(r.GetString(16))
+    };
+
+    public List<Membro> ListarMembros(bool incluirInativos = false)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = "SELECT id, nome, iniciais, email, ativo FROM membro WHERE ativo = 1 ORDER BY nome;";
+        cmd.CommandText = incluirInativos
+            ? $"SELECT {CamposMembro} FROM membro ORDER BY ativo DESC, nome;"
+            : $"SELECT {CamposMembro} FROM membro WHERE ativo = 1 ORDER BY nome;";
 
         var lista = new List<Membro>();
         using var r = cmd.ExecuteReader();
         while (r.Read())
-        {
-            lista.Add(new Membro
-            {
-                Id = r.GetInt32(0),
-                Nome = r.GetString(1),
-                Iniciais = r.GetString(2),
-                Email = r.GetString(3),
-                Ativo = r.GetInt32(4) == 1
-            });
-        }
+            lista.Add(LerMembro(r));
         return lista;
     }
 
-    public int CriarMembro(string nome, string iniciais = "", string email = "")
+    public Membro? ObterMembro(int id)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = $"SELECT {CamposMembro} FROM membro WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+
+        using var r = cmd.ExecuteReader();
+        return r.Read() ? LerMembro(r) : null;
+    }
+
+    public int CriarMembro(string nome = "Novo integrante", string iniciais = "", string email = "")
     {
         if (string.IsNullOrWhiteSpace(iniciais))
             iniciais = Iniciais(nome);
@@ -285,14 +314,69 @@ public sealed class Repositorio(Banco banco)
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO membro (nome, iniciais, email, ativo)
-            VALUES ($nome, $iniciais, $email, 1);
+            INSERT INTO membro (nome, iniciais, email, ativo, criado_em)
+            VALUES ($nome, $iniciais, $email, 1, $criado);
             SELECT last_insert_rowid();
             """;
         cmd.Parameters.AddWithValue("$nome", nome);
         cmd.Parameters.AddWithValue("$iniciais", iniciais);
         cmd.Parameters.AddWithValue("$email", email);
+        cmd.Parameters.AddWithValue("$criado", DateTime.Now.ToString("o"));
         return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    public void SalvarMembro(Membro m)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            UPDATE membro
+               SET nome = $nome, cargo = $cargo, iniciais = $iniciais, email = $email,
+                   telefone = $telefone, documento = $documento, cep = $cep,
+                   logradouro = $logradouro, numero = $numero, complemento = $complemento,
+                   bairro = $bairro, cidade = $cidade, uf = $uf,
+                   observacoes = $observacoes, ativo = $ativo
+             WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$nome", m.Nome);
+        cmd.Parameters.AddWithValue("$cargo", m.Cargo);
+        cmd.Parameters.AddWithValue("$iniciais", m.Iniciais);
+        cmd.Parameters.AddWithValue("$email", m.Email);
+        cmd.Parameters.AddWithValue("$telefone", m.Telefone);
+        cmd.Parameters.AddWithValue("$documento", m.Documento);
+        cmd.Parameters.AddWithValue("$cep", m.Cep);
+        cmd.Parameters.AddWithValue("$logradouro", m.Logradouro);
+        cmd.Parameters.AddWithValue("$numero", m.Numero);
+        cmd.Parameters.AddWithValue("$complemento", m.Complemento);
+        cmd.Parameters.AddWithValue("$bairro", m.Bairro);
+        cmd.Parameters.AddWithValue("$cidade", m.Cidade);
+        cmd.Parameters.AddWithValue("$uf", m.Uf);
+        cmd.Parameters.AddWithValue("$observacoes", m.Observacoes);
+        cmd.Parameters.AddWithValue("$ativo", m.Ativo ? 1 : 0);
+        cmd.Parameters.AddWithValue("$id", m.Id);
+        cmd.ExecuteNonQuery();
+    }
+
+    public int ContarTarefasDoMembro(int membroId)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM tarefa WHERE membro_id = $id;";
+        cmd.Parameters.AddWithValue("$id", membroId);
+        return Convert.ToInt32(cmd.ExecuteScalar());
+    }
+
+    /// <summary>
+    /// Remove o integrante. As tarefas dele não são apagadas: ficam sem
+    /// responsável, do mesmo jeito que acontece ao excluir um projeto.
+    /// </summary>
+    public void ExcluirMembro(int id)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = "DELETE FROM membro WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
     }
 
     public static string Iniciais(string nome)
@@ -682,7 +766,7 @@ public sealed class Repositorio(Banco banco)
         if (Convert.ToInt32(conta.ExecuteScalar()) > 0)
             return;
 
-        var membro = CriarMembro("Mayckon", "MV");
+        var membro = CriarMembro("Mayckon Vares", "MV");
         var casa = CriarProjeto("Residência Vila Nova", "RVN", "Família Duarte");
         var loja = CriarProjeto("Reforma Loja Centro", "RLC", "Ótica Miraflores");
 

@@ -42,13 +42,11 @@ public partial class MainViewModel : ViewModelBase
 
         Sections.Add(new NavSection { Title = "Projetos", Conteudo = projetos });
 
-        Adicionar("Equipe", "Quem executa o trabalho e a carga de cada um.",
-        [
-            "Cadastro de membros com função e contato",
-            "Distribuição das tarefas entre as pessoas",
-            "Horas lançadas por membro e por período",
-            "Base para o acesso de cada um quando houver login"
-        ]);
+        Sections.Add(new NavSection
+        {
+            Title = "Equipe",
+            Conteudo = new EquipeViewModel(repo, tarefas.RecarregarEquipe)
+        });
 
         Sections.Add(new NavSection { Title = "Tarefas", Conteudo = tarefas });
 
