@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using GEA.Data;
 using GEA.Data.Servidor;
 
@@ -21,6 +22,23 @@ public partial class MainViewModel : ViewModelBase
 
     private readonly CronogramaViewModel? _cronograma;
     private readonly TarefasViewModel? _tarefas;
+
+    private readonly Sessao? _sessao;
+    private readonly Action? _aoSair;
+
+    /// <summary>Sem servidor não há de onde sair: é o caso do pré-visualizador.</summary>
+    public bool PodeSair => _sessao is not null;
+
+    /// <summary>
+    /// O mesmo caminho do botão em Configurações. Aqui ele existe porque sair
+    /// é a única ação da conta que se procura sem saber onde ela mora.
+    /// </summary>
+    [RelayCommand]
+    private void Sair()
+    {
+        _sessao?.Sair();
+        _aoSair?.Invoke();
+    }
 
     /// <summary>
     /// Clicar numa barra do cronograma leva ao quadro, com a tarefa aberta.
@@ -54,6 +72,9 @@ public partial class MainViewModel : ViewModelBase
         // O nome do escritório e o de quem está usando vêm do servidor, que é
         // quem sabe a resposta. O banco local só responde no pré-visualizador
         // do editor, que abre sem sessão nenhuma.
+        _sessao = sessao;
+        _aoSair = aoSair;
+
         Escritorio = sessao?.NomeEmpresa
                      ?? repo.LerConfig("escritorio.nome", "Escritório de Exemplo");
         Usuario = sessao?.NomeUsuario
