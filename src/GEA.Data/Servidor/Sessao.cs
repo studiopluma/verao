@@ -1,0 +1,345 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace GEA.Data.Servidor;
+
+/// <summary>Quem está usando o aplicativo.</summary>
+public sealed record UsuarioLogado(Guid Id, string Email);
+
+/// <summary>
+/// Autenticação e chamadas ao servidor.
+///
+/// Todo acesso a dado passa por aqui, sempre com o token de quem está logado.
+/// É o token que diz ao banco qual escritório é o seu; sem ele, as políticas
+/// não deixam ler nada.
+/// </summary>
+public sealed class Sessao : IDisposable
+{
+    private readonly ConfigServidor _config;
+    private readonly GuardaSessao _guarda;
+    private readonly HttpClient _http;
+
+    private string? _acesso;
+    private string? _renovacao;
+    private DateTimeOffset _expiraEm = DateTimeOffset.MinValue;
+
+    public UsuarioLogado? Usuario { get; private set; }
+    public bool Autenticado => Usuario is not null;
+
+    /// <summary>Escritório do usuário. Nulo enquanto ele não pertence a nenhum.</summary>
+    public Guid? EmpresaId { get; private set; }
+    public string? NomeEmpresa { get; private set; }
+    public bool EhAdministrador { get; private set; }
+
+    public bool PrecisaEscolherEscritorio => Autenticado && EmpresaId is null;
+
+    public Sessao(ConfigServidor? config = null, GuardaSessao? guarda = null, HttpClient? http = null)
+    {
+        _config = config ?? ConfigServidor.Carregar();
+        _guarda = guarda ?? new GuardaSessao();
+        _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+    }
+
+    // ---------------------------------------------------------------- entrada
+
+    public async Task CadastrarAsync(string email, string senha, CancellationToken ct = default)
+    {
+        var r = await AuthAsync("/signup", new { email, password = senha }, ct);
+        AplicarTokens(r);
+        await CarregarPerfilAsync(ct);
+    }
+
+    public async Task EntrarAsync(string email, string senha, CancellationToken ct = default)
+    {
+        var r = await AuthAsync("/token?grant_type=password", new { email, password = senha }, ct);
+        AplicarTokens(r);
+        await CarregarPerfilAsync(ct);
+    }
+
+    /// <summary>
+    /// Tenta reaproveitar a sessão da última vez. Devolve falso quando não há
+    /// nada guardado ou quando a credencial não vale mais — nos dois casos a
+    /// tela de entrada deve aparecer.
+    /// </summary>
+    public async Task<bool> TentarRetomarAsync(CancellationToken ct = default)
+    {
+        var guardado = _guarda.Ler();
+        if (guardado is null)
+            return false;
+
+        try
+        {
+            var r = await AuthAsync("/token?grant_type=refresh_token",
+                                    new { refresh_token = guardado.Value.RefreshToken }, ct);
+            AplicarTokens(r);
+            await CarregarPerfilAsync(ct);
+            return true;
+        }
+        catch (ErroServidor e) when (!e.SemConexao)
+        {
+            _guarda.Apagar();
+            return false;
+        }
+    }
+
+    public void Sair()
+    {
+        _guarda.Apagar();
+        _acesso = _renovacao = null;
+        _expiraEm = DateTimeOffset.MinValue;
+        Usuario = null;
+        EmpresaId = null;
+        NomeEmpresa = null;
+        EhAdministrador = false;
+    }
+
+    // ------------------------------------------------------- escritório
+
+    public async Task<Guid> CriarEscritorioAsync(
+        string nome, string nomeUsuario, string cnpj = "", string moeda = "BRL",
+        CancellationToken ct = default)
+    {
+        var id = await RpcAsync<Guid>("criar_empresa", new
+        {
+            p_nome = nome,
+            p_nome_usuario = nomeUsuario,
+            p_cnpj = cnpj,
+            p_moeda = moeda
+        }, ct);
+
+        await CarregarPerfilAsync(ct);
+        return id;
+    }
+
+    public async Task<Guid> AceitarConviteAsync(string codigo, string nomeUsuario,
+                                                CancellationToken ct = default)
+    {
+        var id = await RpcAsync<Guid>("aceitar_convite", new
+        {
+            p_codigo = codigo,
+            p_nome_usuario = nomeUsuario
+        }, ct);
+
+        await CarregarPerfilAsync(ct);
+        return id;
+    }
+
+    public Task<string> CriarConviteAsync(string email, CancellationToken ct = default) =>
+        RpcAsync<string>("criar_convite", new { p_email = email }, ct);
+
+    // ------------------------------------------------------------ requisições
+
+    public async Task<T?> ObterAsync<T>(string caminho, CancellationToken ct = default) =>
+        await EnviarAsync<T>(HttpMethod.Get, caminho, null, ct);
+
+    public Task<T?> EnviarAsync<T>(HttpMethod metodo, string caminho, object? corpo,
+                                   CancellationToken ct = default) =>
+        ComTokenValidoAsync(async () =>
+        {
+            using var req = new HttpRequestMessage(metodo, _config.UrlRest + caminho);
+            if (corpo is not null)
+                req.Content = JsonContent.Create(corpo);
+
+            // Devolve a linha gravada, para o aplicativo não precisar reler.
+            if (metodo != HttpMethod.Get)
+                req.Headers.Add("Prefer", "return=representation");
+
+            return await ExecutarAsync<T>(req, ct);
+        }, ct);
+
+    public Task<T> RpcAsync<T>(string funcao, object argumentos, CancellationToken ct = default) =>
+        ComTokenValidoAsync(async () =>
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"{_config.UrlRest}/rpc/{funcao}")
+            {
+                Content = JsonContent.Create(argumentos)
+            };
+
+            var r = await ExecutarAsync<T>(req, ct);
+            return r!;
+        }, ct);
+
+    // --------------------------------------------------------------- interno
+
+    private async Task<T> ComTokenValidoAsync<T>(Func<Task<T>> acao, CancellationToken ct)
+    {
+        await GarantirTokenAsync(ct);
+
+        try
+        {
+            return await acao();
+        }
+        catch (ErroServidor e) when (e.NaoAutenticado)
+        {
+            // O token pode ter sido invalidado antes do prazo. Uma tentativa
+            // de renovação, e só.
+            await RenovarAsync(ct);
+            return await acao();
+        }
+    }
+
+    private async Task GarantirTokenAsync(CancellationToken ct)
+    {
+        if (_acesso is null)
+            throw new ErroServidor(401, null, "É preciso entrar na sua conta.");
+
+        // Renova um minuto antes de vencer, para não perder a chamada no limite.
+        if (DateTimeOffset.UtcNow > _expiraEm.AddMinutes(-1))
+            await RenovarAsync(ct);
+    }
+
+    private async Task RenovarAsync(CancellationToken ct)
+    {
+        if (_renovacao is null)
+            throw new ErroServidor(401, null, "Sua sessão expirou. Entre de novo.");
+
+        var r = await AuthAsync("/token?grant_type=refresh_token",
+                                new { refresh_token = _renovacao }, ct);
+        AplicarTokens(r);
+    }
+
+    private sealed record RespostaAuth(
+        [property: JsonPropertyName("access_token")] string? AccessToken,
+        [property: JsonPropertyName("refresh_token")] string? RefreshToken,
+        [property: JsonPropertyName("expires_in")] int ExpiresIn,
+        [property: JsonPropertyName("user")] UsuarioAuth? User);
+
+    private sealed record UsuarioAuth(
+        [property: JsonPropertyName("id")] Guid Id,
+        [property: JsonPropertyName("email")] string? Email);
+
+    private async Task<RespostaAuth> AuthAsync(string caminho, object corpo, CancellationToken ct)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, _config.UrlAuth + caminho)
+        {
+            Content = JsonContent.Create(corpo)
+        };
+
+        var r = await ExecutarAsync<RespostaAuth>(req, ct, semToken: true);
+        return r ?? throw new ErroServidor(500, null, "O servidor devolveu uma resposta vazia.");
+    }
+
+    private void AplicarTokens(RespostaAuth r)
+    {
+        if (string.IsNullOrWhiteSpace(r.AccessToken))
+            throw new ErroServidor(401, null, "O servidor não devolveu credencial de acesso.");
+
+        _acesso = r.AccessToken;
+        _renovacao = r.RefreshToken ?? _renovacao;
+        _expiraEm = DateTimeOffset.UtcNow.AddSeconds(r.ExpiresIn > 0 ? r.ExpiresIn : 3600);
+
+        if (r.User is { } u)
+            Usuario = new UsuarioLogado(u.Id, u.Email ?? "");
+
+        if (_renovacao is not null && Usuario is not null)
+            _guarda.Salvar(_renovacao, Usuario.Email);
+    }
+
+    private sealed record PerfilLido(
+        [property: JsonPropertyName("empresa_id")] Guid EmpresaId,
+        [property: JsonPropertyName("admin")] bool Admin,
+        [property: JsonPropertyName("empresa")] EmpresaLida? Empresa);
+
+    private sealed record EmpresaLida([property: JsonPropertyName("nome")] string Nome);
+
+    /// <summary>
+    /// Descobre a qual escritório a conta pertence. Não pertencer a nenhum é
+    /// situação normal: acabou de se cadastrar e ainda vai criar ou aceitar
+    /// convite.
+    /// </summary>
+    private async Task CarregarPerfilAsync(CancellationToken ct)
+    {
+        EmpresaId = null;
+        NomeEmpresa = null;
+        EhAdministrador = false;
+
+        if (Usuario is null)
+            return;
+
+        var perfis = await EnviarAsync<List<PerfilLido>>(
+            HttpMethod.Get,
+            $"/perfil?select=empresa_id,admin,empresa(nome)&id=eq.{Usuario.Id}",
+            null, ct);
+
+        if (perfis is { Count: > 0 })
+        {
+            EmpresaId = perfis[0].EmpresaId;
+            EhAdministrador = perfis[0].Admin;
+            NomeEmpresa = perfis[0].Empresa?.Nome;
+        }
+    }
+
+    private async Task<T?> ExecutarAsync<T>(HttpRequestMessage req, CancellationToken ct,
+                                            bool semToken = false)
+    {
+        req.Headers.TryAddWithoutValidation("apikey", _config.ChavePublica);
+        req.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer", semToken || _acesso is null ? _config.ChavePublica : _acesso);
+
+        HttpResponseMessage resp;
+        try
+        {
+            resp = await _http.SendAsync(req, ct);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            throw ErroServidor.DeRede(e);
+        }
+
+        using (resp)
+        {
+            var texto = await resp.Content.ReadAsStringAsync(ct);
+
+            if (!resp.IsSuccessStatusCode)
+                throw Traduzir((int)resp.StatusCode, texto);
+
+            if (string.IsNullOrWhiteSpace(texto))
+                return default;
+
+            try
+            {
+                return JsonSerializer.Deserialize<T>(texto);
+            }
+            catch (JsonException)
+            {
+                throw new ErroServidor((int)resp.StatusCode, null,
+                    "O servidor devolveu uma resposta que o aplicativo não entendeu.");
+            }
+        }
+    }
+
+    private static ErroServidor Traduzir(int status, string corpo)
+    {
+        string? codigo = null, mensagem = null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(corpo);
+            var raiz = doc.RootElement;
+
+            if (raiz.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
+                codigo = c.GetString();
+
+            foreach (var campo in new[] { "message", "msg", "error_description", "error" })
+            {
+                if (raiz.TryGetProperty(campo, out var m) && m.ValueKind == JsonValueKind.String)
+                {
+                    mensagem = m.GetString();
+                    break;
+                }
+            }
+        }
+        catch
+        {
+            // Resposta que não é JSON: fica só o código de status.
+        }
+
+        return ErroServidor.Da(status, codigo, mensagem);
+    }
+
+    public void Dispose() => _http.Dispose();
+}
