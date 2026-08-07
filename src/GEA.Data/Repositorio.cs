@@ -57,10 +57,13 @@ public sealed class Repositorio(Banco banco)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
+        // O identificador só vale para linha nova: se a chave já existe, a
+        // linha mantém o dela — é assim que o servidor reconhece a mesma.
         cmd.CommandText = """
-            INSERT INTO config (chave, valor) VALUES ($c, $v)
+            INSERT INTO config (id, chave, valor) VALUES ($id, $c, $v)
             ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor;
             """;
+        cmd.Parameters.AddWithValue("$id", Guid.NewGuid());
         cmd.Parameters.AddWithValue("$c", chave);
         cmd.Parameters.AddWithValue("$v", valor);
         cmd.ExecuteNonQuery();
@@ -960,9 +963,10 @@ public sealed class Repositorio(Banco banco)
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO dia_sem_trabalho (data, motivo) VALUES ($d, $m)
+            INSERT INTO dia_sem_trabalho (id, data, motivo) VALUES ($id, $d, $m)
             ON CONFLICT(data) DO UPDATE SET motivo = excluded.motivo;
             """;
+        cmd.Parameters.AddWithValue("$id", Guid.NewGuid());
         cmd.Parameters.AddWithValue("$d", dia.ToString(Iso));
         cmd.Parameters.AddWithValue("$m", motivo);
         cmd.ExecuteNonQuery();

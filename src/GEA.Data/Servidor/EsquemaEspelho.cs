@@ -81,7 +81,8 @@ public static class EsquemaEspelho
             );
 
             create table if not exists dia_sem_trabalho (
-                id text collate nocase primary key, data text not null, motivo text not null default ''
+                id text collate nocase primary key, data text not null unique,
+                motivo text not null default ''
             );
 
             create table if not exists config (
