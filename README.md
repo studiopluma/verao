@@ -138,4 +138,4 @@ quando o plano não cabe no compromisso.
 
 1. Módulo de Tempo: contador de horas por tarefa e por projeto
 2. Módulo de Documentos: modelos preenchidos com dados de projeto e contato
-3. Cronograma em dias úteis, com calendário de feriados do escritório
+3. Módulo Financeiro: leitura de notas fiscais e links de cobrança
