@@ -79,6 +79,9 @@ public partial class App : Application
         anterior?.Close();
     }
 
+    private static string Contar(int quantos, string singular, string plural) =>
+        $"{quantos} {(quantos == 1 ? singular : plural)}";
+
     private async Task AbrirAplicativoAsync(
         IClassicDesktopStyleApplicationLifetime desktop, JanelaEntrada entrada)
     {
@@ -99,5 +102,18 @@ public partial class App : Application
 
         principal.Show();
         entrada.Close();
+
+        if (_abertura.Importado is { } veio)
+            await AvisoDialog.Informar(principal, "Seus dados vieram junto",
+                "Encontrei o cadastro que você já tinha neste computador e trouxe " +
+                "para o escritório: " +
+                string.Join(", ",
+                [
+                    Contar(veio.Projetos, "projeto", "projetos"),
+                    Contar(veio.Tarefas, "tarefa", "tarefas"),
+                    Contar(veio.Contatos, "contato", "contatos"),
+                    Contar(veio.Membros, "integrante", "integrantes")
+                ]) +
+                ". O arquivo antigo continua no lugar, intacto.");
     }
 }

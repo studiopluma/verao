@@ -16,6 +16,12 @@ public sealed class Abertura : IDisposable
     public Espelho? Espelho { get; private set; }
 
     /// <summary>
+    /// O que veio do banco de antes do login, quando veio. A janela usa isto
+    /// para contar à pessoa o que entrou — importação silenciosa assusta.
+    /// </summary>
+    public ResumoImportacao? Importado { get; private set; }
+
+    /// <summary>
     /// Prepara o escritório de quem acabou de entrar: cada um tem o seu
     /// arquivo local, para que duas contas na mesma máquina não se misturem.
     /// </summary>
@@ -33,6 +39,17 @@ public sealed class Abertura : IDisposable
         // A primeira carga é a que traz tudo; nas seguintes, o mesmo caminho
         // sobe o que ficou pendente antes de baixar.
         await Espelho.BaixarTudoAsync();
+
+        // Escritório recém-criado e ainda vazio, com um banco de antes do
+        // login no disco: é o caso de quem já usava o GEA sozinho. Os gatilhos
+        // do espelho anotam tudo que entra, e o envio seguinte leva ao servidor.
+        if (Importacao.PodeImportar(banco))
+        {
+            var resumo = Importacao.Importar(banco);
+            if (!resumo.Vazio) Importado = resumo;
+
+            await Espelho.EnviarPendentesAsync();
+        }
     }
 
     /// <summary>
