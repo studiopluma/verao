@@ -104,6 +104,9 @@ public partial class App : Application
                 modelo.RecarregarTudo();
         });
 
+        _abertura.Conexao += (ligado, pendentes) =>
+            Dispatcher.UIThread.Post(() => modelo.MostrarConexao(ligado, pendentes));
+
         _abertura.ComecarCiclo();
 
         desktop.MainWindow = principal;

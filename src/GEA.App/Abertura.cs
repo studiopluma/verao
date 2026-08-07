@@ -76,6 +76,30 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
     public event Action<Espelho.Resultado, string?>? Sincronizou;
 
     /// <summary>
+    /// Mudou o estado da conexão: ligado, e quantas alterações estão à espera.
+    ///
+    /// Só a queda importa avisar depressa; a volta é confirmada por uma
+    /// sincronização que deu certo — dizer "voltou" sem ter conseguido falar
+    /// com o servidor seria mentir para quem está esperando.
+    /// </summary>
+    public event Action<bool, int>? Conexao;
+
+    private bool _online = true;
+
+    private void Anunciar(bool online)
+    {
+        var pendentes = 0;
+        try { pendentes = Espelho?.Pendentes() ?? 0; } catch { /* banco ocupado */ }
+
+        // A contagem muda mesmo quando o estado não muda: fora do ar, ela vai
+        // subindo, e é ela que diz à pessoa que o trabalho não se perdeu.
+        if (_online == online && online) return;
+
+        _online = online;
+        Conexao?.Invoke(online, pendentes);
+    }
+
+    /// <summary>
     /// Começa a ouvir o servidor e a sincronizar sozinho, até o aplicativo
     /// fechar. Cada volta sobe o que ficou pendente e traz o que mudou.
     /// </summary>
@@ -92,7 +116,12 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         {
             while (!ct.IsCancellationRequested)
             {
-                try { await Task.Delay(_intervalo, ct); }
+                // Fora do ar, tenta de novo bem mais cedo: é assim que a tela
+                // descobre que a internet voltou, e que a contagem do que está
+                // à espera continua verdadeira.
+                var espera = _online ? _intervalo : TimeSpan.FromSeconds(20);
+
+                try { await Task.Delay(espera, ct); }
                 catch (OperationCanceledException) { return; }
 
                 if (ct.IsCancellationRequested) return;
@@ -113,7 +142,13 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         // Reconectou. Enquanto esteve fora — e durante o instante em que o
         // servidor ainda registrava a inscrição — os avisos não chegaram.
         // Sincronizar aqui fecha essa janela sem depender de sorte.
-        Escuta.Conexao += ligado => { if (ligado) Adiar(ct, TimeSpan.FromMilliseconds(200)); };
+        Escuta.Conexao += ligado =>
+        {
+            // Cair é notícia na hora. Subir ainda não prova nada: quem prova é
+            // a sincronização logo em seguida.
+            if (ligado) Adiar(ct, TimeSpan.FromMilliseconds(200));
+            else Anunciar(false);
+        };
 
         Escuta.Comecar();
     }
@@ -150,16 +185,21 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
                 ? string.Join(" · ", Espelho.Falhas)
                 : null;
 
+            Anunciar(true);
             Sincronizou?.Invoke(r, queixa);
         }
         catch (OperationCanceledException)
         {
             // O aplicativo está fechando, ou outro aviso chegou antes.
         }
+        catch (ErroServidor e) when (e.SemConexao)
+        {
+            Anunciar(false);
+        }
         catch (Exception e)
         {
-            // Queda de rede é rotina, não acidente: avisa e tenta de novo na
-            // volta seguinte. O que foi feito continua na fila.
+            // Recusa do servidor é outra coisa: a rede está de pé, e o problema
+            // é o que foi enviado. Vira queixa, não queda.
             Sincronizou?.Invoke(default, Recado(e));
         }
         finally

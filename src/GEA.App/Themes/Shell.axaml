@@ -392,6 +392,15 @@
         <Setter Property="Foreground" Value="{StaticResource AccentDark}" />
     </Style>
 
+    <!-- Faixa de "sem internet". Terracota cheia, não desbotada: esta é a
+         única mensagem do aplicativo que precisa interromper a leitura. -->
+    <Style Selector="Border.semRede">
+        <Setter Property="Background" Value="{StaticResource AccentDark}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="18,13" />
+    </Style>
+
     <!-- Faixa de "outra pessoa está editando isto agora" -->
     <Style Selector="Border.bento.travada">
         <Setter Property="Background" Value="{StaticResource AccentSoft}" />

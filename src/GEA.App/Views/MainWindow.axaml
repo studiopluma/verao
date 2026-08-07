@@ -85,6 +85,29 @@
                 </Grid>
             </Border>
 
+            <!-- ===== Sem internet =====
+                 Atravessa a janela inteira e não some sozinha: fica até o
+                 aplicativo conseguir falar com o servidor de novo. Trabalhar
+                 sem saber que está desconectado é como se pode perder o dia. -->
+            <Border DockPanel.Dock="Top" Classes="semRede"
+                    Margin="12,0,12,10"
+                    IsVisible="{Binding SemConexao}">
+                <Grid ColumnDefinitions="Auto,12,*">
+                    <Border Grid.Column="0" Width="9" Height="9" CornerRadius="4.5"
+                            VerticalAlignment="Center"
+                            Background="{StaticResource OnAccent}" />
+
+                    <StackPanel Grid.Column="2" Spacing="2">
+                        <TextBlock Text="Sem conexão com a internet"
+                                   FontSize="13" FontWeight="Bold"
+                                   Foreground="{StaticResource OnAccent}" />
+                        <TextBlock Text="{Binding RecadoConexao}" TextWrapping="Wrap"
+                                   FontSize="11.5"
+                                   Foreground="{StaticResource OnAccentSoft}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <!-- ===== Corpo ===== -->
             <Grid ColumnDefinitions="228,*">
 

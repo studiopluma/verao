@@ -195,6 +195,37 @@ public partial class MainViewModel : ViewModelBase
 
     public bool TemRecadoSincronismo => RecadoSincronismo.Length > 0;
 
+    /// <summary>
+    /// Verdadeiro enquanto o aplicativo não consegue falar com o servidor.
+    /// Só volta a ser falso quando uma sincronização der certo — some quando a
+    /// internet volta de verdade, não quando parece ter voltado.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool SemConexao { get; set; }
+
+    [ObservableProperty]
+    public partial string RecadoConexao { get; set; } = "";
+
+    /// <summary>
+    /// O texto muda conforme o trabalho se acumula. Dizer quantas alterações
+    /// estão à espera é o que tira o medo de continuar trabalhando.
+    /// </summary>
+    public void MostrarConexao(bool ligado, int pendentes)
+    {
+        SemConexao = !ligado;
+        if (ligado) return;
+
+        RecadoConexao = pendentes switch
+        {
+            0 => "Você pode continuar trabalhando. Nada foi perdido, e o "
+               + "aplicativo volta a sincronizar sozinho assim que a internet voltar.",
+            1 => "1 alteração está guardada aqui e sobe assim que a internet voltar. "
+               + "Pode continuar trabalhando.",
+            _ => $"{pendentes} alterações estão guardadas aqui e sobem assim que a "
+               + "internet voltar. Pode continuar trabalhando."
+        };
+    }
+
     partial void OnSelectedSectionChanged(NavSection? value)
     {
         // O cronograma lê tudo de novo ao ser aberto: as datas mudam no painel
