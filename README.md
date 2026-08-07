@@ -49,17 +49,27 @@ src/
 
 ## Onde ficam os dados
 
-O banco é um arquivo único em `%APPDATA%\GEA\gea.db`, fora da pasta do
-projeto — assim atualizar o aplicativo nunca apaga o trabalho.
+**Os dados moram no servidor**, num escritório que só quem foi convidado
+enxerga. Cada máquina guarda um espelho local em
+`%APPDATA%\GEA\espelho-<escritório>.db` — é dele que o aplicativo lê, o que
+mantém a tela instantânea. Toda alteração é anotada por gatilhos do próprio
+banco e enviada ao servidor; ao abrir, o espelho é refeito a partir dele.
 
-Para começar do zero, feche o aplicativo e apague esse arquivo. Na próxima
-abertura ele é recriado com os dados de exemplo.
+Cada escritório tem o seu arquivo: trocar de conta na mesma máquina não
+mistura dados.
 
-O esquema se atualiza sozinho: cada mudança entra como uma versão nova em
-`GEA.Data/Esquema.cs`, e bancos antigos passam por todos os passos que faltam.
-Versões anteriores nunca são reescritas.
+A sessão fica guardada em `%APPDATA%\GEA\sessao.dat`, cifrada pela proteção
+do Windows e amarrada à sua conta de usuário — copiar o arquivo para outro
+computador não adianta.
 
-## Estado atual — v0.2
+O banco de antes do login, `%APPDATA%\GEA\gea.db`, continua intacto. Ele é
+lido uma única vez, quando você cria o escritório, para trazer o que já
+existia. Ver `GEA.Data/Servidor/Importacao.cs`.
+
+As regras que decidem quem vê o quê estão em `servidor/` e rodam no banco,
+não no aplicativo. A chave que o `GEA.exe` carrega é pública por natureza.
+
+## Estado atual — v0.3
 
 **Módulo de Projetos — funcional.**
 
@@ -143,6 +153,18 @@ Painel de edição (clique no cartão):
 do cronograma — início mais duração, seguindo a cadeia. No painel da tarefa o
 campo aparece somente para leitura: deixá-lo editável seria uma armadilha,
 já que o cronograma o reescreveria no próximo cálculo.
+
+**Conta e escritório — funcional.**
+
+- Tela de entrada antes do aplicativo: entrar, criar conta, criar escritório
+  ou usar um convite, um passo por vez
+- Quem já entrou não digita nada: a sessão guardada é retomada e a tela some
+- Configurações com os dados do escritório, endereço, moeda e o próprio nome
+- Convite por código de 64 caracteres, válido 14 dias, uso único, amarrado ao
+  e-mail; o envio é seu, o servidor gratuito não manda e-mail
+- Quem não administra vê tudo e altera só o próprio nome — regra que vale no
+  servidor, não só na tela
+- Sair volta para a entrada em vez de fechar o aplicativo
 
 **Demais módulos** — apenas a tela de plano, sem funcionalidade.
 

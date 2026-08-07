@@ -13,9 +13,9 @@
     <Product>GEA — Gestão de Escritório de Arquitetura</Product>
     <Company>Escritório de Exemplo</Company>
     <Authors>Mayckon Vares</Authors>
-    <Version>0.2.0</Version>
-    <FileVersion>0.2.0.0</FileVersion>
-    <AssemblyVersion>0.2.0.0</AssemblyVersion>
+    <Version>0.3.0</Version>
+    <FileVersion>0.3.0.0</FileVersion>
+    <AssemblyVersion>0.3.0.0</AssemblyVersion>
 
     <!-- Só carrega as traduções que o aplicativo usa, em vez das dezenas que
          vêm nas bibliotecas. Reduz o tamanho sem efeito colateral. -->
