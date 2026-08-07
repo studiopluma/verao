@@ -8,7 +8,14 @@ namespace GEA.App;
 /// App porque tem passo demais para caber num método de inicialização:
 /// retomar a sessão, achar o arquivo do escritório certo, baixar o que mudou.
 /// </summary>
-public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
+/// <param name="arquivoEspelho">
+/// Onde guardar o espelho, quando não for o lugar de sempre. Existe para o
+/// teste poder simular duas máquinas no mesmo computador: o nome padrão vem do
+/// escritório, então dois aplicativos do mesmo escritório abririam o mesmo
+/// arquivo e um apagaria o rastro do outro.
+/// </param>
+public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho = null)
+    : IDisposable
 {
     public Sessao Sessao { get; } = new();
 
@@ -30,7 +37,7 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         if (Sessao.EmpresaId is not { } empresa)
             throw new InvalidOperationException("Não há escritório aberto.");
 
-        var banco = new Banco(Banco.CaminhoDoEspelho(empresa));
+        var banco = new Banco(arquivoEspelho ?? Banco.CaminhoDoEspelho(empresa));
         using (var con = banco.Abrir()) EsquemaEspelho.Criar(con);
 
         Repositorio = new Repositorio(banco);
@@ -139,6 +146,7 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         var ct = _ciclo.Token;
 
         LigarEscuta(ct);
+        VigiarOQueFoiFeitoAqui(ct);
 
         _ = Task.Run(async () =>
         {
@@ -158,6 +166,40 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         }, ct);
     }
 
+    /// <summary>
+    /// Repara em tudo que é feito nesta máquina e manda subir na hora.
+    ///
+    /// Sem isto, alteração local só subia de cinco em cinco minutos, ou de
+    /// carona quando um aviso chegava de outra pessoa. Quem estava do outro
+    /// lado ficava olhando uma tela parada esperando um dado que ainda nem
+    /// tinha saído daqui — e o defeito se escondia justamente quando duas
+    /// pessoas trabalhavam ao mesmo tempo, porque cada uma empurrava a outra.
+    ///
+    /// A fila é uma tabela de poucas linhas: contá-la a cada segundo não custa
+    /// nada, e pega toda gravação, inclusive as que eu esqueceria de ligar
+    /// uma a uma.
+    /// </summary>
+    private void VigiarOQueFoiFeitoAqui(CancellationToken ct)
+    {
+        _ = Task.Run(async () =>
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                try { await Task.Delay(TimeSpan.FromMilliseconds(400), ct); }
+                catch (OperationCanceledException) { return; }
+
+                if (ct.IsCancellationRequested) return;
+
+                var pendentes = 0;
+                try { pendentes = Espelho?.Pendentes() ?? 0; } catch { continue; }
+
+                // Espera meio segundo de silêncio: digitar um nome grava campo
+                // a campo, e não vale uma subida por letra.
+                if (pendentes > 0) Adiar(ct, TimeSpan.FromMilliseconds(250));
+            }
+        }, ct);
+    }
+
     private void LigarEscuta(CancellationToken ct)
     {
         Escuta = new TempoReal(ConfigServidor.Carregar(), Sessao);
@@ -165,7 +207,7 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         // Um aviso raramente vem sozinho: salvar uma tarefa mexe na tarefa e
         // nos itens do checklist. Esperar o silêncio evita quatro consultas
         // onde uma resolve.
-        Escuta.Mudou += _ => Adiar(ct);
+        Escuta.Mudou += _ => Adiar(ct, TimeSpan.FromMilliseconds(250));
 
         // Reconectou. Enquanto esteve fora — e durante o instante em que o
         // servidor ainda registrava a inscrição — os avisos não chegaram.
@@ -181,33 +223,75 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         Escuta.Comecar();
     }
 
-    private CancellationTokenSource? _espera;
-
+    /// <summary>
+    /// Junta avisos que chegam juntos numa sincronização só.
+    ///
+    /// Marca uma sincronização para daqui a pouco. Se já houver uma marcada,
+    /// apenas anota que há mais coisa a fazer — não empurra a hora para
+    /// frente.
+    ///
+    /// Adiar a cada aviso parecia mais econômico e era um defeito grave: com
+    /// avisos chegando de tempos em tempos, a hora marcada era empurrada antes
+    /// de chegar, e o aplicativo passava a nunca sincronizar. A tela do colega
+    /// ficava parada sem nada indicar que algo estava errado. Uma espera que
+    /// se renova para sempre é uma espera que nunca termina.
+    /// </summary>
     private void Adiar(CancellationToken ct, TimeSpan? quanto = null)
     {
-        _espera?.Cancel();
-        _espera?.Dispose();
-        _espera = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        Interlocked.Exchange(ref _pedido, 1);
 
-        var meu = _espera.Token;
+        if (Interlocked.Exchange(ref _agendado, 1) == 1)
+            return;
 
         _ = Task.Run(async () =>
         {
-            try { await Task.Delay(quanto ?? TimeSpan.FromMilliseconds(400), meu); }
-            catch (OperationCanceledException) { return; }
+            try
+            {
+                await Task.Delay(quanto ?? TimeSpan.FromMilliseconds(250), ct);
+            }
+            catch (OperationCanceledException)
+            {
+                Interlocked.Exchange(ref _agendado, 0);
+                return;
+            }
 
-            await SincronizarAsync(meu);
-        }, meu);
+            Interlocked.Exchange(ref _agendado, 0);
+            await SincronizarAsync(ct);
+        }, ct);
     }
+
+    /// <summary>Já existe uma sincronização marcada e ainda não iniciada.</summary>
+    private int _agendado;
+
+    /// <summary>Pedido de sincronização feito enquanto outra estava em curso.</summary>
+    private int _pedido;
 
     private async Task SincronizarAsync(CancellationToken ct)
     {
         if (Espelho is null) return;
+
+        Interlocked.Exchange(ref _pedido, 1);
+
+        // Já há uma rodando: ela vai ver o pedido antes de terminar. Antes isto
+        // era um "desiste", e o pedido se perdia.
         if (!await _vez.WaitAsync(0, CancellationToken.None)) return;
 
         try
         {
-            var r = await Espelho.AtualizarAsync(ct);
+            while (Interlocked.Exchange(ref _pedido, 0) == 1 && !ct.IsCancellationRequested)
+                await UmaVoltaAsync(ct);
+        }
+        finally
+        {
+            _vez.Release();
+        }
+    }
+
+    private async Task UmaVoltaAsync(CancellationToken ct)
+    {
+        try
+        {
+            var r = await Espelho!.AtualizarAsync(ct);
 
             var queixa = Espelho.Falhas.Count > 0
                 ? string.Join(" · ", Espelho.Falhas)
@@ -218,7 +302,7 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         }
         catch (OperationCanceledException)
         {
-            // O aplicativo está fechando, ou outro aviso chegou antes.
+            // O aplicativo está fechando.
         }
         catch (ErroServidor e) when (e.SemConexao)
         {
@@ -230,15 +314,15 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
             // é o que foi enviado. Vira queixa, não queda.
             Sincronizou?.Invoke(default, Recado(e));
         }
-        finally
-        {
-            _vez.Release();
-        }
     }
 
+    // Falha que não é do servidor não pode virar "sem conexão": mandaria a
+    // pessoa conferir o roteador por causa de um defeito do aplicativo. Um
+    // caso desses já se disfarçou de queda de rede aqui, e custou caro para
+    // achar.
     private static string Recado(Exception e) => e is ErroServidor s
         ? s.Message
-        : "Sem conexão com o servidor.";
+        : "Não consegui sincronizar agora. Vou tentar de novo em instantes.";
 
     /// <summary>
     /// Ao fechar, o que foi feito e ainda não subiu sobe. Se falhar, a fila
@@ -266,10 +350,6 @@ public sealed class Abertura(TimeSpan? intervalo = null) : IDisposable
         _ciclo?.Cancel();
         _ciclo?.Dispose();
         _ciclo = null;
-
-        _espera?.Cancel();
-        _espera?.Dispose();
-        _espera = null;
 
         _carencia?.Cancel();
         _carencia?.Dispose();

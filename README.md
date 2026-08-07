@@ -156,8 +156,9 @@ já que o cronograma o reescreveria no próximo cálculo.
 
 **Trabalho em equipe — funcional.**
 
-- O quadro se atualiza em segundos: o servidor avisa assim que algo muda, por
-  uma conexão aberta. Medido, meio segundo até o aviso e pouco mais de um
+- **Todas** as telas se atualizam em segundos — projetos, tarefas, contatos,
+  equipe e cronograma. O servidor avisa assim que algo muda, por uma conexão
+  aberta. Medido, meio segundo até o aviso e pouco mais de um
   segundo até a tela do colega estar refeita
 - Um ciclo de cinco minutos continua rodando por baixo, como rede de segurança:
   conexão caída não avisa que caiu

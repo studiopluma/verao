@@ -228,7 +228,7 @@ public partial class CronogramaViewModel : ViewModelBase
         };
 
         _janela = DateOnly.FromDateTime(DateTime.Today);
-        Carregar();
+        Carregar(gravarPlano: true);
     }
 
     [RelayCommand]
@@ -247,7 +247,7 @@ public partial class CronogramaViewModel : ViewModelBase
             _ => _janela
         };
 
-        Carregar();
+        Carregar(gravarPlano: true);
     }
 
     public ObservableCollection<BarraViewModel> Barras { get; } = [];
@@ -290,7 +290,7 @@ public partial class CronogramaViewModel : ViewModelBase
         if (dias < 1) dias = 1;
 
         _repo.AtualizarDuracao(tarefaId, dias);
-        Carregar();
+        Carregar(gravarPlano: true);
     }
 
     public bool TemBarras => Total > 0;
@@ -335,7 +335,7 @@ public partial class CronogramaViewModel : ViewModelBase
         Edicao?.Encerrar();
 
         var tarefa = _repo.ObterTarefa(tarefaId);
-        Edicao = tarefa is null ? null : new EdicaoTarefaViewModel(tarefa, _repo, Carregar);
+        Edicao = tarefa is null ? null : new EdicaoTarefaViewModel(tarefa, _repo, () => Carregar(gravarPlano: true));
     }
 
     public void FecharPainel()
@@ -354,7 +354,7 @@ public partial class CronogramaViewModel : ViewModelBase
         }
 
         _repo.ExcluirTarefa(tarefaId);
-        Carregar();
+        Carregar(gravarPlano: true);
     }
 
     // ----------------------------------------------- mover e esticar barras
@@ -392,7 +392,7 @@ public partial class CronogramaViewModel : ViewModelBase
             _repo.AtualizarPlano(tarefaId, novoInicio, tarefa.DuracaoDias, 0);
         }
 
-        Carregar();
+        Carregar(gravarPlano: true);
     }
 
     /// <summary>
@@ -431,7 +431,7 @@ public partial class CronogramaViewModel : ViewModelBase
             _repo.AtualizarPlano(tarefaId, novoInicio, duracao, 0);
         }
 
-        Carregar();
+        Carregar(gravarPlano: true);
     }
 
     /// <summary>Marca ou desmarca um dia como sem trabalho e redesenha tudo.</summary>
@@ -442,10 +442,14 @@ public partial class CronogramaViewModel : ViewModelBase
         else
             _repo.MarcarDiaSemTrabalho(dia.Data);
 
-        Carregar();
+        Carregar(gravarPlano: true);
     }
 
-    public void Carregar()
+    /// <param name="gravarPlano">
+    /// Verdadeiro só quando a chamada vem de uma alteração de plano feita por
+    /// alguém. Redesenhar a tela nunca grava.
+    /// </param>
+    public void Carregar(bool gravarPlano = false)
     {
         Barras.Clear();
         Ligacoes.Clear();
@@ -521,12 +525,21 @@ public partial class CronogramaViewModel : ViewModelBase
         // compromisso escrito à mão e a barra era o plano; com a corrente
         // andando sozinha, manter os dois separados fazia o quadro dizer uma
         // coisa e o cronograma outra sobre a mesma tarefa.
-        foreach (var t in todas)
-        {
-            var fimCalculado = calculo[t.Id].Fim;
-            if (t.Prazo != fimCalculado)
-                _repo.AtualizarPrazo(t.Id, fimCalculado);
-        }
+        //
+        // Mas só se alguém mexeu no plano. Desenhar a tela não pode gravar:
+        // tarefa atrasada empurra a corrente usando a data de hoje, então o
+        // fim calculado muda sozinho — e gravar a cada desenho fazia o
+        // aplicativo mandar alterações ao servidor sem ninguém pedir. Com
+        // sincronismo em tempo real isso virou um laço: gravava, o servidor
+        // avisava, a tela se refazia, gravava de novo. Foi assim que a tela
+        // dos colegas parou de atualizar — não faltava aviso, sobrava conversa.
+        if (gravarPlano)
+            foreach (var t in todas)
+            {
+                var fimCalculado = calculo[t.Id].Fim;
+                if (t.Prazo != fimCalculado)
+                    _repo.AtualizarPrazo(t.Id, fimCalculado);
+            }
 
         var projetos = _repo.ListarProjetos(incluirArquivados: true).ToDictionary(p => p.Id);
         var membros = _repo.ListarMembros(incluirInativos: true).ToDictionary(m => m.Id);

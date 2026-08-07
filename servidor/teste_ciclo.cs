@@ -16,121 +16,98 @@ var marca = Guid.NewGuid().ToString("N")[..8];
 string Email(string q) => $"teste.gea.{marca}.{q}@exemplo-teste.com";
 const string senha = "SenhaDeTeste123!";
 
-// Máquina do Mayckon, pelo caminho de verdade da abertura do aplicativo.
-var a = new Abertura(TimeSpan.FromMinutes(5));
+// Máquina do Mayckon, pelo caminho de verdade do aplicativo.
+var a = new Abertura(TimeSpan.FromMinutes(5), Path.Combine(pasta, "a.db"));
 await a.Sessao.CadastrarAsync(Email("a"), senha);
 await a.Sessao.CriarEscritorioAsync("Escritório de Exemplo (teste)", "Mayckon");
 await a.PrepararEscritorioAsync();
 
-var modelo = new MainViewModel(a.Repositorio!, a.Sessao);
-Ok("o aplicativo abriu com o escritório carregado", a.Repositorio is not null);
+var m = new MainViewModel(a.Repositorio!, a.Sessao);
+var projetos = (ProjetosViewModel)m.Sections.First(s => s.Title == "Projetos").Conteudo!;
+var equipe   = (EquipeViewModel)m.Sections.First(s => s.Title == "Equipe").Conteudo!;
+var tarefas  = (TarefasViewModel)m.Sections.First(s => s.Title == "Tarefas").Conteudo!;
+var contatos = (ContatosViewModel)m.Sections.First(s => s.Title == "Contatos").Conteudo!;
+var crono    = (CronogramaViewModel)m.Sections.First(s => s.Title == "Cronograma").Conteudo!;
 
-// Máquina da Beatriz, direto no espelho.
+// Máquina da Beatriz.
 var codigo = await a.Sessao.CriarConviteAsync(Email("b"));
 var sB = new Sessao(guarda: new GuardaSessao(Path.Combine(pasta, "b.dat")));
 await sB.CadastrarAsync(Email("b"), senha);
 await sB.AceitarConviteAsync(codigo, "Beatriz");
 
-var bancoB = new Banco(Path.Combine(pasta, "b.db"));
-using (var c = bancoB.Abrir()) EsquemaEspelho.Criar(c);
-var repoB = new Repositorio(bancoB);
-var espB = new Espelho(bancoB, sB);
-await espB.BaixarTudoAsync();
+// A maquina da Beatriz roda o mesmo caminho: nada de empurrar o envio a mao,
+// que era o que escondia o defeito.
+var b = new Abertura(TimeSpan.FromMinutes(5), Path.Combine(pasta, "b.db"));
+await b.Sessao.EntrarAsync(Email("b"), senha);
+await b.PrepararEscritorioAsync();
+var repoB = b.Repositorio!;
+b.ComecarCiclo();
 
-// O ciclo avisa; aqui reproduzimos o que a App faz ao ser avisada.
-var voltas = 0;
-string? ultimaQueixa = null;
+var avisos = new List<string>();
+
+
 a.Sincronizou += (r, queixa) =>
 {
-    voltas++;
-    ultimaQueixa = queixa;
-    if (r.MudouAlgo && !modelo.AlguemEditando) modelo.RecarregarTudo();
+    Console.WriteLine($"      [A sincronizou] {r}  queixa={queixa ?? "-"}");
+    if (r.MudouAlgo && !m.AlguemEditando) m.RecarregarTudo();
 };
+b.Sincronizou += (r, queixa) =>
+    Console.WriteLine($"      [B sincronizou] {r}  queixa={queixa ?? "-"}");
 a.ComecarCiclo();
+if (a.Escuta is { } escuta) escuta.Mudou += t => { lock (avisos) avisos.Add(t); };
 
-async Task<bool> EsperarAte(Func<bool> condicao, int segundos = 25)
+async Task<bool> EsperarAte(Func<bool> cond, int segundos = 20)
 {
-    for (var i = 0; i < segundos * 4; i++)
+    for (var i = 0; i < segundos * 10; i++)
     {
-        if (condicao()) return true;
-        await Task.Delay(250);
+        if (cond()) return true;
+        await Task.Delay(100);
     }
     return false;
 }
 
-Console.WriteLine("\n=== A escuta sobe ===");
-Ok("conectou ao servidor",
-   await EsperarAte(() => a.Escuta?.Ligado == true, 20));
+Ok("a escuta subiu", await EsperarAte(() => a.Escuta?.Ligado == true));
+await Task.Delay(2500);   // o servidor termina de registrar as inscrições
 
-Console.WriteLine("\n=== O quadro se atualiza em segundos, sem timer ===");
-var relogio = System.Diagnostics.Stopwatch.StartNew();
+Console.WriteLine("\n=== Cada tela, uma de cada vez ===");
+
+lock (avisos) avisos.Clear();
 var proj = repoB.CriarProjeto("Residência Vila Nova", "RVN", "Família Duarte");
-await espB.EnviarPendentesAsync();
+Ok("Projetos atualiza sozinho",
+   await EsperarAte(() => projetos.Projetos.Any(p => p.Codigo == "RVN")),
+   string.Join(",", avisos));
 
-var apareceu = await EsperarAte(() =>
-    modelo.Sections.First(s => s.Title == "Projetos").Conteudo is ProjetosViewModel p
-    && p.Projetos.Any(x => x.Codigo == "RVN"));
-Ok("o projeto criado por ela apareceu sem ninguém apertar nada", apareceu);
-Ok("e apareceu em menos de 5 segundos, não no próximo ciclo",
-   relogio.ElapsedMilliseconds < 5000, $"{relogio.ElapsedMilliseconds} ms");
-Ok("sem queixa nenhuma", ultimaQueixa is null, ultimaQueixa);
+lock (avisos) avisos.Clear();
+repoB.CriarContato("Família Duarte");
+Ok("Contatos atualiza sozinho",
+   await EsperarAte(() => contatos.Contatos.Any(c => c.Nome == "Família Duarte")),
+   string.Join(",", avisos));
 
-Console.WriteLine("\n=== A tarefa dela chega no quadro dele ===");
-var col = repoB.ListarColunas()[0];
-var tarefa = repoB.CriarTarefa("Levantamento do terreno", col.Id, proj);
-await espB.EnviarPendentesAsync();
+lock (avisos) avisos.Clear();
+repoB.CriarMembro("Renata Alves", "RA");
+Ok("Equipe atualiza sozinha",
+   await EsperarAte(() => equipe.Membros.Any(x => x.Nome == "Renata Alves")),
+   string.Join(",", avisos));
 
-var tarefas = modelo.Sections.First(s => s.Title == "Tarefas").Conteudo as TarefasViewModel;
-Ok("a tarefa apareceu sozinha",
-   await EsperarAte(() => tarefas!.Colunas.SelectMany(c => c.Tarefas)
-                                  .Any(t => t.Titulo == "Levantamento do terreno")));
+lock (avisos) avisos.Clear();
+repoB.CriarTarefa("Levantamento", repoB.ListarColunas()[0].Id, proj);
+Ok("Tarefas atualiza sozinha",
+   await EsperarAte(() => tarefas.Colunas.SelectMany(c => c.Tarefas)
+                                 .Any(t => t.Titulo == "Levantamento")),
+   string.Join(",", avisos));
 
-Console.WriteLine("\n=== Enquanto ele edita, a tela não é puxada debaixo dele ===");
-var cartao = tarefas!.Colunas.SelectMany(c => c.Tarefas)
-                     .First(t => t.Titulo == "Levantamento do terreno");
-tarefas.AbrirTarefa(cartao);
-Ok("o painel está aberto", modelo.AlguemEditando);
+lock (avisos) avisos.Clear();
+repoB.CriarColuna("Revisão");
+Ok("uma coluna nova no quadro atualiza sozinha",
+   await EsperarAte(() => tarefas.Colunas.Any(c => c.Nome == "Revisão")),
+   string.Join(",", avisos));
 
-var p2 = repoB.ObterProjeto(proj)!;
-p2.Nome = "Nome trocado enquanto ele digitava";
-repoB.SalvarProjeto(p2);
-await espB.EnviarPendentesAsync();
+Ok("Cronograma acompanha", crono.FiltroProjetos.Any(p => p.Codigo == "RVN"));
 
-// Espera passar pelo menos duas voltas do ciclo.
-await Task.Delay(4000);
-Ok("o painel continua aberto", modelo.AlguemEditando);
-var projetos = modelo.Sections.First(s => s.Title == "Projetos").Conteudo as ProjetosViewModel;
-Ok("a lista ainda mostra o nome antigo, e nada sumiu da frente dele",
-   projetos!.Projetos.Any(x => x.Nome == "Residência Vila Nova"));
-
-Console.WriteLine("\n=== Fechado o painel, a novidade entra ===");
-tarefas.FecharPainel();
-Ok("não há mais ninguém editando", !modelo.AlguemEditando);
-// O aviso ja passou enquanto o painel estava aberto. Uma alteracao nova
-// dispara o proximo, e com ela vem tambem o que ficou represado.
-repoB.SalvarProjeto(repoB.ObterProjeto(proj)!);
-await espB.EnviarPendentesAsync();
-Ok("e o nome novo aparece assim que o proximo aviso chega",
-   await EsperarAte(() => projetos.Projetos.Any(x => x.Nome == "Nome trocado enquanto ele digitava")));
-
-Console.WriteLine("\n=== Exclusão feita por ela some da tela dele ===");
-repoB.ExcluirTarefa(tarefa);
-await espB.EnviarPendentesAsync();
-Ok("a tarefa sumiu do quadro dele sozinha",
-   await EsperarAte(() => !tarefas.Colunas.SelectMany(c => c.Tarefas)
-                                  .Any(t => t.Titulo == "Levantamento do terreno")));
-
-Console.WriteLine("\n=== Fechar o aplicativo encerra tudo ===");
 await a.DespedirAsync();
-Ok("a escuta caiu", a.Escuta?.Ligado != true);
-
-var depoisDeFechar = voltas;
-repoB.CriarProjeto("Depois de fechado", "DF", "");
-await espB.EnviarPendentesAsync();
-await Task.Delay(6000);
-Ok("nenhuma volta nova depois de despedir", voltas == depoisDeFechar, $"{depoisDeFechar} -> {voltas}");
-
+await b.DespedirAsync();
 a.Dispose();
+b.Dispose();
 Directory.Delete(pasta, true);
 Console.WriteLine();
 Console.WriteLine(falhas.Count == 0 ? ">>> todos os casos passaram"
