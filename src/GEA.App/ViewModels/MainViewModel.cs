@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GEA.Data;
+using GEA.Data.Servidor;
 
 namespace GEA.App.ViewModels;
 
@@ -48,10 +49,15 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel() : this(NovoRepositorioPadrao()) { }
 
-    public MainViewModel(Repositorio repo)
+    public MainViewModel(Repositorio repo, Sessao? sessao = null)
     {
-        Escritorio = repo.LerConfig("escritorio.nome", "Escritório de Exemplo");
-        Usuario = repo.LerConfig("usuario.nome", "Mayckon Vares");
+        // O nome do escritório e o de quem está usando vêm do servidor, que é
+        // quem sabe a resposta. O banco local só responde no pré-visualizador
+        // do editor, que abre sem sessão nenhuma.
+        Escritorio = sessao?.NomeEmpresa
+                     ?? repo.LerConfig("escritorio.nome", "Escritório de Exemplo");
+        Usuario = sessao?.NomeUsuario
+                  ?? repo.LerConfig("usuario.nome", "Mayckon Vares");
 
         // Os dois módulos conversam: mexer num projeto atualiza o filtro do
         // quadro, e o quadro alimenta a contagem no cartão do projeto.
@@ -140,11 +146,16 @@ public partial class MainViewModel : ViewModelBase
             }
         });
 
-    /// <summary>Usado pelo pré-visualizador do editor, que não injeta nada.</summary>
+    /// <summary>
+    /// Usado pelo pré-visualizador do editor, que não injeta nada. É um banco
+    /// descartável, com o mesmo formato do espelho — nunca o do escritório,
+    /// para que abrir o editor não mexa em dado de verdade.
+    /// </summary>
     private static Repositorio NovoRepositorioPadrao()
     {
-        var banco = new Banco();
-        Esquema.Garantir(banco);
+        var banco = new Banco(Path.Combine(Path.GetTempPath(), "gea-previa.db"));
+        using (var con = banco.Abrir()) EsquemaEspelho.Criar(con);
+
         var repo = new Repositorio(banco);
         repo.SemearSePrimeiraVez();
         return repo;

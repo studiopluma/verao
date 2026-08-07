@@ -367,6 +367,31 @@
         <Setter Property="Background" Value="#4DFFFFFF" />
     </Style>
 
+    <!-- Botão que parece link: usado onde a ação é secundária e o fundo é
+         claro, como trocar entre entrar e criar conta. -->
+    <Style Selector="Button.link">
+        <Setter Property="Foreground" Value="{StaticResource Accent}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.link /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{StaticResource AccentSoft}" />
+    </Style>
+
+    <Style Selector="Button.link:pointerover">
+        <Setter Property="Foreground" Value="{StaticResource AccentDark}" />
+    </Style>
+
     <!-- Apagar coluna -->
     <Style Selector="Button.apagarColuna">
         <Setter Property="Width" Value="24" />

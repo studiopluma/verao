@@ -1010,6 +1010,12 @@ public sealed class Repositorio(Banco banco)
         pLoja.Entrega = DateOnly.FromDateTime(DateTime.Today.AddDays(25));
         SalvarProjeto(pLoja);
 
+        // No escritório de verdade quem cria as colunas iniciais é o servidor,
+        // ao criar a empresa. Aqui não há servidor, então elas nascem junto.
+        if (ListarColunas().Count == 0)
+            foreach (var nome in new[] { "A fazer", "Em andamento", "Concluído" })
+                CriarColuna(nome);
+
         var colunas = ListarColunas();
         Guid Col(string nome) => colunas.First(c => c.Nome == nome).Id;
 
@@ -1031,7 +1037,11 @@ public sealed class Repositorio(Banco banco)
             for (var i = 0; i < check.Length; i++)
             {
                 using var ci = con2.CreateCommand();
-                ci.CommandText = "INSERT INTO checklist_item (tarefa_id, texto, feito, ordem) VALUES ($t, $x, $f, $o);";
+                ci.CommandText = """
+                    INSERT INTO checklist_item (id, tarefa_id, texto, feito, ordem)
+                    VALUES ($id, $t, $x, $f, $o);
+                    """;
+                ci.Parameters.AddWithValue("$id", Guid.NewGuid());
                 ci.Parameters.AddWithValue("$t", id);
                 ci.Parameters.AddWithValue("$x", check[i]);
                 ci.Parameters.AddWithValue("$f", i == 0 ? 1 : 0);

@@ -33,6 +33,9 @@ public sealed class Sessao : IDisposable
     /// <summary>Escritório do usuário. Nulo enquanto ele não pertence a nenhum.</summary>
     public Guid? EmpresaId { get; private set; }
     public string? NomeEmpresa { get; private set; }
+
+    /// <summary>Como a pessoa se chamou ao criar o escritório ou aceitar o convite.</summary>
+    public string? NomeUsuario { get; private set; }
     public bool EhAdministrador { get; private set; }
 
     public bool PrecisaEscolherEscritorio => Autenticado && EmpresaId is null;
@@ -94,6 +97,7 @@ public sealed class Sessao : IDisposable
         Usuario = null;
         EmpresaId = null;
         NomeEmpresa = null;
+        NomeUsuario = null;
         EhAdministrador = false;
     }
 
@@ -252,6 +256,7 @@ public sealed class Sessao : IDisposable
     private sealed record PerfilLido(
         [property: JsonPropertyName("empresa_id")] Guid EmpresaId,
         [property: JsonPropertyName("admin")] bool Admin,
+        [property: JsonPropertyName("nome")] string? Nome,
         [property: JsonPropertyName("empresa")] EmpresaLida? Empresa);
 
     private sealed record EmpresaLida([property: JsonPropertyName("nome")] string Nome);
@@ -265,6 +270,7 @@ public sealed class Sessao : IDisposable
     {
         EmpresaId = null;
         NomeEmpresa = null;
+        NomeUsuario = null;
         EhAdministrador = false;
 
         if (Usuario is null)
@@ -272,13 +278,14 @@ public sealed class Sessao : IDisposable
 
         var perfis = await EnviarAsync<List<PerfilLido>>(
             HttpMethod.Get,
-            $"/perfil?select=empresa_id,admin,empresa(nome)&id=eq.{Usuario.Id}",
+            $"/perfil?select=empresa_id,admin,nome,empresa(nome)&id=eq.{Usuario.Id}",
             null, ct);
 
         if (perfis is { Count: > 0 })
         {
             EmpresaId = perfis[0].EmpresaId;
             EhAdministrador = perfis[0].Admin;
+            NomeUsuario = perfis[0].Nome;
             NomeEmpresa = perfis[0].Empresa?.Nome;
         }
     }
