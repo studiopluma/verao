@@ -21,14 +21,23 @@ public partial class TarefaViewModel : ViewModelBase
     [ObservableProperty]
     public partial Guid ColunaId { get; set; }
 
-    public TarefaViewModel(Repositorio.TarefaNoQuadro dados)
+    /// <param name="prazoCalculado">
+    /// O fim que sai do cronograma. O prazo não é mais um valor guardado: ele
+    /// é consequência do início, da duração e da corrente de dependências, e
+    /// muda sozinho quando uma tarefa atrasa. Guardá-lo obrigava o aplicativo
+    /// a regravar o banco só para desenhar a tela — e quadro e cronograma
+    /// discordavam sempre que isso não acontecia na hora certa.
+    /// </param>
+    public TarefaViewModel(Repositorio.TarefaNoQuadro dados,
+                           DateOnly? prazoCalculado = null,
+                           bool? atrasadaCalculada = null)
     {
         var t = dados.Tarefa;
         Id = t.Id;
         Titulo = t.Titulo;
         ColunaId = t.ColunaId;
         Prioridade = t.Prioridade;
-        Prazo = t.Prazo;
+        Prazo = prazoCalculado ?? t.Prazo;
         Concluida = t.ConcluidaEm is not null;
         ProjetoNome = dados.ProjetoNome;
         ProjetoCodigo = dados.ProjetoCodigo;
@@ -37,8 +46,8 @@ public partial class TarefaViewModel : ViewModelBase
         ChecklistFeitos = dados.ChecklistFeitos;
 
         var hoje = DateOnly.FromDateTime(DateTime.Today);
-        Atrasada = t.EstaAtrasada(hoje);
-        PrazoTexto = FormatarPrazo(t.Prazo, hoje, Concluida);
+        Atrasada = atrasadaCalculada ?? t.EstaAtrasada(hoje);
+        PrazoTexto = FormatarPrazo(Prazo, hoje, Concluida);
     }
 
     public bool Atrasada { get; }

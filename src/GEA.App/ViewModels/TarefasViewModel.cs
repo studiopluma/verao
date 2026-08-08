@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GEA.Core.Modelos;
+using GEA.Core;
 using GEA.Data;
 using GEA.Data.Servidor;
 
@@ -99,9 +100,19 @@ public partial class TarefasViewModel : ViewModelBase
 
         var filtro = ProjetoFiltrado?.Id ?? Guid.Empty;
 
+        // O prazo do cartão vem do mesmo cálculo que desenha o cronograma.
+        // É a única forma de as duas telas dizerem a mesma coisa sobre a mesma
+        // tarefa sem ninguém precisar gravar nada.
+        var hoje = DateOnly.FromDateTime(DateTime.Today);
+        var plano = Cronograma.Calcular(
+            _repo.ListarCronograma().Select(r => r.Tarefa),
+            _repo.CarregarCalendario(), hoje);
+
         var porColuna = _repo.ListarTarefasDoQuadro()
             .Where(d => filtro == Guid.Empty || d.Tarefa.ProjetoId == filtro)
-            .Select(d => new TarefaViewModel(d))
+            .Select(d => plano.TryGetValue(d.Tarefa.Id, out var b)
+                ? new TarefaViewModel(d, b.Fim, b.Atrasada)
+                : new TarefaViewModel(d))
             .GroupBy(t => t.ColunaId)
             .ToDictionary(g => g.Key, g => g.ToList());
 

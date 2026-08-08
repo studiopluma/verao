@@ -94,6 +94,14 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     public EdicaoTarefaViewModel(Tarefa tarefa, Repositorio repo, Action aoMudar,
                                  TravaDeFicha? trava = null)
     {
+        // O prazo é somente leitura na tela porque é consequência do plano.
+        // Aqui ele é recalculado como no quadro e no cronograma, em vez de
+        // vir do banco: um valor guardado envelheceria sozinho.
+        var planoDeHoje = Cronograma.Calcular(
+            repo.ListarCronograma().Select(r => r.Tarefa),
+            repo.CarregarCalendario(),
+            DateOnly.FromDateTime(DateTime.Today));
+
         Trava = trava;
         _tarefa = tarefa;
         _repo = repo;
@@ -108,7 +116,8 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
         Responsavel = Membros.FirstOrDefault(m => m.Id == tarefa.MembroId);
         TextoResponsavel = Responsavel?.Nome ?? "";
         Prioridade = tarefa.Prioridade;
-        Prazo = tarefa.Prazo?.ToDateTime(TimeOnly.MinValue);
+        Prazo = (planoDeHoje.TryGetValue(tarefa.Id, out var minha) ? minha.Fim : tarefa.Prazo)
+                ?.ToDateTime(TimeOnly.MinValue);
         Inicio = tarefa.Inicio?.ToDateTime(TimeOnly.MinValue);
         Duracao = Math.Max(1, tarefa.DuracaoDias).ToString();
 
@@ -360,7 +369,6 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
         _tarefa.ProjetoId = Projeto?.Id;
         _tarefa.MembroId = Responsavel?.Id;
         _tarefa.Prioridade = Prioridade;
-        _tarefa.Prazo = Prazo is { } p ? DateOnly.FromDateTime(p) : null;
         _tarefa.Inicio = Inicio is { } i ? DateOnly.FromDateTime(i) : null;
         _tarefa.DuracaoDias = int.TryParse(Duracao, out var dias) && dias > 0 ? dias : 1;
         _tarefa.DependeDe = Anterior?.Id;

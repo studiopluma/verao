@@ -149,10 +149,12 @@ Painel de edição (clique no cartão):
 - Tarefa concluída antes do previsto puxa a cadeia de volta
 - A data usada para a corrente é a de conclusão real, quando existe
 
-**O prazo da tarefa é calculado, não digitado.** Ele é a data de fim que sai
-do cronograma — início mais duração, seguindo a cadeia. No painel da tarefa o
-campo aparece somente para leitura: deixá-lo editável seria uma armadilha,
-já que o cronograma o reescreveria no próximo cálculo.
+**O prazo da tarefa é calculado, não guardado.** Ele é a data de fim que sai
+do cronograma — início mais duração, seguindo a cadeia — e é recalculado toda
+vez que o quadro, o cronograma ou o painel são montados. Não existe uma cópia
+no banco esperando ser atualizada: tarefa que atrasa empurra a corrente, e as
+três telas passam a dizer a mesma coisa no mesmo instante, sem ninguém gravar
+nada.
 
 **Trabalho em equipe — funcional.**
 

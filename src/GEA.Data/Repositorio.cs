@@ -899,19 +899,10 @@ public sealed class Repositorio(Banco banco)
         cmd.ExecuteNonQuery();
     }
 
-    /// <summary>
-    /// Grava o prazo calculado pelo cronograma. Usado para manter o quadro e o
-    /// cronograma dizendo a mesma coisa sobre a mesma tarefa.
-    /// </summary>
-    public void AtualizarPrazo(Guid tarefaId, DateOnly? prazo)
-    {
-        using var con = _banco.Abrir();
-        using var cmd = con.CreateCommand();
-        cmd.CommandText = "UPDATE tarefa SET prazo = $p WHERE id = $id;";
-        cmd.Parameters.AddWithValue("$p", prazo is { } d ? d.ToString(Iso) : DBNull.Value);
-        cmd.Parameters.AddWithValue("$id", tarefaId.ToString());
-        cmd.ExecuteNonQuery();
-    }
+    // O prazo deixou de ser gravado. Ele é consequência do início, da duração
+    // e da corrente de dependências, e é calculado na hora de mostrar — no
+    // quadro, no cronograma e no painel, pelo mesmo caminho. A coluna continua
+    // no banco com o último valor escrito, e ninguém a lê para exibir.
 
     /// <summary>Grava o plano da tarefa de uma vez: início, duração e folga.</summary>
     public void AtualizarPlano(Guid tarefaId, DateOnly? inicio, int duracao, int folga)
