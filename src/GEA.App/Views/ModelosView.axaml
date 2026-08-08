@@ -1,0 +1,296 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GEA.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="GEA.App.Views.ModelosView"
+             x:DataType="vm:ModelosViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- ===== Cabeçalho ===== -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+
+                <!-- Na lista: título fixo. Com um modelo aberto: o nome dele,
+                     editável ali mesmo. -->
+                <StackPanel Grid.Column="0" IsVisible="{Binding MostrandoLista}">
+                    <TextBlock Text="Modelos" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="Listas de tarefas prontas, para não começar todo projeto do zero."
+                               FontSize="12" Margin="0,6,0,0"
+                               Foreground="{StaticResource OnAccentSoft}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="0" IsVisible="{Binding EstaAberto}">
+                    <TextBox Classes="subtitulo" FontSize="25" FontWeight="Bold"
+                             Text="{Binding NomeAberto, Mode=TwoWay}"
+                             LostFocus="Nome_LostFocus" KeyDown="Nome_KeyDown" />
+                    <TextBlock Text="{Binding ResumoCronograma}"
+                               FontSize="12" Margin="2,4,0,0"
+                               Foreground="{StaticResource OnAccentSoft}" />
+                </StackPanel>
+
+                <!-- Ações da lista -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding MostrandoLista}">
+                    <Button Classes="ghost" Content="importar" Click="Importar_Click"
+                            ToolTip.Tip="Ler um CSV de etapa, tarefa e item, ou um modelo do GEA" />
+                    <Button Classes="ghost" Content="+ modelo"
+                            Command="{Binding NovoModeloCommand}" />
+                </StackPanel>
+
+                <!-- Ações do modelo aberto -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding EstaAberto}">
+                    <Button Classes="ghost" Content="exportar" Click="Exportar_Click" />
+                    <Button Classes="ghost" Content="duplicar"
+                            Command="{Binding DuplicarCommand}" />
+                    <Button Classes="ghost" Content="← voltar"
+                            Command="{Binding FecharCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Panel>
+
+            <!-- ===================== Lista de modelos ===================== -->
+            <Panel IsVisible="{Binding MostrandoLista}">
+
+                <Border Classes="bento" Margin="0,0,18,18" Padding="40"
+                        IsVisible="{Binding !TemModelos}" VerticalAlignment="Top">
+                    <StackPanel Spacing="8" HorizontalAlignment="Center">
+                        <TextBlock Text="Nenhum modelo ainda" FontSize="15" FontWeight="Bold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock TextWrapping="Wrap" MaxWidth="420"
+                                   TextAlignment="Center" FontSize="12.5"
+                                   Foreground="{StaticResource TextSecondary}"
+                                   Text="Use “importar” para trazer as listas que você já tem em CSV, ou “+ modelo” para começar do zero." />
+                    </StackPanel>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              IsVisible="{Binding TemModelos}">
+                    <ItemsControl ItemsSource="{Binding Modelos}" Margin="0,0,18,18">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModelosViewModel+ModeloNaLista">
+                                <Border Classes="linhaLista" PointerPressed="Linha_PointerPressed">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                        <StackPanel Grid.Column="0" Spacing="3">
+                                            <TextBlock Text="{Binding Nome}"
+                                                       FontSize="14" FontWeight="Medium"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Resumo}" Classes="dica" />
+                                        </StackPanel>
+
+                                        <Button Grid.Column="1" Classes="apagarColuna"
+                                                VerticalAlignment="Center"
+                                                ToolTip.Tip="Excluir modelo"
+                                                Click="ExcluirModelo_Click">
+                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Panel>
+
+            <!-- ===================== Modelo aberto ===================== -->
+            <DockPanel IsVisible="{Binding EstaAberto}">
+
+                <!-- Barra de ações do modelo -->
+                <Border DockPanel.Dock="Top" Classes="bento" Margin="0,0,18,12" Padding="16,12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="0">
+                            <RadioButton Classes="nivel" Content="Lista" GroupName="visao"
+                                         IsChecked="{Binding EmLista, Mode=OneWay}"
+                                         Click="VerLista_Click" />
+                            <RadioButton Classes="nivel" Content="Cronograma" GroupName="visao"
+                                         IsChecked="{Binding EmCronograma, Mode=OneWay}"
+                                         Click="VerCronograma_Click" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Column="1" Classes="dica" VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding Recado}"
+                                   IsVisible="{Binding TemRecado}" />
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                                    IsVisible="{Binding MostrandoTarefas}">
+                            <Button Classes="ghost" Content="encadear em fila"
+                                    ToolTip.Tip="Cada tarefa passa a depender da anterior, na ordem da lista"
+                                    Command="{Binding EncadearEmFilaCommand}" />
+                            <Button Classes="ghost" Content="soltar tudo"
+                                    ToolTip.Tip="Desfaz todas as dependências"
+                                    Command="{Binding SoltarCorrenteCommand}" />
+                            <Button Classes="ghost" Content="+ tarefa"
+                                    Command="{Binding NovaTarefaCommand}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Panel>
+
+                <!-- ===== Visão em lista ===== -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              IsVisible="{Binding MostrandoTarefas}">
+                    <ItemsControl ItemsSource="{Binding Tarefas}" Margin="0,0,18,18">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="6" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModeloTarefaViewModel">
+                                <StackPanel>
+
+                                    <!-- Nome da etapa: só na primeira tarefa dela -->
+                                    <TextBlock Classes="eyebrow" Margin="4,14,0,6"
+                                               Text="{Binding Etapa}"
+                                               IsVisible="{Binding AbreEtapa}" />
+
+                                    <Border Classes="linhaLista">
+                                        <StackPanel Spacing="8">
+
+                                            <Grid ColumnDefinitions="*,10,74,10,74,10,Auto,10,Auto"
+                                                  VerticalAlignment="Center">
+
+                                                <TextBox Grid.Column="0" Classes="linha"
+                                                         Text="{Binding Titulo, Mode=TwoWay}"
+                                                         LostFocus="Campo_LostFocus"
+                                                         KeyDown="Campo_KeyDown" />
+
+                                                <StackPanel Grid.Column="2" Spacing="3">
+                                                    <TextBlock Classes="rotulo" Text="DIAS" />
+                                                    <TextBox Classes="linha"
+                                                             Text="{Binding Duracao, Mode=TwoWay}"
+                                                             LostFocus="Campo_LostFocus"
+                                                             KeyDown="Campo_KeyDown" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="4" Spacing="3">
+                                                    <TextBlock Classes="rotulo" Text="FOLGA" />
+                                                    <TextBox Classes="linha"
+                                                             Text="{Binding Folga, Mode=TwoWay}"
+                                                             LostFocus="Campo_LostFocus"
+                                                             KeyDown="Campo_KeyDown" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="6" Orientation="Horizontal"
+                                                            VerticalAlignment="Center">
+                                                    <RadioButton Classes="nivel" Content="Baixa"
+                                                                 IsChecked="{Binding PrioridadeBaixa, Mode=OneWay}"
+                                                                 Click="Baixa_Click" />
+                                                    <RadioButton Classes="nivel" Content="Média"
+                                                                 IsChecked="{Binding PrioridadeMedia, Mode=OneWay}"
+                                                                 Click="Media_Click" />
+                                                    <RadioButton Classes="nivel" Content="Alta"
+                                                                 IsChecked="{Binding PrioridadeAlta, Mode=OneWay}"
+                                                                 Click="Alta_Click" />
+                                                </StackPanel>
+
+                                                <Button Grid.Column="8" Classes="apagarColuna"
+                                                        VerticalAlignment="Center"
+                                                        ToolTip.Tip="Excluir tarefa"
+                                                        Click="ExcluirTarefa_Click">
+                                                    <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                </Button>
+                                            </Grid>
+
+                                            <TextBlock Classes="dica" Margin="4,0,0,0"
+                                                       IsVisible="{Binding TemAnterior}"
+                                                       Text="{Binding NomeDoAnterior,
+                                                              StringFormat='depois de: {0}'}" />
+
+                                            <ItemsControl ItemsSource="{Binding Checklist}"
+                                                          Margin="16,2,0,0"
+                                                          IsVisible="{Binding TemChecklist}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ItemDoModeloViewModel">
+                                                        <Grid ColumnDefinitions="Auto,8,*,Auto"
+                                                              Margin="0,1">
+                                                            <Border Grid.Column="0" Classes="ponto meio"
+                                                                    VerticalAlignment="Center" />
+                                                            <TextBox Grid.Column="2" Classes="linha"
+                                                                     FontSize="12"
+                                                                     Text="{Binding Texto, Mode=TwoWay}"
+                                                                     LostFocus="Item_LostFocus"
+                                                                     KeyDown="Item_KeyDown" />
+                                                            <Button Grid.Column="3" Classes="apagarColuna"
+                                                                    VerticalAlignment="Center"
+                                                                    ToolTip.Tip="Excluir item"
+                                                                    Click="ExcluirItem_Click">
+                                                                <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                            </Button>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <TextBox Classes="nova" Margin="16,0,0,0" FontSize="12"
+                                                     PlaceholderText="+ item de checklist"
+                                                     KeyDown="NovoItem_KeyDown" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- ===== Visão em cronograma =====
+                     Sem datas de propósito: um modelo não tem começo. A régua
+                     conta dias a partir do primeiro, e vira calendário só
+                     quando o modelo é aplicado a um projeto. -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              IsVisible="{Binding MostrandoCronograma}">
+                    <ItemsControl ItemsSource="{Binding Barras}" Margin="0,0,18,18">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ModelosViewModel+BarraDeModelo">
+                                <StackPanel>
+                                    <TextBlock Classes="eyebrow" Margin="4,14,0,6"
+                                               Text="{Binding Etapa}"
+                                               IsVisible="{Binding AbreEtapa}" />
+
+                                    <Grid ColumnDefinitions="260,12,*" Margin="0,1">
+                                        <TextBlock Grid.Column="0" Text="{Binding Titulo}"
+                                                   FontSize="12.5" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" />
+
+                                        <Border Grid.Column="2" Classes="raia" Height="30">
+                                            <Border Classes="barra" Height="24"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center"
+                                                    Width="{Binding LarguraNaTela}"
+                                                    Margin="{Binding MargemNaTela}">
+                                                <TextBlock Classes="barraTitulo" FontSize="11"
+                                                           VerticalAlignment="Center"
+                                                           Margin="8,0"
+                                                           Text="{Binding Dias}" />
+                                            </Border>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                </Panel>
+            </DockPanel>
+        </Panel>
+    </DockPanel>
+</UserControl>

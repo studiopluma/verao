@@ -103,6 +103,9 @@ public partial class MainViewModel : ViewModelBase
 
         Sections.Add(new NavSection { Title = "Cronograma", Conteudo = _cronograma });
 
+        _modelos = new ModelosViewModel(repo);
+        Sections.Add(new NavSection { Title = "Modelos", Conteudo = _modelos });
+
         Adicionar("Tempo", "Contador de horas trabalhadas por projeto.",
         [
             "Cronômetro manual por tarefa",
@@ -158,6 +161,7 @@ public partial class MainViewModel : ViewModelBase
     private ProjetosViewModel? _projetos;
     private ContatosViewModel? _contatos;
     private EquipeViewModel? _equipe;
+    private ModelosViewModel? _modelos;
 
     /// <summary>
     /// Alguém está com uma ficha aberta e o cursor dentro dela. Refazer a tela
@@ -187,6 +191,7 @@ public partial class MainViewModel : ViewModelBase
         _tarefas?.Carregar();
 
         _cronograma?.RecarregarProjetos();
+        _modelos?.Carregar();
     }
 
     [ObservableProperty]

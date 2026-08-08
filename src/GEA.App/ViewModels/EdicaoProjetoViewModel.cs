@@ -44,6 +44,57 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
     [ObservableProperty] public partial DateTime? Inicio { get; set; }
     [ObservableProperty] public partial DateTime? Entrega { get; set; }
 
+    // ------------------------------------------------------- aplicar modelo
+
+    /// <summary>
+    /// Os modelos do escritório, para acrescentar as tarefas de um deles a
+    /// este projeto. Fica no painel do projeto, e não na tela de modelos,
+    /// porque é aqui que se está quando se pensa "isto vai precisar de tudo".
+    /// </summary>
+    public List<ModeloProjeto> Modelos { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeAplicar))]
+    public partial ModeloProjeto? ModeloEscolhido { get; set; }
+
+    public bool TemModelos => Modelos.Count > 0;
+    public bool PodeAplicar => ModeloEscolhido is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemRecadoModelo))]
+    public partial string RecadoModelo { get; set; } = "";
+
+    public bool TemRecadoModelo => RecadoModelo.Length > 0;
+
+    /// <summary>
+    /// Cria no projeto as tarefas do modelo escolhido. Acrescenta ao que já
+    /// existe — nunca substitui: apagar o trabalho de alguém para aplicar um
+    /// modelo seria a pior forma de perder um dia.
+    /// </summary>
+    public void AplicarModelo()
+    {
+        if (ModeloEscolhido is not { } m) return;
+
+        // A data de início do projeto manda; sem ela, hoje.
+        var inicio = Inicio is { } i
+            ? DateOnly.FromDateTime(i)
+            : DateOnly.FromDateTime(DateTime.Today);
+
+        var r = _repo.AplicarModelo(m.Id, _projeto.Id, inicio);
+
+        RecadoModelo = r.Tarefas == 0
+            ? "Esse modelo está vazio."
+            : $"{Contar(r.Tarefas, "tarefa", "tarefas")} e "
+              + $"{Contar(r.Itens, "item de checklist", "itens de checklist")} "
+              + $"a partir de {inicio:dd/MM/yyyy}.";
+
+        ModeloEscolhido = null;
+        _aoMudar();
+
+        static string Contar(int n, string um, string varios) =>
+            $"{n} {(n == 1 ? um : varios)}";
+    }
+
     public EdicaoProjetoViewModel(Projeto projeto, Repositorio repo, Action aoMudar)
     {
         _projeto = projeto;
@@ -53,6 +104,7 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
         Nome = projeto.Nome;
         Codigo = projeto.Codigo;
 
+        Modelos = repo.ListarModelos();
         RecarregarClientes();
         Cliente = projeto.Cliente;
         ClienteSelecionado = Clientes.FirstOrDefault(c => c.Id == projeto.ContatoId);

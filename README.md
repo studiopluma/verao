@@ -181,6 +181,22 @@ nada.
 - A barra de título continua viva enquanto está bloqueado: fechar o aplicativo
   tem de funcionar sempre, inclusive nessa hora
 
+**Módulo de Modelos — funcional.**
+
+- Listas de tarefas prontas, com etapa, duração, dependência, prioridade e o
+  checklist de cada tarefa
+- Importa o CSV de `Etapa;Tarefa;Item do Checklist` que o escritório já usava,
+  descobrindo sozinho a codificação do arquivo
+- Exporta e importa o formato próprio em JSON, para mandar um modelo a outro
+  escritório: a corrente viaja pela posição da tarefa, não pelo identificador
+- Duas visões do mesmo modelo: lista, onde se escreve, e cronograma, onde se
+  enxerga o tempo que aquilo tudo leva. Sem datas no cronograma do modelo —
+  um modelo não tem começo
+- "Encadear em fila" liga tudo em sequência de uma vez, para depois soltar o
+  que corre em paralelo
+- Duplicar cria uma cópia independente, com a corrente traduzida
+- Aplicar a um projeto acrescenta as tarefas ao que já existe, nunca substitui
+
 **Conta e escritório — funcional.**
 
 - Tela de entrada antes do aplicativo: entrar, criar conta, criar escritório

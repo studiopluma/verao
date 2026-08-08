@@ -87,6 +87,9 @@ public partial class ProjetosView : UserControl
 
     private void FecharPainel_Click(object? sender, RoutedEventArgs e) => Modelo?.FecharPainel();
 
+    private void AplicarModelo_Click(object? sender, RoutedEventArgs e) =>
+        Modelo?.Edicao?.AplicarModelo();
+
     private async void ExcluirProjeto_Click(object? sender, RoutedEventArgs e)
     {
         if (Modelo?.Edicao is { } edicao)

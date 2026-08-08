@@ -147,6 +147,43 @@
                         </Button>
                     </Grid>
 
+                    <!-- ===== Aplicar um modelo =====
+                         Acrescenta ao que já existe, nunca substitui. -->
+                    <Border DockPanel.Dock="Bottom" Classes="bento" Margin="0,16,0,0"
+                            Padding="16,14"
+                            IsVisible="{Binding Edicao.TemModelos}">
+                        <StackPanel Spacing="10">
+                            <StackPanel Spacing="3">
+                                <TextBlock Classes="rotulo" Text="APLICAR UM MODELO" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="As tarefas do modelo entram neste projeto, somando-se às que já existem." />
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,8,Auto">
+                                <ComboBox Grid.Column="0" Classes="campo"
+                                          HorizontalAlignment="Stretch"
+                                          PlaceholderText="escolha um modelo"
+                                          ItemsSource="{Binding Edicao.Modelos}"
+                                          SelectedItem="{Binding Edicao.ModeloEscolhido, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="modelos:ModeloProjeto">
+                                            <TextBlock Text="{Binding Nome}" Classes="itemFiltro" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+
+                                <Button Grid.Column="2" Classes="primario" Content="Aplicar"
+                                        IsEnabled="{Binding Edicao.PodeAplicar}"
+                                        Click="AplicarModelo_Click" />
+                            </Grid>
+
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       Foreground="{StaticResource Accent}"
+                                       Text="{Binding Edicao.RecadoModelo}"
+                                       IsVisible="{Binding Edicao.TemRecadoModelo}" />
+                        </StackPanel>
+                    </Border>
+
                     <Button DockPanel.Dock="Bottom" Classes="secundario"
                             HorizontalAlignment="Left" Margin="0,18,0,0"
                             Content="Excluir projeto" Click="ExcluirProjeto_Click" />
