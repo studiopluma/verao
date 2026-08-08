@@ -61,6 +61,7 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("id", Tipo.Identificador), new("titulo", Tipo.Texto), new("descricao", Tipo.Texto),
             new("projeto_id", Tipo.Identificador), new("membro_id", Tipo.Identificador),
             new("coluna_id", Tipo.Identificador), new("prioridade", Tipo.Numero),
+            new("etapa", Tipo.Texto),
             new("prazo", Tipo.Texto), new("inicio", Tipo.Texto), new("duracao_dias", Tipo.Numero),
             new("depende_de", Tipo.Identificador), new("folga_dias", Tipo.Numero),
             new("ordem", Tipo.Numero), new("concluida_em", Tipo.Texto),
@@ -81,6 +82,27 @@ public sealed class Espelho(Banco banco, Sessao sessao)
         [
             new("id", Tipo.Identificador), new("chave", Tipo.Texto), new("valor", Tipo.Texto),
             new("atualizado_em", Tipo.Texto)
+        ],
+        ["modelo"] =
+        [
+            new("id", Tipo.Identificador), new("nome", Tipo.Texto),
+            new("descricao", Tipo.Texto), new("criado_em", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["modelo_tarefa"] =
+        [
+            new("id", Tipo.Identificador), new("modelo_id", Tipo.Identificador),
+            new("etapa", Tipo.Texto), new("titulo", Tipo.Texto),
+            new("descricao", Tipo.Texto), new("prioridade", Tipo.Numero),
+            new("duracao_dias", Tipo.Numero), new("folga_dias", Tipo.Numero),
+            new("depende_de", Tipo.Identificador), new("ordem", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["modelo_item"] =
+        [
+            new("id", Tipo.Identificador), new("modelo_tarefa_id", Tipo.Identificador),
+            new("texto", Tipo.Texto), new("ordem", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
         ]
     };
 
@@ -90,7 +112,14 @@ public sealed class Espelho(Banco banco, Sessao sessao)
     /// chaves estrangeiras.
     /// </summary>
     private static readonly string[] Ordem =
-        ["coluna", "membro", "contato", "projeto", "tarefa", "checklist_item", "dia_sem_trabalho", "config"];
+    [
+        "coluna", "membro", "contato", "projeto", "tarefa", "checklist_item",
+        "dia_sem_trabalho", "config",
+
+        // Modelo antes das tarefas dele, que vêm antes dos itens: a mesma
+        // regra de dependência que vale para projeto e tarefa.
+        "modelo", "modelo_tarefa", "modelo_item"
+    ];
 
     /// <summary>
     /// O que o servidor recusou na última tentativa. A tela precisa disto:

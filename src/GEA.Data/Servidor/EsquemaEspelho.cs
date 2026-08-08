@@ -22,7 +22,8 @@ public static class EsquemaEspelho
     public static readonly string[] Tabelas =
     [
         "membro", "contato", "projeto", "coluna", "tarefa",
-        "checklist_item", "dia_sem_trabalho", "config"
+        "checklist_item", "dia_sem_trabalho", "config",
+        "modelo", "modelo_tarefa", "modelo_item"
     ];
 
     public static void Criar(SqliteConnection con)
@@ -68,6 +69,7 @@ public static class EsquemaEspelho
                 id text collate nocase primary key, titulo text not null default '',
                 descricao text not null default '', projeto_id text collate nocase, membro_id text collate nocase,
                 coluna_id text collate nocase not null default '', prioridade integer not null default 1,
+                etapa text not null default '',
                 prazo text, inicio text, duracao_dias integer not null default 1,
                 depende_de text, folga_dias integer not null default 0,
                 ordem integer not null default 0, criada_em text not null default '',
@@ -89,6 +91,28 @@ public static class EsquemaEspelho
                 id text collate nocase primary key, chave text not null unique, valor text not null default ''
             );
 
+            create table if not exists modelo (
+                id text collate nocase primary key, nome text not null default '',
+                descricao text not null default '', criado_em text not null default ''
+            );
+
+            create table if not exists modelo_tarefa (
+                id text collate nocase primary key,
+                modelo_id text collate nocase not null default '',
+                etapa text not null default '', titulo text not null default '',
+                descricao text not null default '', prioridade integer not null default 1,
+                duracao_dias integer not null default 1, folga_dias integer not null default 0,
+                depende_de text collate nocase, ordem integer not null default 0
+            );
+
+            create table if not exists modelo_item (
+                id text collate nocase primary key,
+                modelo_tarefa_id text collate nocase not null default '',
+                texto text not null default '', ordem integer not null default 0
+            );
+
+            create index if not exists ix_modelo_tarefa on modelo_tarefa(modelo_id, ordem);
+            create index if not exists ix_modelo_item on modelo_item(modelo_tarefa_id, ordem);
             create index if not exists ix_tarefa_coluna on tarefa(coluna_id, ordem);
             create index if not exists ix_checklist_tarefa on checklist_item(tarefa_id, ordem);
             create index if not exists ix_dia_data on dia_sem_trabalho(data);
@@ -132,6 +156,14 @@ public static class EsquemaEspelho
                 $"alter table {t} add column atualizado_em text not null default '';";
             try { alterar.ExecuteNonQuery(); }
             catch (SqliteException) { /* já existe: é o caso comum */ }
+        }
+
+        // Espelho criado antes de a etapa existir.
+        using (var etapa = con.CreateCommand())
+        {
+            etapa.CommandText = "alter table tarefa add column etapa text not null default '';";
+            try { etapa.ExecuteNonQuery(); }
+            catch (SqliteException) { /* já existe */ }
         }
 
         CriarGatilhos(con);

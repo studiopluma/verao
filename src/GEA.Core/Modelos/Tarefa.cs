@@ -13,6 +13,16 @@ public sealed class Tarefa
     public Prioridade Prioridade { get; set; } = Prioridade.Media;
 
     /// <summary>
+    /// Fase do trabalho a que a tarefa pertence: "Levantamento", "Anteprojeto",
+    /// "Aprovação". Vem dos modelos e agrupa o quadro e o cronograma.
+    ///
+    /// Não confundir com a coluna: a etapa é do trabalho e não muda, a coluna é
+    /// do andamento e muda o tempo todo. Uma tarefa de anteprojeto vai de "a
+    /// fazer" a "concluído" continuando de anteprojeto.
+    /// </summary>
+    public string Etapa { get; set; } = "";
+
+    /// <summary>
     /// Data limite acordada. É um compromisso, não a barra do cronograma:
     /// a barra vem de Inicio mais Duracao.
     /// </summary>

@@ -10,7 +10,7 @@ namespace GEA.Data;
 /// continua leve. Datas são guardadas como texto ISO para não depender do
 /// idioma da máquina.
 /// </summary>
-public sealed class Repositorio(Banco banco)
+public sealed partial class Repositorio(Banco banco)
 {
     private readonly Banco _banco = banco;
 
@@ -439,7 +439,7 @@ public sealed class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
             SELECT  t.id, t.titulo, t.descricao, t.projeto_id, t.membro_id, t.coluna_id,
-                    t.prioridade, t.prazo, t.ordem, t.criada_em, t.concluida_em,
+                    t.prioridade, t.etapa, t.prazo, t.ordem, t.criada_em, t.concluida_em,
                     COALESCE(p.nome, ''), COALESCE(p.codigo, ''), COALESCE(m.iniciais, ''),
                     (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id),
                     (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id AND c.feito = 1)
@@ -462,15 +462,16 @@ public sealed class Repositorio(Banco banco)
                 MembroId = r.IsDBNull(4) ? null : Guid.Parse(r.GetString(4)),
                 ColunaId = Guid.Parse(r.GetString(5)),
                 Prioridade = (Prioridade)r.GetInt32(6),
-                Prazo = LerDataOuNulo(r, 7),
-                Ordem = r.GetInt32(8),
-                CriadaEm = LerDataHora(r, 9),
-                ConcluidaEm = LerDataHoraOuNulo(r, 10)
+                Etapa = r.GetString(7),
+                Prazo = LerDataOuNulo(r, 8),
+                Ordem = r.GetInt32(9),
+                CriadaEm = LerDataHora(r, 10),
+                ConcluidaEm = LerDataHoraOuNulo(r, 11)
             };
 
             lista.Add(new TarefaNoQuadro(
-                tarefa, r.GetString(11), r.GetString(12), r.GetString(13),
-                r.GetInt32(14), r.GetInt32(15)));
+                tarefa, r.GetString(12), r.GetString(13), r.GetString(14),
+                r.GetInt32(15), r.GetInt32(16)));
         }
         return lista;
     }
@@ -539,7 +540,7 @@ public sealed class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
             SELECT id, titulo, descricao, projeto_id, membro_id, coluna_id,
-                   prioridade, prazo, ordem, criada_em, concluida_em,
+                   prioridade, etapa, prazo, ordem, criada_em, concluida_em,
                    inicio, duracao_dias, depende_de, folga_dias
               FROM tarefa WHERE id = $id;
             """;
@@ -558,14 +559,15 @@ public sealed class Repositorio(Banco banco)
             MembroId = r.IsDBNull(4) ? null : Guid.Parse(r.GetString(4)),
             ColunaId = Guid.Parse(r.GetString(5)),
             Prioridade = (Prioridade)r.GetInt32(6),
-            Prazo = LerDataOuNulo(r, 7),
-            Ordem = r.GetInt32(8),
-            CriadaEm = LerDataHora(r, 9),
-            ConcluidaEm = LerDataHoraOuNulo(r, 10),
-            Inicio = LerDataOuNulo(r, 11),
-            DuracaoDias = r.GetInt32(12),
-            DependeDe = r.IsDBNull(13) ? null : Guid.Parse(r.GetString(13)),
-            FolgaDias = r.GetInt32(14)
+            Etapa = r.GetString(7),
+            Prazo = LerDataOuNulo(r, 8),
+            Ordem = r.GetInt32(9),
+            CriadaEm = LerDataHora(r, 10),
+            ConcluidaEm = LerDataHoraOuNulo(r, 11),
+            Inicio = LerDataOuNulo(r, 12),
+            DuracaoDias = r.GetInt32(13),
+            DependeDe = r.IsDBNull(14) ? null : Guid.Parse(r.GetString(14)),
+            FolgaDias = r.GetInt32(15)
         };
     }
 
@@ -587,7 +589,7 @@ public sealed class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
             SELECT t.id, t.titulo, t.descricao, t.projeto_id, t.membro_id, t.coluna_id,
-                   t.prioridade, t.prazo, t.ordem, t.criada_em, t.concluida_em,
+                   t.prioridade, t.etapa, t.prazo, t.ordem, t.criada_em, t.concluida_em,
                    t.inicio, t.duracao_dias, t.depende_de, t.folga_dias,
                    (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id),
                    (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id AND c.feito = 1)
@@ -608,17 +610,18 @@ public sealed class Repositorio(Banco banco)
                 MembroId = r.IsDBNull(4) ? null : Guid.Parse(r.GetString(4)),
                 ColunaId = Guid.Parse(r.GetString(5)),
                 Prioridade = (Prioridade)r.GetInt32(6),
-                Prazo = LerDataOuNulo(r, 7),
-                Ordem = r.GetInt32(8),
-                CriadaEm = LerDataHora(r, 9),
-                ConcluidaEm = LerDataHoraOuNulo(r, 10),
-                Inicio = LerDataOuNulo(r, 11),
-                DuracaoDias = r.GetInt32(12),
-                DependeDe = r.IsDBNull(13) ? null : Guid.Parse(r.GetString(13)),
-                FolgaDias = r.GetInt32(14)
+                Etapa = r.GetString(7),
+                Prazo = LerDataOuNulo(r, 8),
+                Ordem = r.GetInt32(9),
+                CriadaEm = LerDataHora(r, 10),
+                ConcluidaEm = LerDataHoraOuNulo(r, 11),
+                Inicio = LerDataOuNulo(r, 12),
+                DuracaoDias = r.GetInt32(13),
+                DependeDe = r.IsDBNull(14) ? null : Guid.Parse(r.GetString(14)),
+                FolgaDias = r.GetInt32(15)
             };
 
-            lista.Add(new TarefaNoCronograma(tarefa, r.GetInt32(15), r.GetInt32(16)));
+            lista.Add(new TarefaNoCronograma(tarefa, r.GetInt32(16), r.GetInt32(17)));
         }
         return lista;
     }
@@ -630,7 +633,7 @@ public sealed class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
             SELECT id, titulo, descricao, projeto_id, membro_id, coluna_id,
-                   prioridade, prazo, ordem, criada_em, concluida_em,
+                   prioridade, etapa, prazo, ordem, criada_em, concluida_em,
                    inicio, duracao_dias, depende_de, folga_dias
               FROM tarefa
              ORDER BY projeto_id, ordem, id;
@@ -649,14 +652,15 @@ public sealed class Repositorio(Banco banco)
                 MembroId = r.IsDBNull(4) ? null : Guid.Parse(r.GetString(4)),
                 ColunaId = Guid.Parse(r.GetString(5)),
                 Prioridade = (Prioridade)r.GetInt32(6),
-                Prazo = LerDataOuNulo(r, 7),
-                Ordem = r.GetInt32(8),
-                CriadaEm = LerDataHora(r, 9),
-                ConcluidaEm = LerDataHoraOuNulo(r, 10),
-                Inicio = LerDataOuNulo(r, 11),
-                DuracaoDias = r.GetInt32(12),
-                DependeDe = r.IsDBNull(13) ? null : Guid.Parse(r.GetString(13)),
-                FolgaDias = r.GetInt32(14)
+                Etapa = r.GetString(7),
+                Prazo = LerDataOuNulo(r, 8),
+                Ordem = r.GetInt32(9),
+                CriadaEm = LerDataHora(r, 10),
+                ConcluidaEm = LerDataHoraOuNulo(r, 11),
+                Inicio = LerDataOuNulo(r, 12),
+                DuracaoDias = r.GetInt32(13),
+                DependeDe = r.IsDBNull(14) ? null : Guid.Parse(r.GetString(14)),
+                FolgaDias = r.GetInt32(15)
             });
         }
         return lista;
@@ -674,6 +678,7 @@ public sealed class Repositorio(Banco banco)
                    projeto_id = $projeto,
                    membro_id  = $membro,
                    prioridade = $prioridade,
+                   etapa      = $etapa,
                    prazo      = $prazo,
                    inicio     = $inicio,
                    duracao_dias = $duracao,
@@ -686,6 +691,7 @@ public sealed class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$projeto", (object?)t.ProjetoId?.ToString() ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$membro", (object?)t.MembroId?.ToString() ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$prioridade", (int)t.Prioridade);
+        cmd.Parameters.AddWithValue("$etapa", t.Etapa);
         cmd.Parameters.AddWithValue("$prazo", t.Prazo is { } p ? p.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$inicio", t.Inicio is { } i ? i.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$duracao", Math.Max(1, t.DuracaoDias));
