@@ -37,6 +37,20 @@ correspondente falha em silêncio no sincronismo, que é o pior jeito de falhar.
    - **Project URL** (algo como `https://xxxx.supabase.co`)
    - **anon / public key**
 
+## O que já foi aplicado no servidor do escritório
+
+A lista acima é a receita para montar um servidor do zero. Esta seção é outra
+coisa: o estado do servidor que está em uso hoje.
+
+**Do `01` ao `12`, todos aplicados.** O `12_tempo.sql` entrou em **14/08/2026**;
+os anteriores vieram junto com os módulos que os pediram.
+
+Vale a pena manter isto em dia, e o motivo é prático: um arquivo escrito e não
+aplicado não dá erro em lugar nenhum. A tela funciona na máquina de quem
+desenvolveu, o sincronismo empilha na fila em silêncio, e a única pista é a
+faixa de recado na janela — que ninguém lê quando não está procurando. Ao
+aplicar um arquivo novo, acrescente uma linha aqui.
+
 ## O que você NUNCA deve me passar nem colocar no aplicativo
 
 A chave **`service_role`**. Ela ignora todas as regras de acesso desta pasta —
