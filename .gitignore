@@ -19,3 +19,7 @@ publish/
 appsettings.Local.json
 .env
 publicado/
+
+# Telas capturadas pela .previa. A ferramenta é versionada; a saída dela não,
+# porque se refaz em segundos e envelhece a cada mudança de estilo.
+capturas/

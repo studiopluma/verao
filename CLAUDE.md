@@ -46,6 +46,12 @@ commits, comentários. `Repositorio`, `ListarTarefasDoQuadro`, `modelo_tarefa`.
 Não existe `TaskRepository` nem `GetAllAsync` aqui, e introduzir um cria duas
 línguas no mesmo arquivo.
 
+**"Template" é palavra de tela, não de código.** O módulo se chama Template para
+quem usa — é a palavra do escritório. Por dentro continua `ModelosViewModel`,
+`modelo_tarefa`, `ListarTarefasDoModelo`. Renomear os identificadores obrigaria
+a mexer no banco local, no espelho e no servidor por causa de uma palavra num
+rótulo. Se alguém "consertar" isso em qualquer direção, quebra as duas pontas.
+
 **SQL visível, sem ORM.** `Microsoft.Data.Sqlite` e PostgREST na mão. O
 aplicativo precisa ser leve e o SQL precisa ser legível por quem for auditar as
 regras de acesso. Não instale Entity Framework.
@@ -60,6 +66,14 @@ tolerado vira dez, e o décimo primeiro é o que importava.
 
 **Datas como texto ISO** no SQLite, para não depender do idioma da máquina.
 
+**Nunca compare data com data dentro do SQL local.** O mesmo instante existe
+aqui escrito de duas formas: o que esta máquina gravou traz o fuso daqui
+(`-03:00`) e o que voltou do servidor vem em UTC (`+00:00`). Como texto, "09h
+daqui" parece anterior a "12h de lá", que é o mesmo momento. Foi assim que o
+botão "Parar" do cronômetro deixou de parar: a condição no `UPDATE` não achava
+linha nenhuma e não reclamava. Use o SQL para o recorte grosso e confira o
+intervalo no C#, depois de converter.
+
 ---
 
 ## Estrutura
@@ -70,8 +84,10 @@ publicar.ps1              Gera publicado\GEA.exe (arquivo único, ~150 MB)
 CLAUDE.md                 Este arquivo
 README.md                 O que o aplicativo faz, do ponto de vista de quem usa
 
+.previa/                  Renderiza as telas em PNG sem tela física (ver "Testes")
+
 servidor/                 O que roda no Supabase
-  01..11_*.sql            Rodados em ordem, uma vez cada. Nunca reescreva um
+  01..12_*.sql            Rodados em ordem, uma vez cada. Nunca reescreva um
                           arquivo já aplicado: acrescente um novo.
   LEIA-ME.md              Por que cada regra existe e o que os testes provaram
   teste_*.py, teste_*.cs  Programas soltos (ver "Testes", abaixo)
@@ -84,8 +100,29 @@ src/
     Repositorio*.cs       Leitura e gravação
     Servidor/             Sessao, Espelho, TempoReal, Tranca, Importacao
   GEA.App/                Avalonia. Views (XAML) + ViewModels (comportamento)
+    Views/Gantt.axaml     O gráfico de Gantt, um só, usado por duas telas
+    ViewModels/GanttViewModel.cs  O que o gráfico precisa saber para se desenhar
     Themes/Shell.axaml    Todos os estilos. Classes como "bento", "linhaLista"
 ```
+
+**Existe um desenho de Gantt só.** `Gantt.axaml` desenha régua, grade, hachura,
+setas e barras, e cuida do arrasto; ele não sabe se as barras são tarefas de um
+projeto ou a simulação de um template. Quem decide o que cada gesto grava é o
+`GanttViewModel` que estiver no contexto — `CronogramaViewModel` grava na tarefa
+de verdade, `CronogramaDoModeloViewModel` grava `duracao_dias` e `folga_dias` do
+template. Antes eram dois desenhos, e o segundo já tinha divergido: media as
+barras em dias corridos enquanto o cálculo pulava fim de semana, então uma
+tarefa de cinco dias atravessando um sábado saía com sete unidades de largura.
+Se precisar de uma terceira tela com Gantt, herde — não copie.
+
+Uma decisão foi revertida de propósito, e este parágrafo existe para ninguém
+"consertar" de volta: **o cronograma do template mostra datas.** A regra antiga
+dizia que não, porque um template não tem começo. Só que a tela existe para
+responder "se este template começasse hoje, terminaria quando?", e sem data não
+há resposta. A data é emprestada do próximo dia útil a partir de hoje, o
+cabeçalho avisa que é simulação, e nada disso é gravado — `modelo_tarefa`
+continua sem coluna de início, e não deve ganhar uma. Arrastar uma barra solta
+grava `folga_dias`, lido como "dias úteis depois do começo do template".
 
 ---
 
@@ -176,7 +213,8 @@ Não há projeto de teste. Há **programas soltos** em `servidor/teste_*.cs` e
 `teste_*.py` que rodam contra o servidor de verdade, criando contas
 descartáveis com e-mails `teste.gea.<marca>.*@exemplo-teste.com`. Os `.py`
 sobem um PostgreSQL local para provar as regras de acesso sem tocar no servidor
-real.
+real. Há ainda `.previa/Teste.cs`, que prova o cronômetro sem servidor nenhum
+(veja "Antes de dizer que uma tela está pronta", abaixo).
 
 Para rodar um `.cs`: crie um `.csproj` de console referenciando `GEA.App` (ou
 `GEA.Data`) e chame `dotnet run`. Organizá-los num projeto único é uma
@@ -197,10 +235,28 @@ está testando o produto.
 
 ### Antes de dizer que uma tela está pronta
 
-Renderize e olhe. Com `Avalonia.Headless` + `Skia` dá para capturar a janela
-num PNG sem tela física. Defeitos que só aparecem assim e já apareceram aqui:
-texto branco sobre fundo branco, marca cortada pelo preenchimento, faixa
-tapando o título, lista espremida em meia tela.
+Renderize e olhe. Defeitos que só aparecem assim e já apareceram aqui: texto
+branco sobre fundo branco, marca cortada pelo preenchimento, faixa tapando o
+título, lista espremida em meia tela.
+
+Quem faz isso é a **`.previa/`**, um programa de console à parte. Ele monta um
+SQLite descartável no `%TEMP%` com o mesmo formato do espelho, semeia dados de
+exemplo, sobe o Avalonia com `Skia` + `Headless` e grava a janela em PNG na
+pasta `.previa/capturas` — que é ignorada pelo git, porque a imagem se refaz em
+segundos e envelhece a cada mexida em `Shell.axaml`.
+
+```powershell
+cd C:\Dev\GEA\.previa
+dotnet run                      # a tela de Tempo, nos quatro estados
+dotnet run template             # Templates: vazio, cheio, etapa dobrada, Gantt
+dotnet run cronograma depois    # o Cronograma, para comparar com "antes"
+dotnet run teste                # o cronômetro pelo caminho de verdade
+```
+
+O modo `cronograma antes|depois` existe para provar que uma refatoração **não**
+mudou a aparência: foi assim que a extração do Gantt compartilhado foi
+conferida. Nunca aponte a ferramenta para o espelho do escritório — o banco
+descartável é o ponto.
 
 **A armadilha do `DockPanel`**, cometida duas vezes: filho sem `DockPanel.Dock`
 encosta à esquerda com a largura que couber. Só o último filho preenche. Duas
@@ -211,10 +267,10 @@ visões alternadas precisam de um `Panel` em volta.
 ## Estado atual
 
 Funcionais: Projetos, Tarefas (Kanban), Contatos, Equipe, Cronograma (Gantt),
-Modelos, conta e escritório com convite, sincronismo em tempo real com bloqueio
-de edição simultânea.
+Templates, Tempo, conta e escritório com convite, sincronismo em tempo real com
+bloqueio de edição simultânea.
 
-Planejados, ainda como tela de plano: Tempo, Documentos, Financeiro, Arquivos.
+Planejados, ainda como tela de plano: Documentos, Financeiro, Arquivos.
 
 ### Coisas conhecidas e adiadas
 
@@ -225,7 +281,7 @@ Planejados, ainda como tela de plano: Tempo, Documentos, Financeiro, Arquivos.
 - **A coluna `prazo` continua no banco** com o último valor escrito antes de o
   prazo virar calculado. Ninguém a lê para exibir.
 - **Os modelos importados vêm sem duração nem dependência.** Foi decisão do
-  dono deixar isso para ajuste manual, na visão de Gantt da tela de Modelos.
+  dono deixar isso para ajuste manual, na visão de Gantt da tela de Templates.
 
 ---
 

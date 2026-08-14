@@ -24,7 +24,8 @@ public sealed class TempoReal(ConfigServidor config, Sessao sessao) : IDisposabl
     private static readonly string[] Tabelas =
     [
         "membro", "contato", "projeto", "coluna", "tarefa",
-        "checklist_item", "dia_sem_trabalho", "config", "removido", "bloqueio"
+        "checklist_item", "registro_tempo", "dia_sem_trabalho", "config",
+        "removido", "bloqueio"
     ];
 
     /// <summary>Nome da tabela que se mexeu.</summary>

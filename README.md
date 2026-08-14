@@ -69,7 +69,7 @@ existia. Ver `GEA.Data/Servidor/Importacao.cs`.
 As regras que decidem quem vê o quê estão em `servidor/` e rodam no banco,
 não no aplicativo. A chave que o `GEA.exe` carrega é pública por natureza.
 
-## Estado atual — v0.3
+## Estado atual — v0.4
 
 **Módulo de Projetos — funcional.**
 
@@ -181,21 +181,49 @@ nada.
 - A barra de título continua viva enquanto está bloqueado: fechar o aplicativo
   tem de funcionar sempre, inclusive nessa hora
 
-**Módulo de Modelos — funcional.**
+**Módulo de Templates — funcional.**
 
 - Listas de tarefas prontas, com etapa, duração, dependência, prioridade e o
   checklist de cada tarefa
+- As etapas se dobram e o nome delas se corrige ali mesmo: renomear uma etapa
+  muda todas as tarefas dela de uma vez, que é o conserto de quem importou um
+  CSV com o nome errado
 - Importa o CSV de `Etapa;Tarefa;Item do Checklist` que o escritório já usava,
   descobrindo sozinho a codificação do arquivo
-- Exporta e importa o formato próprio em JSON, para mandar um modelo a outro
+- Exporta e importa o formato próprio em JSON, para mandar um template a outro
   escritório: a corrente viaja pela posição da tarefa, não pelo identificador
-- Duas visões do mesmo modelo: lista, onde se escreve, e cronograma, onde se
-  enxerga o tempo que aquilo tudo leva. Sem datas no cronograma do modelo —
-  um modelo não tem começo
+- Duas visões do mesmo template: lista, onde se escreve, e cronograma, que é o
+  mesmo gráfico da tela de Cronograma — mesmas barras, mesmas setas, mesmo
+  arrasto. Ele responde "se este template começasse hoje, terminaria quando?",
+  usando o calendário de verdade do escritório; arrastar uma barra ali grava a
+  duração e a folga do template
 - "Encadear em fila" liga tudo em sequência de uma vez, para depois soltar o
   que corre em paralelo
 - Duplicar cria uma cópia independente, com a corrente traduzida
 - Aplicar a um projeto acrescenta as tarefas ao que já existe, nunca substitui
+
+**Módulo de Tempo — funcional.**
+
+- Cronômetro: escolhe a tarefa, aperta iniciar e o relógio corre na tela em
+  `hh:mm:ss`, segundo a segundo. Parar fecha o lançamento
+- O cronômetro que ficou correndo continua correndo: fechar o aplicativo, cair a
+  luz ou reiniciar a máquina não perde o que estava sendo contado — ao voltar,
+  ele está lá, e dá para parar ou corrigir a hora depois
+- Lançamento manual, para quem só foi anotar no fim do dia: tarefa, dia, início
+  e fim. Aceita `9`, `9:30`, `09h30` e `0930`, porque recusar por causa dos dois
+  pontos é implicância, não validação
+- Quem começou às 22h e parou às 2h trabalhou madrugada adentro, e é assim que a
+  hora é contada
+- Corrigir e excluir lançamento, com pergunta antes de apagar
+- Filtro por projeto e por período — hoje, esta semana, este mês ou tudo — com o
+  total de horas do que está filtrado
+- A lista de tarefas do cronômetro segue o filtro de projeto: escolher a certa
+  numa lista de duzentas é procurar agulha
+- As horas são de quem está usando o aplicativo. Não existe campo de
+  "responsável" aqui de propósito: lançar hora no nome de outra pessoa é o
+  começo de um relatório em que ninguém confia
+- A duração não é guardada em lugar nenhum. Ela é consequência do início e do
+  fim, e é recalculada toda vez que a tela é montada
 
 **Conta e escritório — funcional.**
 
@@ -213,6 +241,6 @@ nada.
 
 ## Próximos passos
 
-1. Módulo de Tempo: contador de horas por tarefa e por projeto
-2. Módulo de Documentos: modelos preenchidos com dados de projeto e contato
-3. Módulo Financeiro: leitura de notas fiscais e links de cobrança
+1. Módulo de Documentos: modelos preenchidos com dados de projeto e contato
+2. Módulo Financeiro: leitura de notas fiscais e links de cobrança
+3. Módulo de Arquivos: hub sobre Google Drive, OneDrive e Dropbox

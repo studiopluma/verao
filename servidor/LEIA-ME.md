@@ -1,7 +1,11 @@
 # Servidor — Supabase
 
-Esta pasta contém tudo que roda no servidor. O aplicativo ainda **não** usa
-nada disso: é a base sobre a qual a migração vai ser feita.
+Esta pasta contém tudo que roda no servidor, e o aplicativo depende dela por
+inteiro: sessão, sincronismo, aviso em tempo real e regras de acesso.
+
+Os arquivos numerados são rodados **em ordem, uma vez cada**. Nunca reescreva
+um que já foi aplicado — acrescente um novo. Se um deles ficar de fora, a tela
+correspondente falha em silêncio no sincronismo, que é o pior jeito de falhar.
 
 ## O que você precisa fazer (uma vez)
 
@@ -24,6 +28,7 @@ nada disso: é a base sobre a qual a migração vai ser feita.
    - `09_sincronismo.sql`
    - `10_tempo_real.sql`
    - `11_modelos.sql`
+   - `12_tempo.sql`
 
    O `04_conferencia.sql` não altera nada: só mostra se as proteções estão no
    lugar. O `07_limpar_testes.sql` remove as contas de teste depois.
@@ -105,6 +110,27 @@ explicitamente, uma condição por vez.
 
 **Convite tem código de 48 caracteres aleatórios, prazo de 14 dias e uso
 único**, e é conferido contra o e-mail de quem aceita. Só o código não basta.
+
+**A hora trabalhada é um intervalo, e a duração não é coluna** (`12_tempo.sql`).
+Guardar o total ao lado das duas pontas criaria duas respostas para a mesma
+pergunta, e a errada seria justamente a que ninguém lembrou de atualizar. É a
+mesma regra que já vale para o prazo da tarefa.
+
+**O banco recusa o intervalo invertido**, e essa é a única regra do módulo de
+horas que não dá para deixar só na tela: uma correção digitada errada viraria
+hora negativa no total do mês. Vale lembrar que o espelho local **não** tem esse
+`check` — uma linha inválida grava aqui e é recusada lá, aparecendo na faixa de
+recado da janela principal em vez de sumir.
+
+**Um cronômetro aberto por pessoa**, garantido por índice único parcial. Sem
+ele, o mesmo aplicativo aberto em duas máquinas contaria a mesma hora duas
+vezes e o relatório do mês diria o dobro. O espelho local não repete esse
+índice, e o comentário em `EsquemaEspelho.cs` explica por que não deve repetir.
+
+**Apagar a tarefa apaga as horas dela.** Hora sem tarefa não é relatório de
+nada e ficaria pendurada para sempre, sem tela que a mostrasse. Já a conta que
+sai do escritório **não** leva as horas junto: o trabalho aconteceu, então
+`usuario_id` fica nulo e o registro permanece.
 
 ## Duas coisas possíveis que ficaram para depois
 

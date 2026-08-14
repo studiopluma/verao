@@ -104,15 +104,13 @@ public partial class MainViewModel : ViewModelBase
         Sections.Add(new NavSection { Title = "Cronograma", Conteudo = _cronograma });
 
         _modelos = new ModelosViewModel(repo);
-        Sections.Add(new NavSection { Title = "Modelos", Conteudo = _modelos });
+        // "Templates" na tela, "modelo" no código e no banco: a palavra que o
+        // escritório usa é essa, e trocar os identificadores obrigaria a mexer
+        // no espelho e no servidor por causa de um rótulo.
+        Sections.Add(new NavSection { Title = "Templates", Conteudo = _modelos });
 
-        Adicionar("Tempo", "Contador de horas trabalhadas por projeto.",
-        [
-            "Cronômetro manual por tarefa",
-            "Detecção de inatividade pelo mouse e teclado",
-            "Registro do aplicativo em uso durante o expediente",
-            "Relatório de horas por projeto e por período"
-        ]);
+        _tempo = new TempoViewModel(repo, sessao);
+        Sections.Add(new NavSection { Title = "Tempo", Conteudo = _tempo });
 
         var contatos = new ContatosViewModel(repo, sessao);
         Sections.Add(new NavSection { Title = "Contatos", Conteudo = contatos });
@@ -162,6 +160,7 @@ public partial class MainViewModel : ViewModelBase
     private ContatosViewModel? _contatos;
     private EquipeViewModel? _equipe;
     private ModelosViewModel? _modelos;
+    private TempoViewModel? _tempo;
 
     /// <summary>
     /// Alguém está com uma ficha aberta e o cursor dentro dela. Refazer a tela
@@ -172,7 +171,8 @@ public partial class MainViewModel : ViewModelBase
     public bool AlguemEditando =>
         _tarefas?.PainelAberto == true
         || _contatos?.EstaEditando == true
-        || _equipe?.EstaEditando == true;
+        || _equipe?.EstaEditando == true
+        || _tempo?.EstaEditando == true;
 
     /// <summary>
     /// Refaz as listas a partir do banco local, depois de o sincronismo ter
@@ -192,6 +192,7 @@ public partial class MainViewModel : ViewModelBase
 
         _cronograma?.RecarregarProjetos();
         _modelos?.Carregar();
+        _tempo?.Carregar();
     }
 
     [ObservableProperty]
@@ -225,6 +226,7 @@ public partial class MainViewModel : ViewModelBase
         _projetos?.FecharPainel();
         _contatos?.VoltarCommand.Execute(null);
         _equipe?.VoltarCommand.Execute(null);
+        _tempo?.CancelarCommand.Execute(null);
     }
 
     public void MostrarConexao(bool ligado, int pendentes) => SemConexao = !ligado;

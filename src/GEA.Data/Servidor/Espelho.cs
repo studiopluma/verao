@@ -73,6 +73,14 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("texto", Tipo.Texto), new("feito", Tipo.Booleano), new("ordem", Tipo.Numero),
             new("atualizado_em", Tipo.Texto)
         ],
+        ["registro_tempo"] =
+        [
+            new("id", Tipo.Identificador), new("tarefa_id", Tipo.Identificador),
+            new("usuario_id", Tipo.Identificador),
+            new("inicio", Tipo.Texto), new("fim", Tipo.Texto),
+            new("descricao", Tipo.Texto), new("criado_em", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
         ["dia_sem_trabalho"] =
         [
             new("id", Tipo.Identificador), new("data", Tipo.Texto), new("motivo", Tipo.Texto),
@@ -114,6 +122,10 @@ public sealed class Espelho(Banco banco, Sessao sessao)
     private static readonly string[] Ordem =
     [
         "coluna", "membro", "contato", "projeto", "tarefa", "checklist_item",
+
+        // Registro de tempo aponta para tarefa, então vem depois dela.
+        "registro_tempo",
+
         "dia_sem_trabalho", "config",
 
         // Modelo antes das tarefas dele, que vêm antes dos itens: a mesma

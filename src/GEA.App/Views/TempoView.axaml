@@ -1,0 +1,252 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GEA.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="GEA.App.Views.TempoView"
+             x:DataType="vm:TempoViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- Cabeçalho -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Tempo" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="As horas que você trabalhou, por tarefa e por projeto."
+                               FontSize="12" Margin="0,6,0,0"
+                               Foreground="{StaticResource OnAccentSoft}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                            VerticalAlignment="Center">
+                    <!-- "filtro", e não "campo": dentro da faixa terracota o
+                         campo claro herda o texto branco do cabeçalho e some no
+                         próprio fundo. É a mesma classe do filtro do quadro. -->
+                    <ComboBox Classes="filtro" MinWidth="140"
+                              ItemsSource="{Binding Periodos}"
+                              SelectedItem="{Binding PeriodoEscolhido, Mode=TwoWay}">
+                        <!-- O texto precisa vir de um TextBlock com cor dita: o
+                             estilo do cabeçalho pinta de branco tudo que herda,
+                             e o rótulo sumia no fundo claro do filtro. -->
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{Binding}" Classes="itemFiltro" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <ComboBox Classes="filtro" MinWidth="200"
+                              ItemsSource="{Binding Projetos}"
+                              SelectedItem="{Binding ProjetoFiltrado, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OpcaoTempo">
+                                <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <Button Classes="ghost" Content="+ lançamento"
+                            Command="{Binding NovoLancamentoCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== Cronômetro =====
+             Dois estados no mesmo espaço, dentro de um filho só do DockPanel:
+             soltos, o primeiro encostaria à esquerda com a largura do próprio
+             conteúdo. -->
+        <Border Classes="bento" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="22,18">
+            <Panel>
+
+                <!-- Parado: escolher a tarefa e começar -->
+                <Grid ColumnDefinitions="Auto,14,*,14,Auto" IsVisible="{Binding Parado}"
+                      VerticalAlignment="Center">
+                    <TextBlock Grid.Column="0" Classes="rotulo" Text="CRONÔMETRO"
+                               VerticalAlignment="Center" />
+
+                    <ComboBox Grid.Column="2" Classes="campo" HorizontalAlignment="Stretch"
+                              PlaceholderText="escolha a tarefa"
+                              ItemsSource="{Binding Tarefas}"
+                              SelectedItem="{Binding TarefaEscolhida, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OpcaoTempo">
+                                <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <Button Grid.Column="4" Classes="primario" Content="Iniciar"
+                            IsEnabled="{Binding PodeIniciar}"
+                            Command="{Binding IniciarCommand}" />
+                </Grid>
+
+                <!-- Correndo -->
+                <Grid ColumnDefinitions="*,14,Auto,14,Auto" IsVisible="{Binding Rodando}"
+                      VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" Spacing="4">
+                        <TextBlock Classes="rotulo" Text="EM ANDAMENTO" />
+                        <TextBlock Text="{Binding EmAndamento.Tarefa}"
+                                   FontSize="15" FontWeight="Bold" TextWrapping="Wrap" />
+                        <TextBlock FontSize="11"
+                                   Foreground="{StaticResource TextMuted}">
+                            <Run Text="{Binding EmAndamento.Projeto}" />
+                            <Run Text=" · " />
+                            <Run Text="{Binding EmAndamento.HorarioTexto}" />
+                        </TextBlock>
+                    </StackPanel>
+
+                    <!-- Largura mínima para o cartão não pular a cada segundo,
+                         quando 09 vira 10 e o número muda de tamanho. -->
+                    <TextBlock Grid.Column="2" Text="{Binding EmAndamento.DuracaoRelogio}"
+                               FontSize="30" FontWeight="Bold" VerticalAlignment="Center"
+                               MinWidth="150" TextAlignment="Right"
+                               Foreground="{StaticResource Accent}" />
+
+                    <Button Grid.Column="4" Classes="primario" Content="Parar"
+                            VerticalAlignment="Center"
+                            Command="{Binding PararCommand}" />
+                </Grid>
+            </Panel>
+        </Border>
+
+        <!-- ===== Lançamento manual e correção ===== -->
+        <Border Classes="bento" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="22,18"
+                IsVisible="{Binding FormularioAberto}">
+            <StackPanel Spacing="14">
+                <TextBlock Classes="rotulo" Text="{Binding TituloDoFormulario}" />
+
+                <Grid ColumnDefinitions="*,12,Auto,12,Auto,12,Auto"
+                      RowDefinitions="Auto,6,Auto">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="dica" Text="Tarefa" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Classes="dica" Text="Dia" />
+                    <TextBlock Grid.Row="0" Grid.Column="4" Classes="dica" Text="Início" />
+                    <TextBlock Grid.Row="0" Grid.Column="6" Classes="dica" Text="Fim" />
+
+                    <ComboBox Grid.Row="2" Grid.Column="0" Classes="campo"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="escolha a tarefa"
+                              ItemsSource="{Binding Tarefas}"
+                              SelectedItem="{Binding TarefaDoFormulario, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OpcaoTempo">
+                                <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <CalendarDatePicker Grid.Row="2" Grid.Column="2" Classes="campo"
+                                        Width="150" SelectedDateFormat="Short"
+                                        SelectedDate="{Binding DataDoFormulario, Mode=TwoWay}" />
+
+                    <TextBox Grid.Row="2" Grid.Column="4" Classes="campo" Width="80"
+                             Text="{Binding HoraInicio, Mode=TwoWay}" />
+
+                    <TextBox Grid.Row="2" Grid.Column="6" Classes="campo" Width="80"
+                             Text="{Binding HoraFim, Mode=TwoWay}" />
+                </Grid>
+
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="dica" Text="O que foi feito (opcional)" />
+                    <TextBox Classes="campo" PlaceholderText="ex.: ajustes no corte AA"
+                             Text="{Binding DescricaoDoFormulario, Mode=TwoWay}" />
+                </StackPanel>
+
+                <TextBlock Classes="dica" Foreground="{StaticResource Accent}"
+                           Text="{Binding Erro}" IsVisible="{Binding TemErro}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="primario" Content="Salvar"
+                            Command="{Binding SalvarCommand}" />
+                    <Button Classes="secundario" Content="Cancelar"
+                            Command="{Binding CancelarCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Total do que está filtrado -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,0,22,10">
+            <TextBlock Grid.Column="0" Classes="rotulo" Text="LANÇAMENTOS"
+                       VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                        VerticalAlignment="Center">
+                <TextBlock Text="total" Classes="dica" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding TotalTexto}" FontSize="16" FontWeight="Bold"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Lista e estado vazio dividem o resto da janela -->
+        <Panel>
+            <Border Classes="bento" Margin="0,0,18,18" Padding="40"
+                    IsVisible="{Binding !TemRegistros}" VerticalAlignment="Top">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nenhuma hora neste período" FontSize="15" FontWeight="Bold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Inicie o cronômetro numa tarefa ou use “+ lançamento” para anotar o que já foi feito."
+                               FontSize="12.5" TextWrapping="Wrap"
+                               HorizontalAlignment="Center"
+                               Foreground="{StaticResource TextSecondary}" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding TemRegistros}">
+                <ItemsControl ItemsSource="{Binding Registros}" Margin="0,0,18,18">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RegistroTempoViewModel">
+                            <Border Classes="linhaLista">
+                                <Grid ColumnDefinitions="110,14,*,14,Auto,14,90,14,Auto"
+                                      VerticalAlignment="Center">
+
+                                    <TextBlock Grid.Column="0" Text="{Binding DiaTexto}"
+                                               FontSize="12" VerticalAlignment="Center"
+                                               Foreground="{StaticResource TextSecondary}" />
+
+                                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Tarefa}" FontSize="13"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Descricao}"
+                                                   IsVisible="{Binding TemDescricao}"
+                                                   FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource TextMuted}" />
+                                    </StackPanel>
+
+                                    <Border Grid.Column="4" Classes="chip"
+                                            VerticalAlignment="Center"
+                                            IsVisible="{Binding TemCodigo}">
+                                        <TextBlock Classes="chipTexto" Text="{Binding Codigo}" />
+                                    </Border>
+
+                                    <TextBlock Grid.Column="6" Text="{Binding HorarioTexto}"
+                                               FontSize="11.5" VerticalAlignment="Center"
+                                               Foreground="{StaticResource TextSecondary}" />
+
+                                    <StackPanel Grid.Column="8" Orientation="Horizontal"
+                                                Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DuracaoTexto}"
+                                                   FontSize="13" FontWeight="Bold"
+                                                   MinWidth="72" TextAlignment="Right"
+                                                   VerticalAlignment="Center" />
+
+                                        <Button Classes="secundario compacto" Content="corrigir"
+                                                Command="{Binding $parent[ItemsControl].((vm:TempoViewModel)DataContext).CorrigirCommand}"
+                                                CommandParameter="{Binding}" />
+
+                                        <Button Classes="apagarColuna" ToolTip.Tip="Excluir"
+                                                Tag="{Binding}" Click="Excluir_Click">
+                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

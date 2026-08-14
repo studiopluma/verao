@@ -22,7 +22,7 @@ public static class EsquemaEspelho
     public static readonly string[] Tabelas =
     [
         "membro", "contato", "projeto", "coluna", "tarefa",
-        "checklist_item", "dia_sem_trabalho", "config",
+        "checklist_item", "registro_tempo", "dia_sem_trabalho", "config",
         "modelo", "modelo_tarefa", "modelo_item"
     ];
 
@@ -82,6 +82,16 @@ public static class EsquemaEspelho
                 ordem integer not null default 0
             );
 
+            -- Horas trabalhadas. "fim" nulo é o cronômetro ainda correndo, e
+            -- sobrevive ao fechamento do aplicativo de propósito.
+            create table if not exists registro_tempo (
+                id text collate nocase primary key,
+                tarefa_id text collate nocase not null default '',
+                usuario_id text collate nocase not null default '',
+                inicio text not null default '', fim text,
+                descricao text not null default '', criado_em text not null default ''
+            );
+
             create table if not exists dia_sem_trabalho (
                 id text collate nocase primary key, data text not null unique,
                 motivo text not null default ''
@@ -116,6 +126,25 @@ public static class EsquemaEspelho
             create index if not exists ix_tarefa_coluna on tarefa(coluna_id, ordem);
             create index if not exists ix_checklist_tarefa on checklist_item(tarefa_id, ordem);
             create index if not exists ix_dia_data on dia_sem_trabalho(data);
+            create index if not exists ix_tempo_tarefa on registro_tempo(tarefa_id, inicio);
+            create index if not exists ix_tempo_usuario on registro_tempo(usuario_id, inicio);
+
+            -- O servidor tem um índice único de "um cronômetro aberto por
+            -- pessoa" e aqui, de propósito, não existe o equivalente. Três
+            -- razões, para ninguém acrescentá-lo achando que corrige algo:
+            --
+            -- Ele não pegaria o caso que preocupa — duas máquinas na mesma
+            -- conta —, porque a segunda só erra enquanto ainda não recebeu a
+            -- linha da primeira, e o que não chegou não colide com nada.
+            --
+            -- Ele seria mais rígido que o servidor. Lá, quem perde a conta
+            -- fica com "usuario_id" nulo, e nulos não se comparam entre si:
+            -- vários abertos convivem. Aqui a coluna é texto e o nulo vira
+            -- vazio, que é igual a vazio — linhas legítimas seriam recusadas
+            -- na descida e o sincronismo pararia.
+            --
+            -- E ele roda na abertura, sem proteção: um espelho que já tivesse
+            -- duas linhas abertas impediria o aplicativo de abrir.
 
             -- Fila do que ainda não subiu. "operacao" é 'gravar' ou 'apagar'.
             create table if not exists pendente (
