@@ -18,13 +18,12 @@ public partial class ModeloTarefaViewModel : ViewModelBase
     private readonly Action _aoMudar;
 
     public ModeloTarefaViewModel(ModeloTarefa tarefa, Repositorio repo,
-                                 bool abreEtapa, string nomeDoAnterior, Action aoMudar)
+                                 string nomeDoAnterior, Action aoMudar)
     {
         _tarefa = tarefa;
         _repo = repo;
         _aoMudar = aoMudar;
 
-        AbreEtapa = abreEtapa;
         NomeDoAnterior = nomeDoAnterior;
 
         Etapa = tarefa.Etapa;
@@ -38,9 +37,6 @@ public partial class ModeloTarefaViewModel : ViewModelBase
     }
 
     public Guid Id => _tarefa.Id;
-
-    /// <summary>Primeira tarefa da etapa: só nela o nome da etapa aparece.</summary>
-    public bool AbreEtapa { get; }
 
     public string NomeDoAnterior { get; }
     public bool TemAnterior => NomeDoAnterior.Length > 0;

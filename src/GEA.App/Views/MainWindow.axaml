@@ -96,7 +96,11 @@
                 <!-- Barra lateral -->
                 <DockPanel Grid.Column="0">
 
-                    <Border DockPanel.Dock="Top" Classes="identidade" Margin="12,6,6,18">
+                    <!-- Os 14 embaixo são os mesmos que todo cabeçalho de módulo
+                         usa entre a faixa e o conteúdo. Com 18 a caixa de baixo
+                         começava quatro pixels depois da do lado, e a coluna
+                         inteira lia como torta. -->
+                    <Border DockPanel.Dock="Top" Classes="identidade" Margin="12,6,6,14">
                         <StackPanel VerticalAlignment="Center" Spacing="5">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Border Width="8" Height="8" CornerRadius="2.5"
@@ -141,15 +145,20 @@
                                Foreground="{StaticResource TextMuted}"
                                Text="{Binding Versao}" />
 
-                    <ListBox Classes="nav"
-                             ItemsSource="{Binding Sections}"
-                             SelectedItem="{Binding SelectedSection}">
-                        <ListBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:NavSection">
-                                <TextBlock Text="{Binding Title}" FontSize="12.5" />
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
+                    <!-- Fica por último e sem Dock de propósito: é assim que ele
+                         ocupa o que sobra. Qualquer filho acrescentado depois
+                         daqui espreme a lista de módulos contra a esquerda. -->
+                    <Border Classes="navegacao" Margin="12,0,6,0">
+                        <ListBox Classes="nav"
+                                 ItemsSource="{Binding Sections}"
+                                 SelectedItem="{Binding SelectedSection}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NavSection">
+                                    <TextBlock Text="{Binding Title}" FontSize="12.5" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
 
                 </DockPanel>
 

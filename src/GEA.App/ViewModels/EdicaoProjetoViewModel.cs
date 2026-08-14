@@ -83,7 +83,7 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
         var r = _repo.AplicarModelo(m.Id, _projeto.Id, inicio);
 
         RecadoModelo = r.Tarefas == 0
-            ? "Esse modelo está vazio."
+            ? "Esse template está vazio."
             : $"{Contar(r.Tarefas, "tarefa", "tarefas")} e "
               + $"{Contar(r.Itens, "item de checklist", "itens de checklist")} "
               + $"a partir de {inicio:dd/MM/yyyy}.";

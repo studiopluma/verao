@@ -15,11 +15,48 @@ public partial class ModelosView : UserControl
     public ModelosView()
     {
         InitializeComponent();
-        SizeChanged += (_, e) => Modelo?.DefinirLarguraDaRegua(e.NewSize.Width - 320);
+
+        DataContextChanged += (_, _) =>
+        {
+            if (_ouvindo is not null) _ouvindo.PedirFoco -= LevarAte;
+            _ouvindo = Modelo;
+            if (_ouvindo is not null) _ouvindo.PedirFoco += LevarAte;
+        };
     }
+
+    /// <summary>De quem estamos ouvindo o pedido de foco, para poder largar.</summary>
+    private ModelosViewModel? _ouvindo;
 
     private ModelosViewModel? Modelo => DataContext as ModelosViewModel;
     private Window? Janela => TopLevel.GetTopLevel(this) as Window;
+
+    /// <summary>
+    /// Rola até uma tarefa e põe o cursor no título dela, com o texto marcado —
+    /// quem acabou de criar a tarefa quer digitar o nome por cima.
+    ///
+    /// Vai numa volta de mensagem porque a lista ainda está sendo refeita: no
+    /// instante em que o pedido chega, a linha da tarefa nova ainda não existe
+    /// na tela.
+    /// </summary>
+    private void LevarAte(Guid tarefaId) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            UpdateLayout();
+
+            var linha = this.GetVisualDescendants()
+                            .OfType<Border>()
+                            .FirstOrDefault(b => b.Tag is Guid g && g == tarefaId);
+
+            if (linha is null) return;
+
+            linha.BringIntoView();
+
+            if (linha.GetVisualDescendants().OfType<TextBox>().FirstOrDefault() is not { } campo)
+                return;
+
+            campo.Focus();
+            campo.SelectAll();
+        }, Avalonia.Threading.DispatcherPriority.Background);
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -73,10 +110,7 @@ public partial class ModelosView : UserControl
 
     private void VerCronograma_Click(object? sender, RoutedEventArgs e)
     {
-        if (Modelo is null) return;
-
-        Modelo.DefinirLarguraDaRegua(Bounds.Width - 320);
-        Modelo.Visao = VisaoModelo.Cronograma;
+        if (Modelo is not null) Modelo.Visao = VisaoModelo.Cronograma;
     }
 
     private void Nome_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.GravarNome();
@@ -85,6 +119,20 @@ public partial class ModelosView : UserControl
     {
         if (e.Key != Key.Enter) return;
         Modelo?.GravarNome();
+        e.Handled = true;
+    }
+
+    // ------------------------------------------------------------------ etapa
+
+    private static EtapaDoModeloViewModel? Etapa(object? sender) =>
+        (sender as Control)?.DataContext as EtapaDoModeloViewModel;
+
+    private void Etapa_LostFocus(object? sender, RoutedEventArgs e) => Etapa(sender)?.Confirmar();
+
+    private void Etapa_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        Etapa(sender)?.Confirmar();
         e.Handled = true;
     }
 

@@ -33,8 +33,17 @@ public partial class ModelosViewModel : ViewModelBase
     public ModelosViewModel(Repositorio repo)
     {
         _repo = repo;
+        Gantt = new CronogramaDoModeloViewModel(repo, IrPara, Recarregar);
         Carregar();
     }
+
+    /// <summary>
+    /// O cronograma do template, que é o mesmo gráfico da tela de Cronograma.
+    /// Vive num objeto separado porque o controle do desenho espera um
+    /// <see cref="GanttViewModel"/> no contexto, e esta tela é muito mais que o
+    /// gráfico.
+    /// </summary>
+    public CronogramaDoModeloViewModel Gantt { get; }
 
     /// <summary>A tela usa para importar e exportar arquivos.</summary>
     public Repositorio Repositorio => _repo;
@@ -73,11 +82,22 @@ public partial class ModelosViewModel : ViewModelBase
     /// <summary>As tarefas do modelo aberto, na ordem, com a etapa marcada.</summary>
     public ObservableCollection<ModeloTarefaViewModel> Tarefas { get; } = [];
 
-    /// <summary>As mesmas tarefas em barras.</summary>
-    public ObservableCollection<BarraDeModelo> Barras { get; } = [];
+    /// <summary>As mesmas tarefas agrupadas por etapa, que é como a tela mostra.</summary>
+    public ObservableCollection<EtapaDoModeloViewModel> Etapas { get; } = [];
 
-    [ObservableProperty]
-    public partial string ResumoCronograma { get; set; } = "";
+    /// <summary>
+    /// Quais etapas estão dobradas, pelo nome. Fica aqui e não dentro da etapa
+    /// porque a lista inteira é refeita a cada gravação: se o estado morasse no
+    /// grupo, digitar um número de dias reabriria tudo que a pessoa fechou.
+    /// </summary>
+    private readonly HashSet<string> _recolhidas = [];
+
+    /// <summary>
+    /// A tela precisa levar a pessoa até uma tarefa — a que acabou de ser
+    /// criada, ou a que se pediu para editar vindo do cronograma. Quem sabe
+    /// rolar e pôr o cursor no campo é a View.
+    /// </summary>
+    public event Action<Guid>? PedirFoco;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TemRecado))]
@@ -112,7 +132,7 @@ public partial class ModelosViewModel : ViewModelBase
     [RelayCommand]
     private void NovoModelo()
     {
-        var id = _repo.CriarModelo("Novo modelo");
+        var id = _repo.CriarModelo("Novo template");
         Carregar();
         Abrir(id);
     }
@@ -120,6 +140,7 @@ public partial class ModelosViewModel : ViewModelBase
     public void Abrir(Guid id)
     {
         Aberto = _repo.ObterModelo(id);
+        Gantt.ModeloId = Aberto?.Id;
         NomeAberto = Aberto?.Nome ?? "";
         Visao = VisaoModelo.Lista;
         Recado = "";
@@ -131,8 +152,10 @@ public partial class ModelosViewModel : ViewModelBase
     {
         GravarNome();
         Aberto = null;
+        Gantt.ModeloId = null;
         Tarefas.Clear();
-        Barras.Clear();
+        Etapas.Clear();
+        Gantt.Carregar();
         Carregar();
     }
 
@@ -171,26 +194,42 @@ public partial class ModelosViewModel : ViewModelBase
     private void CarregarTarefas()
     {
         Tarefas.Clear();
+        Etapas.Clear();
+        Gantt.Carregar();
         if (Aberto is not { } m) return;
 
         var lista = _repo.ListarTarefasDoModelo(m.Id);
         var porId = lista.ToDictionary(t => t.Id, t => t.Titulo);
 
-        string? etapaAnterior = null;
-        foreach (var t in lista)
+        // Agrupa na ordem em que as tarefas estão, e não em ordem alfabética:
+        // a sequência das etapas é a do trabalho, não a do dicionário.
+        foreach (var grupo in lista.GroupBy(t => t.Etapa))
         {
-            // A etapa aparece uma vez, na primeira tarefa dela. Repetir o nome
-            // em cada linha é o que faz uma lista de trinta itens virar ruído.
-            var abre = t.Etapa != etapaAnterior;
-            etapaAnterior = t.Etapa;
+            var etapa = new EtapaDoModeloViewModel(
+                grupo.Key, [.. grupo], _repo, Recarregar,
+                _recolhidas.Contains(grupo.Key));
 
-            Tarefas.Add(new ModeloTarefaViewModel(
-                t, _repo, abre,
-                t.DependeDe is { } d && porId.TryGetValue(d, out var nome) ? nome : "",
-                Recarregar));
+            etapa.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName != nameof(EtapaDoModeloViewModel.Recolhida)) return;
+
+                if (etapa.Recolhida) _recolhidas.Add(etapa.Original);
+                else _recolhidas.Remove(etapa.Original);
+            };
+
+            foreach (var t in grupo)
+            {
+                var tarefa = new ModeloTarefaViewModel(
+                    t, _repo,
+                    t.DependeDe is { } d && porId.TryGetValue(d, out var nome) ? nome : "",
+                    Recarregar);
+
+                Tarefas.Add(tarefa);
+                etapa.Tarefas.Add(tarefa);
+            }
+
+            Etapas.Add(etapa);
         }
-
-        MontarCronograma();
     }
 
     private void Recarregar()
@@ -206,8 +245,29 @@ public partial class ModelosViewModel : ViewModelBase
 
         // Entra na etapa da última: o normal é continuar a fase em que se está.
         var etapa = _repo.ListarTarefasDoModelo(m.Id).LastOrDefault()?.Etapa ?? "";
-        _repo.CriarTarefaDoModelo(m.Id, "Nova tarefa", etapa);
+        var id = _repo.CriarTarefaDoModelo(m.Id, "Nova tarefa", etapa);
+
+        // A tarefa nasce no fim de uma lista que pode ter trinta linhas, fora
+        // da tela. Se a etapa dela estiver dobrada, abre antes: mandar o foco
+        // para um campo invisível é pior do que não mandar.
+        _recolhidas.Remove(etapa);
         Recarregar();
+
+        PedirFoco?.Invoke(id);
+    }
+
+    /// <summary>
+    /// Leva a tela até uma tarefa, abrindo a etapa dela e voltando para a
+    /// lista. É por aqui que o cronograma manda editar uma tarefa.
+    /// </summary>
+    public void IrPara(Guid tarefaId)
+    {
+        var etapa = Etapas.FirstOrDefault(e => e.Tarefas.Any(t => t.Id == tarefaId));
+        if (etapa is null) return;
+
+        etapa.Recolhida = false;
+        Visao = VisaoModelo.Lista;
+        PedirFoco?.Invoke(tarefaId);
     }
 
     /// <summary>
@@ -247,99 +307,6 @@ public partial class ModelosViewModel : ViewModelBase
 
         Recado = "Todas as tarefas soltas. Elas passam a começar no mesmo dia.";
         Recarregar();
-    }
-
-    // ------------------------------------------------------------- cronograma
-
-    /// <summary>Uma barra do cronograma do modelo, já em pixels.</summary>
-    public sealed record BarraDeModelo(
-        string Etapa, string Titulo, double LarguraNaTela,
-        Avalonia.Thickness MargemNaTela, string Dias, bool AbreEtapa);
-
-    /// <summary>
-    /// Quanto espaço a régua tem. A tela avisa ao abrir e ao ser redimensionada;
-    /// sem isso as barras não têm como saber que tamanho ter.
-    /// </summary>
-    private double _larguraDaRegua = 600;
-
-    public void DefinirLarguraDaRegua(double largura)
-    {
-        var nova = Math.Max(120, largura);
-        if (Math.Abs(nova - _larguraDaRegua) < 1) return;
-
-        _larguraDaRegua = nova;
-        MontarCronograma();
-    }
-
-    /// <summary>
-    /// Desenha o modelo no tempo. Não há datas aqui — um modelo não tem começo,
-    /// então a régua é contada em dias úteis a partir do dia 1. Mostrar datas
-    /// seria inventar um calendário que só existe quando o modelo vira projeto.
-    /// </summary>
-    private void MontarCronograma()
-    {
-        Barras.Clear();
-        ResumoCronograma = "";
-
-        if (Aberto is not { } m) return;
-
-        var tarefas = _repo.ListarTarefasDoModelo(m.Id);
-        if (tarefas.Count == 0) return;
-
-        // Reaproveita o cálculo do cronograma de verdade, com uma data de
-        // referência qualquer: o que interessa é a distância entre as barras.
-        var referencia = new DateOnly(2000, 1, 3);   // uma segunda-feira
-        var equivalentes = tarefas.Select(t => new Tarefa
-        {
-            Id = t.Id,
-            Titulo = t.Titulo,
-            Inicio = t.DependeDe is null ? referencia : null,
-            DuracaoDias = Math.Max(1, t.DuracaoDias),
-            FolgaDias = Math.Max(0, t.FolgaDias),
-            DependeDe = t.DependeDe
-        }).ToList();
-
-        var calculo = Cronograma.Calcular(equivalentes, new CalendarioTrabalho([]), referencia);
-
-        var ultimo = calculo.Values.Max(b => b.Fim);
-        var totalDias = Math.Max(1, ultimo.DayNumber - referencia.DayNumber + 1);
-
-        var porDia = _larguraDaRegua / totalDias;
-
-        string? etapaAnterior = null;
-        foreach (var t in tarefas)
-        {
-            var b = calculo[t.Id];
-            var comeco = b.Inicio.DayNumber - referencia.DayNumber;
-            var dura = Math.Max(1, b.Fim.DayNumber - b.Inicio.DayNumber + 1);
-
-            var abre = t.Etapa != etapaAnterior;
-            etapaAnterior = t.Etapa;
-
-            // Margem à esquerda em vez de posição absoluta: numa lista, a
-            // posição vai para o contêiner e não para a barra — já me custou
-            // um cronograma inteiro invisível.
-            Barras.Add(new BarraDeModelo(
-                t.Etapa, t.Titulo,
-                Math.Max(18, dura * porDia),
-                new Avalonia.Thickness(comeco * porDia, 0, 0, 0),
-                t.DuracaoDias == 1 ? "1 dia" : $"{t.DuracaoDias} dias",
-                abre));
-        }
-
-        var uteis = ContarUteis(referencia, ultimo);
-        ResumoCronograma = uteis == 1
-            ? "1 dia útil do começo ao fim"
-            : $"{uteis} dias úteis do começo ao fim";
-    }
-
-    private static int ContarUteis(DateOnly de, DateOnly ate)
-    {
-        var n = 0;
-        for (var d = de; d <= ate; d = d.AddDays(1))
-            if (d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
-                n++;
-        return n;
     }
 
     // ------------------------------------------------------------------ apoio

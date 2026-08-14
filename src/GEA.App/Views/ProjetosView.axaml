@@ -154,15 +154,15 @@
                             IsVisible="{Binding Edicao.TemModelos}">
                         <StackPanel Spacing="10">
                             <StackPanel Spacing="3">
-                                <TextBlock Classes="rotulo" Text="APLICAR UM MODELO" />
+                                <TextBlock Classes="rotulo" Text="APLICAR UM TEMPLATE" />
                                 <TextBlock Classes="dica" TextWrapping="Wrap"
-                                           Text="As tarefas do modelo entram neste projeto, somando-se às que já existem." />
+                                           Text="As tarefas do template entram neste projeto, somando-se às que já existem." />
                             </StackPanel>
 
                             <Grid ColumnDefinitions="*,8,Auto">
                                 <ComboBox Grid.Column="0" Classes="campo"
                                           HorizontalAlignment="Stretch"
-                                          PlaceholderText="escolha um modelo"
+                                          PlaceholderText="escolha um template"
                                           ItemsSource="{Binding Edicao.Modelos}"
                                           SelectedItem="{Binding Edicao.ModeloEscolhido, Mode=TwoWay}">
                                     <ComboBox.ItemTemplate>
