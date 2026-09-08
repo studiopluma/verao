@@ -6,29 +6,29 @@
     </Style>
 
     <Style Selector="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource Texto}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
     </Style>
 
     <!-- ===== Cartão bentô ===== -->
     <Style Selector="Border.bento">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="22" />
     </Style>
 
     <Style Selector="Border.bento.accent">
-        <Setter Property="Background" Value="{StaticResource Marca}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Border.bento.accent TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarca}" />
     </Style>
 
     <Style Selector="Border.bento.accent TextBlock.eyebrow">
-        <Setter Property="Foreground" Value="{StaticResource SobreMarcaFraca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarcaFraca}" />
     </Style>
 
     <!-- Rótulo pequeno em maiúsculas -->
@@ -36,13 +36,13 @@
         <Setter Property="FontSize" Value="9.5" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="LetterSpacing" Value="1.4" />
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="TextBlock.num">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
     </Style>
 
     <!-- ===== Navegação lateral ===== -->
@@ -61,8 +61,8 @@
         caixas lerem como uma coluna só.
     -->
     <Style Selector="Border.navegacao">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="0,10" />
@@ -74,7 +74,7 @@
         <Setter Property="Margin" Value="8,1" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="CornerRadius" Value="10" />
-        <Setter Property="Foreground" Value="{StaticResource Texto2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
     </Style>
 
     <Style Selector="ListBox.nav ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
@@ -83,15 +83,15 @@
     </Style>
 
     <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource Realce}" />
+        <Setter Property="Background" Value="{DynamicResource Realce}" />
     </Style>
 
     <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="ListBox.nav ListBoxItem:selected TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
@@ -113,15 +113,15 @@
     </Style>
 
     <Style Selector="Button.caption:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="Button.caption:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="Button.caption Path">
-        <Setter Property="Stroke" Value="{StaticResource Marca}" />
+        <Setter Property="Stroke" Value="{DynamicResource Marca}" />
         <Setter Property="StrokeThickness" Value="1.3" />
         <Setter Property="StrokeLineCap" Value="Round" />
         <Setter Property="StrokeJoin" Value="Round" />
@@ -130,7 +130,7 @@
     </Style>
 
     <Style Selector="Button.caption:pointerover Path">
-        <Setter Property="Stroke" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Stroke" Value="{DynamicResource MarcaForte}" />
     </Style>
 
     <!-- Cabeçalho: mesma altura dos dois lados, para o bentô fechar -->
@@ -140,8 +140,8 @@
 
     <!-- Cartão de identidade da barra lateral -->
     <Style Selector="Border.identidade">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="14,16" />
@@ -152,8 +152,8 @@
 
     <!-- Cabeçalho da coluna, no mesmo formato dos cartões -->
     <Style Selector="Border.cabecalhoColuna">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="11" />
         <Setter Property="Padding" Value="13,9" />
@@ -171,28 +171,28 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="7,4" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Background" Value="{StaticResource MarcaVeu}" />
-        <Setter Property="Foreground" Value="{StaticResource SobreMarca}" />
-        <Setter Property="CaretBrush" Value="{StaticResource SobreMarca}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaVeuLinha}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaVeu}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarca}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource SobreMarca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaVeuLinha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="7" />
     </Style>
 
     <Style Selector="TextBox.subtitulo:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource MarcaVeu2}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaVeuLinha}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaVeu2}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaVeuLinha}" />
     </Style>
 
     <!-- Ao editar, vira uma caixa clara com texto escuro: sempre legível -->
     <Style Selector="TextBox.subtitulo:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SobreMarca}" />
     </Style>
 
     <Style Selector="TextBox.subtitulo:focus">
-        <Setter Property="Foreground" Value="{StaticResource Texto}" />
-        <Setter Property="CaretBrush" Value="{StaticResource Texto}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Texto}" />
     </Style>
 
     <!--
@@ -209,8 +209,8 @@
         <Setter Property="Margin" Value="-6,0,0,0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource SobreMarca}" />
-        <Setter Property="CaretBrush" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarca}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource SobreMarca}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="CornerRadius" Value="7" />
@@ -222,25 +222,25 @@
     </Style>
 
     <Style Selector="TextBox.tituloEditavel:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource MarcaVeu}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaVeuLinha}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaVeu}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaVeuLinha}" />
     </Style>
 
     <Style Selector="TextBox.tituloEditavel:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SobreMarca}" />
     </Style>
 
     <Style Selector="TextBox.tituloEditavel:focus">
-        <Setter Property="Foreground" Value="{StaticResource Texto}" />
-        <Setter Property="CaretBrush" Value="{StaticResource Texto}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Texto}" />
     </Style>
 
 
     <!-- Raia (coluna do quadro) -->
     <Style Selector="Border.raia">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="14" />
@@ -248,8 +248,8 @@
 
     <!-- ===== Cartão ===== -->
     <Style Selector="Border.cartao">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="11" />
         <Setter Property="Padding" Value="13,12" />
@@ -257,7 +257,7 @@
     </Style>
 
     <Style Selector="Border.cartao:pointerover">
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Border.cartao.feito">
@@ -270,11 +270,11 @@
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="LineHeight" Value="18" />
-        <Setter Property="Foreground" Value="{StaticResource Texto}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
     </Style>
 
     <Style Selector="Border.chip">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
         <Setter Property="CornerRadius" Value="5" />
         <Setter Property="Padding" Value="6,2" />
     </Style>
@@ -282,12 +282,12 @@
     <Style Selector="TextBlock.chipTexto">
         <Setter Property="FontSize" Value="9.5" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{StaticResource Texto2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
     </Style>
 
     <Style Selector="Border.cartao TextBlock.meta">
         <Setter Property="FontSize" Value="10.5" />
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="Border.ponto">
@@ -295,12 +295,12 @@
         <Setter Property="Height" Value="7" />
         <Setter Property="CornerRadius" Value="3.5" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Background" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Border.ponto.meio">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
@@ -308,7 +308,7 @@
         <Setter Property="Width" Value="21" />
         <Setter Property="Height" Value="21" />
         <Setter Property="CornerRadius" Value="10.5" />
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="TextBlock.avatarTexto">
@@ -316,14 +316,14 @@
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="ProgressBar.check">
         <Setter Property="Height" Value="3" />
         <Setter Property="MinHeight" Value="3" />
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
     </Style>
 
     <!-- ===== Cartão com prazo vencido =====
@@ -334,31 +334,31 @@
          no canto esquerdo, o prazo em Alerta e o selo em AlertaSuave. Vê-se
          de longe, e não grita. -->
     <Style Selector="Border.cartao.atrasado">
-        <Setter Property="BorderBrush" Value="{StaticResource Alerta}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Alerta}" />
         <Setter Property="BorderThickness" Value="3,1,1,1" />
     </Style>
 
     <Style Selector="Border.cartao.atrasado:pointerover">
-        <Setter Property="BorderBrush" Value="{StaticResource Alerta}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Alerta}" />
     </Style>
 
     <Style Selector="Border.cartao.atrasado TextBlock.meta">
-        <Setter Property="Foreground" Value="{StaticResource Alerta}" />
+        <Setter Property="Foreground" Value="{DynamicResource Alerta}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
     <Style Selector="Border.cartao.atrasado Border.chip">
-        <Setter Property="Background" Value="{StaticResource AlertaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource AlertaSuave}" />
     </Style>
 
     <Style Selector="Border.cartao.atrasado TextBlock.chipTexto">
-        <Setter Property="Foreground" Value="{StaticResource Alerta}" />
+        <Setter Property="Foreground" Value="{DynamicResource Alerta}" />
     </Style>
 
     <!-- ===== Campos e botões do quadro ===== -->
     <Style Selector="TextBox.inline:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="TextBox.inline">
@@ -366,8 +366,8 @@
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Padding" Value="4,2" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="6" />
     </Style>
@@ -377,18 +377,18 @@
         <Setter Property="Padding" Value="10,8" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="9" />
     </Style>
 
     <Style Selector="TextBox.nova:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Button.ghost">
-        <Setter Property="Foreground" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarca}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="13,7" />
@@ -396,18 +396,18 @@
     </Style>
 
     <Style Selector="Button.ghost /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaVeu}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaVeu}" />
         <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaVeuLinha}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaVeuLinha}" />
     </Style>
 
     <!-- Botão que parece link: usado onde a ação é secundária e o fundo é
          claro, como trocar entre entrar e criar conta. -->
     <Style Selector="Button.link">
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="8" />
@@ -422,17 +422,17 @@
     </Style>
 
     <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="Button.link:pointerover">
-        <Setter Property="Foreground" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Foreground" Value="{DynamicResource MarcaForte}" />
     </Style>
 
     <!-- Faixa de "sem internet". Terracota cheia, não desbotada: esta é a
          única mensagem do aplicativo que precisa interromper a leitura. -->
     <Style Selector="Border.semRede">
-        <Setter Property="Background" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaForte}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="18" />
         <Setter Property="Padding" Value="28,24" />
@@ -441,8 +441,8 @@
 
     <!-- Faixa de "outra pessoa está editando isto agora" -->
     <Style Selector="Border.bento.travada">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SobreMarcaFraca}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SobreMarcaFraca}" />
         <Setter Property="Padding" Value="14,11" />
         <Setter Property="CornerRadius" Value="12" />
     </Style>
@@ -466,11 +466,11 @@
     </Style>
 
     <Style Selector="Button.apagarColuna:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="Button.apagarColuna Path">
-        <Setter Property="Stroke" Value="{StaticResource Texto3}" />
+        <Setter Property="Stroke" Value="{DynamicResource Texto3}" />
         <Setter Property="StrokeThickness" Value="1.3" />
         <Setter Property="StrokeLineCap" Value="Round" />
         <Setter Property="HorizontalAlignment" Value="Center" />
@@ -478,13 +478,13 @@
     </Style>
 
     <Style Selector="Button.apagarColuna:pointerover Path">
-        <Setter Property="Stroke" Value="{StaticResource Marca}" />
+        <Setter Property="Stroke" Value="{DynamicResource Marca}" />
     </Style>
 
     <!-- ===== Diálogo de aviso ===== -->
     <Style Selector="Button.primario">
-        <Setter Property="Background" Value="{StaticResource Marca}" />
-        <Setter Property="Foreground" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarca}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Padding" Value="18,9" />
@@ -493,19 +493,19 @@
     </Style>
 
     <Style Selector="Button.primario /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
         <Setter Property="CornerRadius" Value="9" />
     </Style>
 
     <Style Selector="Button.primario:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaForte}" />
     </Style>
 
     <Style Selector="Button.secundario">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{StaticResource Texto2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="CornerRadius" Value="9" />
         <Setter Property="Padding" Value="18,9" />
         <Setter Property="FontSize" Value="12.5" />
@@ -517,14 +517,14 @@
     </Style>
 
     <Style Selector="Button.secundario:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
     </Style>
 
     <!-- ===== Painel lateral de edição ===== -->
     <Style Selector="Border.painel">
         <Setter Property="Width" Value="392" />
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="18,0,0,18" />
         <Setter Property="Padding" Value="24,22" />
@@ -535,30 +535,30 @@
         <Setter Property="FontSize" Value="9.5" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="LetterSpacing" Value="1.2" />
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="TextBox.campo">
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Padding" Value="11,9" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="9" />
     </Style>
 
     <Style Selector="TextBox.campo:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="ComboBox.campo">
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Padding" Value="11,8" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="9" />
     </Style>
@@ -586,10 +586,10 @@
                         <Rectangle Canvas.Left="0.6" Canvas.Top="2.2"
                                    Width="12.8" Height="11.2"
                                    RadiusX="2.5" RadiusY="2.5"
-                                   Stroke="{StaticResource Texto2}"
+                                   Stroke="{DynamicResource Texto2}"
                                    StrokeThickness="1.25" />
                         <Path Data="M 0.6,6 H 13.4 M 4,0.6 V 3.4 M 10,0.6 V 3.4"
-                              Stroke="{StaticResource Texto2}"
+                              Stroke="{DynamicResource Texto2}"
                               StrokeThickness="1.25"
                               StrokeLineCap="Round" />
                     </Canvas>
@@ -599,14 +599,14 @@
     </Style>
 
     <Style Selector="CalendarDatePicker /template/ Button#PART_Button:pointerover /template/ Border#fundo">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="CalendarDatePicker.campo">
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="9" />
     </Style>
@@ -621,12 +621,12 @@
     </Style>
 
     <Style Selector="TextBox.itemCheck:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
     </Style>
 
     <Style Selector="TextBox.itemCheck:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
@@ -638,12 +638,12 @@
         <Setter Property="Margin" Value="0,0,6,0" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="Foreground" Value="{StaticResource Texto2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Name="fundo"
-                        Background="{StaticResource Fundo}"
-                        BorderBrush="{StaticResource Linha}"
+                        Background="{DynamicResource Fundo}"
+                        BorderBrush="{DynamicResource Linha}"
                         BorderThickness="1"
                         CornerRadius="9"
                         Padding="{TemplateBinding Padding}">
@@ -656,37 +656,37 @@
     </Style>
 
     <Style Selector="RadioButton.nivel:pointerover /template/ Border#fundo">
-        <Setter Property="Background" Value="{StaticResource Realce}" />
+        <Setter Property="Background" Value="{DynamicResource Realce}" />
     </Style>
 
     <Style Selector="RadioButton.nivel:checked /template/ Border#fundo">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="RadioButton.nivel:checked">
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
     <!-- Caixa de marcar em terracota, no lugar do azul padrão do tema -->
     <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
-        <Setter Property="Background" Value="{StaticResource Marca}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="CheckBox:checked:pointerover /template/ Border#NormalRectangle">
-        <Setter Property="Background" Value="{StaticResource MarcaForte}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaForte}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaForte}" />
     </Style>
 
     <Style Selector="CheckBox:unchecked:pointerover /template/ Border#NormalRectangle">
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <!-- Item de checklist já feito fica apagado -->
     <Style Selector="TextBox.itemCheck.feito">
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <!-- Linha do checklist: alvo do arrasto de reordenação -->
@@ -697,7 +697,7 @@
     </Style>
 
     <Style Selector="Border.linhaCheck:pointerover">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
     </Style>
 
     <!-- Pegador de arrasto: alvo largo, para ser fácil de acertar -->
@@ -717,11 +717,11 @@
     </Style>
 
     <Style Selector="Border.pegador:pointerover">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="Border.pegador Path">
-        <Setter Property="Stroke" Value="{StaticResource Texto3}" />
+        <Setter Property="Stroke" Value="{DynamicResource Texto3}" />
         <Setter Property="StrokeThickness" Value="1.3" />
         <Setter Property="StrokeLineCap" Value="Round" />
         <Setter Property="HorizontalAlignment" Value="Center" />
@@ -729,7 +729,7 @@
     </Style>
 
     <Style Selector="Border.pegador:pointerover Path">
-        <Setter Property="Stroke" Value="{StaticResource Marca}" />
+        <Setter Property="Stroke" Value="{DynamicResource Marca}" />
     </Style>
 
     <!-- ===== Tela de Projetos ===== -->
@@ -738,15 +738,15 @@
         <Setter Property="Width" Value="268" />
         <Setter Property="Margin" Value="0,0,14,14" />
         <Setter Property="Padding" Value="18,16" />
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
     <Style Selector="Border.cartaoProjeto:pointerover">
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Border.cartaoProjeto.apagado">
@@ -754,22 +754,22 @@
     </Style>
 
     <Style Selector="Border.cartaoProjeto.atrasado">
-        <Setter Property="BorderBrush" Value="{StaticResource Alerta}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Alerta}" />
         <Setter Property="BorderThickness" Value="2,1,1,1" />
     </Style>
 
     <Style Selector="TextBlock.prazoProjeto">
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="TextBlock.prazoProjeto.vencido">
-        <Setter Property="Foreground" Value="{StaticResource Alerta}" />
+        <Setter Property="Foreground" Value="{DynamicResource Alerta}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
     <!-- Selo de situação -->
     <Style Selector="Border.selo">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
         <Setter Property="CornerRadius" Value="6" />
         <Setter Property="Padding" Value="7,2" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -778,53 +778,53 @@
     <Style Selector="Border.selo TextBlock.seloTexto">
         <Setter Property="FontSize" Value="9.5" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Border.selo.pausado">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
     </Style>
 
     <Style Selector="Border.selo.pausado TextBlock.seloTexto">
-        <Setter Property="Foreground" Value="{StaticResource Texto2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
     </Style>
 
     <Style Selector="Border.selo.concluido">
-        <Setter Property="Background" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Border.selo.concluido TextBlock.seloTexto">
-        <Setter Property="Foreground" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarca}" />
     </Style>
 
     <Style Selector="Border.selo.arquivado">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
     </Style>
 
     <Style Selector="Border.selo.arquivado TextBlock.seloTexto">
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <!-- Caixa de marcar sobre o cabeçalho terracota -->
     <Style Selector="CheckBox.claro">
-        <Setter Property="Foreground" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarca}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="MinHeight" Value="0" />
     </Style>
 
     <Style Selector="CheckBox.claro:unchecked /template/ Border#NormalRectangle">
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaVeuLinha}" />
-        <Setter Property="Background" Value="{StaticResource MarcaVeu}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaVeuLinha}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaVeu}" />
     </Style>
 
     <Style Selector="CheckBox.claro:checked /template/ Border#NormalRectangle">
-        <Setter Property="Background" Value="{StaticResource SobreMarca}" />
-        <Setter Property="BorderBrush" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Background" Value="{DynamicResource SobreMarca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SobreMarca}" />
     </Style>
 
     <Style Selector="CheckBox.claro:checked /template/ Path">
-        <Setter Property="Fill" Value="{StaticResource Marca}" />
-        <Setter Property="Stroke" Value="{StaticResource Marca}" />
+        <Setter Property="Fill" Value="{DynamicResource Marca}" />
+        <Setter Property="Stroke" Value="{DynamicResource Marca}" />
     </Style>
 
     <!-- Seletor de filtro sobre o cabeçalho terracota: caixa clara com texto
@@ -833,28 +833,28 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="Padding" Value="11,6" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
         <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <Style Selector="ComboBox.filtro /template/ Border#Background">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Superficie}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Superficie}" />
         <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <Style Selector="ComboBox.filtro:pointerover /template/ Border#Background">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="ComboBox.filtro:pressed /template/ Border#Background">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="ComboBox.filtro /template/ Path">
-        <Setter Property="Fill" Value="{StaticResource Marca}" />
+        <Setter Property="Fill" Value="{DynamicResource Marca}" />
     </Style>
 
     <!--
@@ -872,8 +872,8 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Name="fundo"
-                        Background="{StaticResource MarcaVeu}"
-                        BorderBrush="{StaticResource MarcaVeuLinha}"
+                        Background="{DynamicResource MarcaVeu}"
+                        BorderBrush="{DynamicResource MarcaVeuLinha}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="11,6">
@@ -888,26 +888,26 @@
     </Style>
 
     <Style Selector="CheckBox.chipSituacao /template/ TextBlock#rotulo">
-        <Setter Property="Foreground" Value="{StaticResource SobreMarcaFraca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarcaFraca}" />
     </Style>
 
     <Style Selector="CheckBox.chipSituacao:pointerover /template/ Border#fundo">
-        <Setter Property="Background" Value="{StaticResource MarcaVeu2}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaVeu2}" />
     </Style>
 
     <Style Selector="CheckBox.chipSituacao:checked /template/ Border#fundo">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Superficie}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Superficie}" />
     </Style>
 
     <Style Selector="CheckBox.chipSituacao:checked /template/ TextBlock#rotulo">
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
     <Style Selector="CheckBox.chipSituacao:checked:pointerover /template/ Border#fundo">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <!--
@@ -917,21 +917,21 @@
         deles deve destoar.
     -->
     <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
     </Style>
 
     <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <!-- Realce que o ComboBox pinta atrás do item escolhido -->
     <Style Selector="ComboBox /template/ Border#HighlightBackground">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <!--
@@ -942,25 +942,25 @@
     -->
     <Style Selector="TextBlock.itemFiltro">
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Foreground" Value="{DynamicResource MarcaForte}" />
     </Style>
 
     <Style Selector="ComboBoxItem:selected TextBlock.itemFiltro">
-        <Setter Property="Foreground" Value="{StaticResource Texto}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
     </Style>
 
     <!-- ===== Lista de contatos ===== -->
 
     <Style Selector="Border.linhaContato">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="16" />
         <Setter Property="Padding" Value="20,18" />
     </Style>
 
     <Style Selector="Border.linhaContato:pointerover">
-        <Setter Property="BorderBrush" Value="{StaticResource LinhaForte}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LinhaForte}" />
     </Style>
 
     <!-- Campo que parece texto até receber o cursor -->
@@ -973,17 +973,17 @@
     </Style>
 
     <Style Selector="TextBox.linha /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Fundo}" />
     </Style>
 
     <Style Selector="TextBox.linha:pointerover /template/ Border#PART_BorderElement">
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
     </Style>
 
     <Style Selector="TextBox.linha:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="TextBox.linha.titulo">
@@ -992,7 +992,7 @@
     </Style>
 
     <Style Selector="TextBox.linha.invalido /template/ Border#PART_BorderElement">
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="TextBlock.aviso">
@@ -1000,7 +1000,7 @@
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="LetterSpacing" Value="0.6" />
         <Setter Property="Margin" Value="8,0,0,0" />
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
     </Style>
 
     <!-- Avatar maior, usado na lista -->
@@ -1010,7 +1010,7 @@
         <Setter Property="CornerRadius" Value="21" />
         <Setter Property="VerticalAlignment" Value="Bottom" />
         <Setter Property="Margin" Value="0,0,0,3" />
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="TextBlock.avatarTextoGrande">
@@ -1018,7 +1018,7 @@
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
     </Style>
 
     <!-- Fichas claras, dentro dos cartões brancos -->
@@ -1028,8 +1028,8 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Name="fundo"
-                        Background="{StaticResource Fundo}"
-                        BorderBrush="{StaticResource Linha}"
+                        Background="{DynamicResource Fundo}"
+                        BorderBrush="{DynamicResource Linha}"
                         BorderThickness="1"
                         CornerRadius="8"
                         Padding="12,6">
@@ -1044,20 +1044,20 @@
     </Style>
 
     <Style Selector="CheckBox.chipClaro /template/ TextBlock#rotulo">
-        <Setter Property="Foreground" Value="{StaticResource Texto2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
     </Style>
 
     <Style Selector="CheckBox.chipClaro:pointerover /template/ Border#fundo">
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="CheckBox.chipClaro:checked /template/ Border#fundo">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="CheckBox.chipClaro:checked /template/ TextBlock#rotulo">
-        <Setter Property="Foreground" Value="{StaticResource Texto}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
@@ -1068,26 +1068,26 @@
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Foreground" Value="{StaticResource Texto}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
     </Style>
 
     <Style Selector="TextBox.busca /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Superficie}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Superficie}" />
     </Style>
 
     <!-- O texto de dica tem pincel próprio no tema e não segue o Foreground -->
     <Style Selector="TextBox.busca /template/ TextBlock#PART_Placeholder">
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="TextBox.busca /template/ TextBlock#PART_FloatingPlaceholder">
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="TextBox.busca:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaForte}" />
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
@@ -1105,31 +1105,31 @@
     </Style>
 
     <Style Selector="AutoCompleteBox.campo /template/ TextBox#PART_TextBox /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
     </Style>
 
     <Style Selector="AutoCompleteBox.campo /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <!-- Dica sob o campo: cinza quando é texto solto, terracota quando ligado -->
     <Style Selector="TextBlock.dica">
         <Setter Property="FontSize" Value="10.5" />
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <!-- Caixinha com o mesmo fundo de TextBox.linha, para um texto só de
          leitura ficar ao lado de um campo sem parecer largado na página. -->
     <Style Selector="Border.selo">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="9,7" />
     </Style>
 
     <Style Selector="TextBlock.dica.ligado">
-        <Setter Property="Foreground" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Foreground" Value="{DynamicResource MarcaForte}" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
@@ -1140,8 +1140,8 @@
 
     <!-- Linha da lista de contatos: só leitura, clicável -->
     <Style Selector="Border.linhaLista">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="16,13" />
@@ -1152,15 +1152,15 @@
          que é da mesma cor dos campos — e então o campo do nome da etapa não
          tinha fundo visível, parecendo texto morto que não dá para editar. -->
     <Style Selector="Border.cabecalhoEtapa">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="10,8" />
     </Style>
 
     <Style Selector="Border.linhaLista:pointerover">
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Border.linhaLista.apagado">
@@ -1169,59 +1169,59 @@
 
     <!-- ===== Cronograma ===== -->
     <Style Selector="Border.barra">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="7" />
         <Setter Property="Cursor" Value="Hand" />
     </Style>
 
     <Style Selector="Border.barra:pointerover">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="Border.barra TextBlock.barraTitulo">
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{StaticResource Texto}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
     </Style>
 
     <Style Selector="Border.barra TextBlock.barraCodigo">
         <Setter Property="FontSize" Value="9.5" />
         <Setter Property="FontWeight" Value="Medium" />
-        <Setter Property="Foreground" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Foreground" Value="{DynamicResource MarcaForte}" />
     </Style>
 
     <!-- Plano que termina depois do prazo acordado -->
     <Style Selector="Border.barra.estoura">
-        <Setter Property="Background" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="Border.barra.estoura TextBlock.barraTitulo">
-        <Setter Property="Foreground" Value="{StaticResource SobreMarca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarca}" />
     </Style>
 
     <Style Selector="Border.barra.estoura TextBlock.barraCodigo">
-        <Setter Property="Foreground" Value="{StaticResource SobreMarcaFraca}" />
+        <Setter Property="Foreground" Value="{DynamicResource SobreMarcaFraca}" />
     </Style>
 
     <Style Selector="Border.barra.feita">
-        <Setter Property="Background" Value="{StaticResource Fundo}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="Opacity" Value="0.75" />
     </Style>
 
     <Style Selector="Border.barra.feita TextBlock.barraTitulo">
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="Border.barra.feita TextBlock.barraCodigo">
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="TextBlock.barraFora">
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="Foreground" Value="{StaticResource Texto2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
     </Style>
 
     <!-- O nome da tarefa que não coube dentro da barra fica solto sobre o
@@ -1229,7 +1229,7 @@
          depende dela — a seta atravessava o texto e o deixava riscado. A
          caixinha opaca é o que devolve o nome à legibilidade. -->
     <Style Selector="Border.caixaDoRotulo">
-        <Setter Property="Background" Value="{StaticResource Superficie}" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="5,1" />
     </Style>
@@ -1239,43 +1239,43 @@
         <Setter Property="Width" Value="30" />
         <Setter Property="Padding" Value="0,3,0,4" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{StaticResource Linha}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1,0,0,0" />
     </Style>
 
     <Style Selector="Border.colunaDia.naoUtil">
-        <Setter Property="Background" Value="{StaticResource Hachura}" />
+        <Setter Property="Background" Value="{DynamicResource Hachura}" />
     </Style>
 
     <Style Selector="Border.colunaDia:pointerover">
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
     </Style>
 
     <Style Selector="TextBlock.diaInicial">
         <Setter Property="FontSize" Value="8.5" />
         <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="TextBlock.diaNumero">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="HorizontalAlignment" Value="Center" />
-        <Setter Property="Foreground" Value="{StaticResource Texto2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
     </Style>
 
     <Style Selector="Border.colunaDia.naoUtil TextBlock.diaNumero">
-        <Setter Property="Foreground" Value="{StaticResource Texto3}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
     </Style>
 
     <Style Selector="Border.colunaDia.hoje TextBlock.diaNumero">
-        <Setter Property="Foreground" Value="{StaticResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
         <Setter Property="FontWeight" Value="Bold" />
     </Style>
 
     <!-- Barra que passou do fim previsto e ainda não concluiu -->
     <Style Selector="Border.barra.atrasada">
         <Setter Property="BorderThickness" Value="2" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaForte}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MarcaForte}" />
     </Style>
 
     <!-- Barras de rolagem mais grossas: as finas do tema padrão são difíceis
@@ -1299,18 +1299,18 @@
     </Style>
 
     <Style Selector="ScrollBar Thumb">
-        <Setter Property="Background" Value="{StaticResource LinhaForte}" />
+        <Setter Property="Background" Value="{DynamicResource LinhaForte}" />
         <Setter Property="CornerRadius" Value="7" />
         <Setter Property="MinWidth" Value="11" />
         <Setter Property="MinHeight" Value="11" />
     </Style>
 
     <Style Selector="ScrollBar Thumb:pointerover">
-        <Setter Property="Background" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
     </Style>
 
     <Style Selector="ScrollBar Thumb:pressed">
-        <Setter Property="Background" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaForte}" />
     </Style>
 
     <!-- Pega para esticar a barra, na ponta direita -->
@@ -1322,13 +1322,13 @@
     </Style>
 
     <Style Selector="Border.barra:pointerover Border.pegaBarra">
-        <Setter Property="Background" Value="{StaticResource MarcaForte}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaForte}" />
         <Setter Property="Opacity" Value="0.55" />
     </Style>
 
     <!-- Parte cumprida da barra, medida pelo checklist -->
     <Style Selector="Border.preenchimento">
-        <Setter Property="Background" Value="{StaticResource Marca}" />
+        <Setter Property="Background" Value="{DynamicResource Marca}" />
         <Setter Property="Opacity" Value="0.42" />
         <Setter Property="CornerRadius" Value="6,0,0,6" />
     </Style>
@@ -1350,7 +1350,7 @@
     <Style Selector="Border.fantasmaBarra">
         <Setter Property="Height" Value="30" />
         <Setter Property="CornerRadius" Value="7" />
-        <Setter Property="Background" Value="{StaticResource MarcaSuave}" />
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
 

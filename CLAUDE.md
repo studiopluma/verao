@@ -401,6 +401,18 @@ um dígito de diferença. Hoje são 25 chaves e duas sombras.
 - **Sombras continuam translúcidas.** Uma sombra é translúcida por
   definição; não é vidro. As duas de `Shell.axaml` e as três das telas ficam.
 
-O que ainda **não** mudou: as cores são `StaticResource`. Elas viram
-`DynamicResource` no passo seguinte, que é o que permite a paleta acompanhar
-a hora do dia.
+**As cores são `DynamicResource`; o resto não.** As 315 referências a cor
+foram trocadas de `StaticResource` para `DynamicResource`. A diferença é
+quando o valor é lido: `StaticResource` resolve uma vez, ao carregar o XAML,
+e o controle guarda o pincel; `DynamicResource` deixa uma assinatura e
+recebe o novo valor se a chave for trocada no dicionário. Sem isso, mudar a
+paleta ao vivo exigiria recriar as janelas.
+
+Isso é preparação, não efeito: **nada troca as chaves ainda.** Quem vai
+trocá-las, de hora em hora, é o relógio do passo 6. Até lá o aplicativo se
+comporta exatamente como antes.
+
+As quatro referências que continuam `StaticResource` são de propósito —
+`FontUi`, `AlturaCabecalho` (duas vezes) e o conversor `Menos`. Não são
+cores e não mudam com a hora; deixá-las dinâmicas só custaria assinatura à
+toa.

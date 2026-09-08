@@ -7,7 +7,7 @@
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         ShowInTaskbar="False"
-        Background="{StaticResource Fundo}"
+        Background="{DynamicResource Fundo}"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="-1"
         WindowDecorations="BorderOnly">
@@ -23,7 +23,7 @@
                            FontSize="12.5"
                            LineHeight="19"
                            TextWrapping="Wrap"
-                           Foreground="{StaticResource Texto2}" />
+                           Foreground="{DynamicResource Texto2}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="9"
                             HorizontalAlignment="Right" Margin="0,6,0,0">

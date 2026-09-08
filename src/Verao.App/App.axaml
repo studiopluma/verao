@@ -48,15 +48,19 @@
 
             <!-- Marca: terracota de fim de tarde.
                  Um tom só serve de traço, de texto e de preenchimento: nas
-                 três funções ele passa (4,9 sobre o Fundo, branco 5,5 em
+                 três funções ele passa (4,5 sobre o Fundo, branco 5,0 em
                  cima). O que não cabe no mesmo tom é o texto sobre a
-                 MarcaSuave — por 0,07 — e é só para isso que existe o
-                 MarcaForte, que também é o mouse em cima. -->
-            <SolidColorBrush x:Key="Marca"          Color="#9E5540" /><!-- 4,9 no Fundo · branco 5,5 -->
+                 MarcaSuave — e é só para isso que existe o MarcaForte, que
+                 também é o mouse em cima. -->
+            <SolidColorBrush x:Key="Marca"          Color="#A65B44" /><!-- 4,5 no Fundo · branco 5,0 -->
             <SolidColorBrush x:Key="MarcaForte"     Color="#8A4736" /><!-- 5,6 na MarcaSuave; mouse em cima -->
             <SolidColorBrush x:Key="MarcaSuave"     Color="#F3E4DE" />
             <SolidColorBrush x:Key="SobreMarca"     Color="#FFFFFF" />
-            <SolidColorBrush x:Key="SobreMarcaFraca" Color="#F1E7E4" /><!-- 4,5 na Marca -->
+            <!-- Quase branco, e é o mais escuro que ainda passa em cima da Marca.
+                 Com o terracota neste tom não sobra faixa para um subtítulo
+                 visivelmente mais fraco: o que separa o subtítulo do título
+                 aqui é o tamanho e o peso, não a cor. -->
+            <SolidColorBrush x:Key="SobreMarcaFraca" Color="#F8F2F0" /><!-- 4,5 na Marca -->
 
             <!-- Dentro de um bloco de Marca: campos, botões fantasma e selos.
                  Eram véus de branco. Não podem voltar como véus opacos: um

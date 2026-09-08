@@ -17,7 +17,7 @@
                     <TextBlock Text="Tempo" FontSize="25" FontWeight="Bold" />
                     <TextBlock Text="As horas que você trabalhou, por tarefa e por projeto."
                                FontSize="12" Margin="0,6,0,0"
-                               Foreground="{StaticResource SobreMarcaFraca}" />
+                               Foreground="{DynamicResource SobreMarcaFraca}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
@@ -91,7 +91,7 @@
                         <TextBlock Text="{Binding EmAndamento.Tarefa}"
                                    FontSize="15" FontWeight="Bold" TextWrapping="Wrap" />
                         <TextBlock FontSize="11"
-                                   Foreground="{StaticResource Texto3}">
+                                   Foreground="{DynamicResource Texto3}">
                             <Run Text="{Binding EmAndamento.Projeto}" />
                             <Run Text=" · " />
                             <Run Text="{Binding EmAndamento.HorarioTexto}" />
@@ -103,7 +103,7 @@
                     <TextBlock Grid.Column="2" Text="{Binding EmAndamento.DuracaoRelogio}"
                                FontSize="30" FontWeight="Bold" VerticalAlignment="Center"
                                MinWidth="150" TextAlignment="Right"
-                               Foreground="{StaticResource Marca}" />
+                               Foreground="{DynamicResource Marca}" />
 
                     <Button Grid.Column="4" Classes="primario" Content="Parar"
                             VerticalAlignment="Center"
@@ -154,7 +154,7 @@
                              Text="{Binding DescricaoDoFormulario, Mode=TwoWay}" />
                 </StackPanel>
 
-                <TextBlock Classes="dica" Foreground="{StaticResource Marca}"
+                <TextBlock Classes="dica" Foreground="{DynamicResource Marca}"
                            Text="{Binding Erro}" IsVisible="{Binding TemErro}" />
 
                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -188,7 +188,7 @@
                     <TextBlock Text="Inicie o cronômetro numa tarefa ou use “+ lançamento” para anotar o que já foi feito."
                                FontSize="12.5" TextWrapping="Wrap"
                                HorizontalAlignment="Center"
-                               Foreground="{StaticResource Texto2}" />
+                               Foreground="{DynamicResource Texto2}" />
                 </StackPanel>
             </Border>
 
@@ -204,7 +204,7 @@
 
                                     <TextBlock Grid.Column="0" Text="{Binding DiaTexto}"
                                                FontSize="12" VerticalAlignment="Center"
-                                               Foreground="{StaticResource Texto2}" />
+                                               Foreground="{DynamicResource Texto2}" />
 
                                     <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Tarefa}" FontSize="13"
@@ -212,7 +212,7 @@
                                         <TextBlock Text="{Binding Descricao}"
                                                    IsVisible="{Binding TemDescricao}"
                                                    FontSize="10.5" TextTrimming="CharacterEllipsis"
-                                                   Foreground="{StaticResource Texto3}" />
+                                                   Foreground="{DynamicResource Texto3}" />
                                     </StackPanel>
 
                                     <Border Grid.Column="4" Classes="chip"
@@ -223,7 +223,7 @@
 
                                     <TextBlock Grid.Column="6" Text="{Binding HorarioTexto}"
                                                FontSize="11.5" VerticalAlignment="Center"
-                                               Foreground="{StaticResource Texto2}" />
+                                               Foreground="{DynamicResource Texto2}" />
 
                                     <StackPanel Grid.Column="8" Orientation="Horizontal"
                                                 Spacing="10" VerticalAlignment="Center">

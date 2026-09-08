@@ -10,7 +10,7 @@
         Icon="/Assets/verao.ico"
         Width="1180" Height="760"
         MinWidth="760" MinHeight="620"
-        Background="{StaticResource Fundo}"
+        Background="{DynamicResource Fundo}"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="-1"
         WindowDecorations="BorderOnly">
@@ -46,7 +46,7 @@
                             <Border Width="10" Height="10"
                                     CornerRadius="2.5"
                                     BorderThickness="1.3"
-                                    BorderBrush="{StaticResource Marca}" />
+                                    BorderBrush="{DynamicResource Marca}" />
                         </Button>
 
                         <!-- Fechar -->
@@ -78,7 +78,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Border Width="8" Height="8" CornerRadius="2.5"
                                         VerticalAlignment="Center"
-                                        Background="{StaticResource Marca}" />
+                                        Background="{DynamicResource Marca}" />
                                 <TextBlock Text="{Binding Escritorio}"
                                            FontSize="14" FontWeight="Bold"
                                            TextTrimming="CharacterEllipsis" />
@@ -88,7 +88,7 @@
                                            FontSize="11"
                                            VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis"
-                                           Foreground="{StaticResource Texto2}" />
+                                           Foreground="{DynamicResource Texto2}" />
 
                                 <Button Grid.Column="1" Classes="link"
                                         Content="sair" Padding="7,2"
@@ -104,18 +104,18 @@
                          aceso vira paisagem e ninguém lê quando importa. -->
                     <Border DockPanel.Dock="Bottom" Classes="bento"
                             Margin="12,0,6,10" Padding="12,9"
-                            Background="{StaticResource MarcaSuave}"
+                            Background="{DynamicResource MarcaSuave}"
                             BorderThickness="0"
                             IsVisible="{Binding TemRecadoSincronismo}">
                         <TextBlock Text="{Binding RecadoSincronismo}"
                                    TextWrapping="Wrap" FontSize="11"
-                                   Foreground="{StaticResource MarcaForte}" />
+                                   Foreground="{DynamicResource MarcaForte}" />
                     </Border>
 
                     <TextBlock DockPanel.Dock="Bottom"
                                Margin="26,16,26,20"
                                FontSize="10"
-                               Foreground="{StaticResource Texto3}"
+                               Foreground="{DynamicResource Texto3}"
                                Text="{Binding Versao}" />
 
                     <!-- Fica por último e sem Dock de propósito: é assim que ele
@@ -156,18 +156,18 @@
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <Border Width="10" Height="10" CornerRadius="5"
                                 VerticalAlignment="Center"
-                                Background="{StaticResource SobreMarca}" />
+                                Background="{DynamicResource SobreMarca}" />
                         <TextBlock Text="Sem conexão com a internet"
                                    FontSize="17" FontWeight="Bold"
-                                   Foreground="{StaticResource SobreMarca}" />
+                                   Foreground="{DynamicResource SobreMarca}" />
                     </StackPanel>
 
                     <TextBlock TextWrapping="Wrap" FontSize="12.5" LineHeight="19"
-                               Foreground="{StaticResource SobreMarcaFraca}"
+                               Foreground="{DynamicResource SobreMarcaFraca}"
                                Text="O Verão trabalha direto no escritório compartilhado, então precisa de conexão para funcionar. Enquanto ela não volta, nada pode ser alterado — assim ninguém edita algo que o resto da equipe não vai ver." />
 
                     <TextBlock TextWrapping="Wrap" FontSize="12.5"
-                               Foreground="{StaticResource SobreMarcaFraca}"
+                               Foreground="{DynamicResource SobreMarcaFraca}"
                                Text="Esta janela some sozinha assim que a conexão voltar. O que você já tinha salvo está guardado." />
 
                 </StackPanel>

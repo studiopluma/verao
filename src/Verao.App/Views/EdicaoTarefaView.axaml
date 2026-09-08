@@ -38,10 +38,10 @@
                         <Grid ColumnDefinitions="Auto,10,*">
                             <Border Grid.Column="0" Width="7" Height="7" CornerRadius="3.5"
                                     VerticalAlignment="Top" Margin="0,5,0,0"
-                                    Background="{StaticResource MarcaForte}" />
+                                    Background="{DynamicResource MarcaForte}" />
                             <TextBlock Grid.Column="2" Text="{Binding Trava.Aviso}"
                                        TextWrapping="Wrap" FontSize="12"
-                                       Foreground="{StaticResource MarcaForte}" />
+                                       Foreground="{DynamicResource MarcaForte}" />
                         </Grid>
                     </Border>
 
@@ -107,7 +107,7 @@
                                                 <TextBlock Text="{Binding Nome}" FontSize="12.5" />
                                                 <TextBlock Text="{Binding Cargo}"
                                                            FontSize="10.5"
-                                                           Foreground="{StaticResource Texto3}" />
+                                                           Foreground="{DynamicResource Texto3}" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </AutoCompleteBox.ItemTemplate>

@@ -11,7 +11,7 @@
         Width="460" Height="620"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource Fundo}"
+        Background="{DynamicResource Fundo}"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="-1"
         WindowDecorations="BorderOnly">
@@ -47,10 +47,10 @@
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Binding Titulo}" FontSize="26" FontWeight="Bold"
-                                   Foreground="{StaticResource Texto}" />
+                                   Foreground="{DynamicResource Texto}" />
                         <TextBlock Text="{Binding Subtitulo}" FontSize="13"
                                    TextWrapping="Wrap"
-                                   Foreground="{StaticResource Texto2}" />
+                                   Foreground="{DynamicResource Texto2}" />
                     </StackPanel>
                 </StackPanel>
 
@@ -62,12 +62,12 @@
                         <StackPanel DockPanel.Dock="Bottom" Spacing="12">
 
                             <Border Classes="bento" Padding="12,9"
-                                    Background="{StaticResource MarcaSuave}"
+                                    Background="{DynamicResource MarcaSuave}"
                                     BorderThickness="0"
                                     IsVisible="{Binding TemRecado}">
                                 <TextBlock Text="{Binding Recado}" TextWrapping="Wrap"
                                            FontSize="12"
-                                           Foreground="{StaticResource MarcaForte}" />
+                                           Foreground="{DynamicResource MarcaForte}" />
                             </Border>
 
                             <Button Classes="primario"
