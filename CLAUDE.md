@@ -514,11 +514,26 @@ atrás; os cartões são opacos e parados. Foi por isso que a translucidez saiu
 no passo 3 — com um céu se movendo atrás, cartão translúcido faz o texto
 boiar sobre o que estiver passando.
 
-**As andorinhas são um indicador, não um enfeite.** A quantidade é
-`SELECT COUNT(DISTINCT usuario_id) FROM registro_tempo WHERE fim IS NULL` —
-quantas pessoas do escritório estão com o cronômetro correndo. Escritório
-parado, céu vazio. É o único lugar do aplicativo onde se vê o escritório
-inteiro de uma vez, sem abrir nada.
+**As andorinhas são um indicador, não um enfeite.** Uma ave por pessoa com o
+cronômetro correndo (`registro_tempo` com `fim` nulo, cruzado com `membro`
+por `usuario_id`). Escritório parado, céu vazio. É o único lugar do
+aplicativo onde se vê o escritório inteiro de uma vez, sem abrir nada.
+
+**Cada ave é uma pessoa, e continua sendo a mesma enquanto voa.** Quem entra
+na lista ganha uma; quem sai perde a dela — mas só quando ela chega na borda,
+nunca sumindo no meio da tela. **Ao apontar o mouse**, a ave escurece e sai um
+rótulo com o nome e a tarefa. É isso que tira a revoada do enfeite: dá para
+saber quem está trabalhando em quê sem abrir nada.
+
+**A faixa de voo é a altura da barra de título** (42 px). Abaixo dela começam
+os cartões, que são opacos, e uma andorinha que some atrás de uma caixa parece
+defeito, não pássaro. O tamanho das aves é medido *na faixa*, não em pixels
+soltos: mudar a faixa muda o bando junto.
+
+**O ponteiro chega pela janela, não pelo controle.** O céu está atrás de todo
+mundo, inclusive da barra de título, que é quem recebe o mouse ali em cima.
+Evento de ponteiro sobe para o pai e nunca desce para o irmão de baixo — então
+`MainWindow` escuta no `Root` e repassa com `Ceu.Apontar`.
 
 A contagem sai do **espelho local**, não do servidor: o espelho já tem os
 registros de todo o escritório, e uma consulta de rede por causa de um

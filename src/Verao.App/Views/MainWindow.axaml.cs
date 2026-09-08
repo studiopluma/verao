@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Verao.App.Tema;
 
 namespace Verao.App.Views;
 
@@ -10,6 +11,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // O céu está atrás de todo mundo, inclusive da barra de título, que é
+        // quem recebe o mouse na faixa onde as andorinhas voam. Evento de
+        // ponteiro sobe para o pai, nunca desce para o irmão de baixo — então
+        // é o pai que escuta e repassa.
+        Root.PointerMoved += (_, e) => CeuDoTopo?.Apontar(e.GetPosition(CeuDoTopo));
+        Root.PointerExited += (_, _) => CeuDoTopo?.Apontar(null);
     }
 
     /// <summary>

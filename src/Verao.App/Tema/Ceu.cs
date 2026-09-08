@@ -17,19 +17,35 @@ namespace Verao.App.Tema;
 /// </summary>
 public sealed class Ceu : Control
 {
-    /// <summary>Quantas pessoas do escritório estão com o cronômetro correndo.</summary>
-    public static readonly StyledProperty<int> QuantidadeProperty =
-        AvaloniaProperty.Register<Ceu, int>(nameof(Quantidade));
+    /// <summary>Quem está com o cronômetro correndo. Uma andorinha por pessoa.</summary>
+    public static readonly StyledProperty<IReadOnlyList<string>?> PessoasProperty =
+        AvaloniaProperty.Register<Ceu, IReadOnlyList<string>?>(nameof(Pessoas));
+
+    /// <summary>
+    /// Altura da faixa de voo, no topo. As aves não passeiam pela tela toda:
+    /// abaixo desta faixa começam os cartões, que são opacos, e uma andorinha
+    /// que some atrás de uma caixa parece defeito, não pássaro.
+    /// </summary>
+    public static readonly StyledProperty<double> FaixaProperty =
+        AvaloniaProperty.Register<Ceu, double>(nameof(Faixa), 42.0);
 
     /// <summary>Hora a desenhar. Negativo (o padrão) quer dizer "a de agora".</summary>
     public static readonly StyledProperty<double> HoraProperty =
         AvaloniaProperty.Register<Ceu, double>(nameof(Hora), -1.0);
 
-    public int Quantidade
+    public IReadOnlyList<string>? Pessoas
     {
-        get => GetValue(QuantidadeProperty);
-        set => SetValue(QuantidadeProperty, value);
+        get => GetValue(PessoasProperty);
+        set => SetValue(PessoasProperty, value);
     }
+
+    public double Faixa
+    {
+        get => GetValue(FaixaProperty);
+        set => SetValue(FaixaProperty, value);
+    }
+
+    private int Quantidade => Pessoas?.Count ?? 0;
 
     public double Hora
     {
@@ -39,7 +55,7 @@ public sealed class Ceu : Control
 
     static Ceu()
     {
-        AffectsRender<Ceu>(QuantidadeProperty, HoraProperty);
+        AffectsRender<Ceu>(PessoasProperty, HoraProperty, FaixaProperty);
     }
 
     // ------------------------------------------------------------------ céu
@@ -82,6 +98,7 @@ public sealed class Ceu : Control
     {
         public double X, Y, V, Escala, Fase, Onda, Giro;
         public int Direcao;
+        public string Nome = "";
     }
 
     private readonly List<Ave> _bando = [];
@@ -90,18 +107,25 @@ public sealed class Ceu : Control
     private DateTime _ultimo = DateTime.Now;
     private double _t;
 
-    private Ave Nova(double L, double A, bool jaEmCena)
+    private Ave Nova(double L, string nome, bool jaEmCena)
     {
         var dir = _sorte.Next(2) == 0 ? 1 : -1;
+        var faixa = Math.Max(24, Faixa);
+
         return new Ave
         {
+            Nome = nome,
             X = jaEmCena ? _sorte.NextDouble() * L
                          : dir > 0 ? -60 - _sorte.NextDouble() * L
                                    : L + 60 + _sorte.NextDouble() * L,
-            Y = A * 0.10 + _sorte.NextDouble() * A * 0.34,
-            V = (26 + _sorte.NextDouble() * 40) * dir,       // pixels por segundo
+            // Fica no meio da faixa: a ondulação a leva para cima e para
+            // baixo, e o que sobra de margem impede a asa de cortar na borda.
+            Y = faixa * (0.42 + _sorte.NextDouble() * 0.16),
+            V = (26 + _sorte.NextDouble() * 40) * dir,        // pixels por segundo
             Direcao = dir,
-            Escala = 22 + _sorte.NextDouble() * 16,          // altura em pixels
+            // A caixa da silhueta é medida na faixa, não em pixels soltos:
+            // encolher a faixa encolhe o bando junto, sem número mágico novo.
+            Escala = faixa * (0.85 + _sorte.NextDouble() * 0.55),
             Fase = _sorte.NextDouble() * Math.PI * 2,
             Onda = 0.4 + _sorte.NextDouble() * 0.8,
             Giro = _sorte.NextDouble(),
@@ -140,7 +164,14 @@ public sealed class Ceu : Control
         double L = Bounds.Width, A = Bounds.Height;
         if (L <= 0 || A <= 0) return;
 
-        while (_bando.Count < Quantidade) _bando.Add(Nova(L, A, jaEmCena: _bando.Count == 0));
+        var gente = Pessoas ?? [];
+
+        // Cada ave é uma pessoa, e continua sendo a mesma pessoa enquanto
+        // estiver voando. Quem entrou na lista ganha uma; quem saiu perde a
+        // dela — mas só quando ela chega na borda, nunca no meio da tela.
+        foreach (var nome in gente)
+            if (!_bando.Any(a => a.Nome == nome))
+                _bando.Add(Nova(L, nome, jaEmCena: _bando.Count == 0));
 
         for (var i = _bando.Count - 1; i >= 0; i--)
         {
@@ -151,10 +182,8 @@ public sealed class Ceu : Control
             var saiu = p.Direcao > 0 ? p.X > L + 80 : p.X < -80;
             if (!saiu) continue;
 
-            // Só some quem sobra: a revoada encolhe quando alguém para de
-            // trabalhar, mas nunca no meio da tela.
-            if (_bando.Count > Quantidade) _bando.RemoveAt(i);
-            else _bando[i] = Nova(L, A, jaEmCena: false);
+            if (gente.Contains(p.Nome)) _bando[i] = Nova(L, p.Nome, jaEmCena: false);
+            else _bando.RemoveAt(i);
         }
 
         InvalidateVisual();
@@ -185,6 +214,7 @@ public sealed class Ceu : Control
         DesenharSol(ctx, L, A, hora);
 
         foreach (var p in _bando) DesenharAve(ctx, p);
+        DesenharNome(ctx, L);
     }
 
     private static void DesenharSol(DrawingContext ctx, double L, double A, double hora)
@@ -229,19 +259,95 @@ public sealed class Ceu : Control
         if (bt < 0) bt += Andorinhas.Batidas;
 
         var g = Andorinhas.Voo[at, bt];
-        var y = p.Y + Math.Sin(_t * 0.7 + p.Fase) * 9 * p.Onda;
+        var centro = Centro(p);
         var k = p.Escala / 100.0;
 
+        // A caixa da silhueta vai de 0 a 100, então ela é trazida para o
+        // próprio centro ANTES de escalar — senão a ave fica meia caixa
+        // abaixo e à direita de onde se pensa que ela está, e o mouse nunca
+        // a encontra.
         // As silhuetas apontam para a esquerda; quem vai para a direita é
-        // espelhado. O sinal do X é que faz isso — daí o -Direcao.
-        var m = Matrix.CreateScale(-p.Direcao * k, k) * Matrix.CreateTranslation(p.X, y);
+        // espelhado, e é o sinal do X que faz isso.
+        var m = Matrix.CreateTranslation(-50, -50)
+              * Matrix.CreateScale(-p.Direcao * k, k)
+              * Matrix.CreateTranslation(centro.X, centro.Y);
 
         // Quem é menor está mais longe, e o que está longe some no céu.
-        var tinta = Color.FromArgb((byte)(70 + (p.Escala - 22) / 16 * 110), 28, 24, 22);
+        var longe = Math.Clamp((p.Escala / Math.Max(24, Faixa) - 0.85) / 0.55, 0, 1);
+        var opaco = (byte)(80 + longe * 105);
+        var tinta = p == _sobre ? Color.FromArgb(255, 28, 24, 22)
+                                : Color.FromArgb(opaco, 28, 24, 22);
 
         using (ctx.PushTransform(m))
             ctx.DrawGeometry(new SolidColorBrush(tinta), null, g);
     }
+
+    private Point Centro(Ave p) =>
+        new(p.X, p.Y + Math.Sin(_t * 0.7 + p.Fase) * Math.Max(24, Faixa) * 0.10 * p.Onda);
+
+    // --------------------------------------------------------- quem é quem
+
+    private Ave? _sobre;
+
+    /// <summary>
+    /// O ponteiro passou por aqui. Quem chama é a janela, e não o próprio
+    /// controle: o céu fica atrás de todo mundo, inclusive da barra de título,
+    /// que é quem recebe o mouse lá em cima. Evento não desce para irmão de
+    /// baixo — sobe para o pai — então é o pai que repassa.
+    /// </summary>
+    public void Apontar(Point? onde)
+    {
+        Ave? achou = null;
+        if (onde is { } q && q.Y <= Math.Max(24, Faixa) + 8)
+        {
+            var melhor = double.MaxValue;
+            foreach (var p in _bando)
+            {
+                var c = Centro(p);
+                var d = Math.Abs(c.X - q.X) / (p.Escala * 0.5) + Math.Abs(c.Y - q.Y) / (p.Escala * 0.3);
+                if (d < 1.2 && d < melhor) { melhor = d; achou = p; }
+            }
+        }
+
+        if (ReferenceEquals(achou, _sobre)) return;
+        _sobre = achou;
+        InvalidateVisual();
+    }
+
+    private void DesenharNome(DrawingContext ctx, double L)
+    {
+        if (_sobre is null) return;
+
+        var texto = new FormattedText(
+            _sobre.Nome, System.Globalization.CultureInfo.CurrentCulture,
+            FlowDirection.LeftToRight,
+            new Typeface(FontFamily.Parse("avares://Verao/Assets/Fonts#Lexend")),
+            11.5, RecursoOu("Texto", Color.FromRgb(31, 27, 24)));
+
+        var c = Centro(_sobre);
+        var largura = texto.Width + 18;
+        var altura = texto.Height + 8;
+
+        // Ao lado, e nunca embaixo: abaixo da faixa começam os cartões, e o
+        // rótulo desapareceria atrás deles no mesmo instante. O lado é o de
+        // trás da ave, para o rótulo não correr na frente dela.
+        var x = _sobre.Direcao > 0 ? c.X - _sobre.Escala * 0.45 - largura
+                                   : c.X + _sobre.Escala * 0.45;
+        x = Math.Clamp(x, 6, Math.Max(6, L - largura - 6));
+        var y = Math.Clamp(c.Y - altura / 2, 4, Math.Max(4, Faixa - altura - 2));
+
+        ctx.DrawRectangle(RecursoOu("Superficie", Colors.White),
+                          new Pen(RecursoOu("Linha", Color.FromRgb(231, 224, 216))),
+                          new Rect(x, y, largura, altura), 7, 7);
+        ctx.DrawText(texto, new Point(x + 9, y + 4));
+    }
+
+    /// <summary>
+    /// O rótulo usa as cores do aplicativo, e não cores próprias: ele é uma
+    /// superfície como qualquer outra, e tem de acompanhar a hora junto.
+    /// </summary>
+    private static IBrush RecursoOu(string chave, Color reserva) =>
+        Application.Current?.Resources[chave] as IBrush ?? new SolidColorBrush(reserva);
 
     // ------------------------------------------------- preferência do sistema
 

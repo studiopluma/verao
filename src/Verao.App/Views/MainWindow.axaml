@@ -24,8 +24,11 @@
 
         <!-- O céu fica atrás de tudo. Os cartões são opacos e não se mexem:
              quem está lendo não vê nada se mover; quem levanta os olhos vê
-             que horas são sem procurar um relógio. -->
-        <tema:Ceu Quantidade="{Binding Andorinhas}" />
+             que horas são sem procurar um relógio.
+
+             A faixa de voo é a altura da barra de título, logo acima do
+             primeiro cartão: abaixo dela as aves sumiriam atrás das caixas. -->
+        <tema:Ceu x:Name="CeuDoTopo" Faixa="42" Pessoas="{Binding Revoada}" />
 
         <DockPanel>
 

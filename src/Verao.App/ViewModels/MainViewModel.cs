@@ -12,8 +12,20 @@ public partial class MainViewModel : ViewModelBase
 
     private void ContarRevoada()
     {
-        try { Andorinhas = _repo?.ContarTrabalhando() ?? 0; }
-        catch { Andorinhas = 0; }   // céu vazio é melhor que tela quebrada
+        try
+        {
+            var gente = _repo?.ListarTrabalhando() ?? [];
+
+            // Duas pessoas com o mesmo nome viram duas andorinhas iguais, e
+            // uma delas some. O nome ganha a tarefa junto: além de resolver o
+            // empate, é o que se quer saber ao apontar para a ave.
+            Revoada = [.. gente.Select(q =>
+                q.Tarefa.Length > 0 ? $"{q.Nome} · {q.Tarefa}" : q.Nome)];
+        }
+        catch
+        {
+            Revoada = [];   // céu vazio é melhor que tela quebrada
+        }
     }
 
     public ObservableCollection<NavSection> Sections { get; } = [];
@@ -80,7 +92,7 @@ public partial class MainViewModel : ViewModelBase
     /// escritório inteiro de uma vez, sem abrir nada. Escritório parado, céu
     /// vazio.
     /// </summary>
-    [ObservableProperty] public partial int Andorinhas { get; set; }
+    [ObservableProperty] public partial IReadOnlyList<string> Revoada { get; set; } = [];
 
     public MainViewModel() : this(NovoRepositorioPadrao()) { }
 

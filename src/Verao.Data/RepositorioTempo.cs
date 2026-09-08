@@ -113,22 +113,76 @@ public sealed partial class Repositorio
         return abertos.OrderByDescending(x => x.Registro.Inicio).FirstOrDefault();
     }
 
+    /// <summary>Quem está com o cronômetro correndo, e em quê.</summary>
+    public sealed record QuemTrabalha(string Nome, string Iniciais, string Tarefa);
+
     /// <summary>
-    /// Quantas pessoas do escritório estão com o cronômetro correndo agora.
+    /// As pessoas do escritório que estão trabalhando agora.
     ///
-    /// É o que o céu usa para saber quantas andorinhas voar. Sai do espelho
-    /// local, e não do servidor: o espelho já tem os registros de todo o
-    /// escritório, e uma consulta de rede por causa de um enfeite seria caro
-    /// pelo motivo errado. O número atrasa o tanto que o sincronismo atrasa,
-    /// que é o certo — a revoada mostra o escritório, não o instante.
+    /// É o que o céu voa: uma andorinha por pessoa. Sai do espelho local, e
+    /// não do servidor — o espelho já tem os registros de todo o escritório, e
+    /// uma consulta de rede por causa de um indicador ambiente seria caro pelo
+    /// motivo errado. O número atrasa o tanto que o sincronismo atrasa, que é o
+    /// certo: a revoada mostra o escritório, não o instante.
+    ///
+    /// O nome vem de <c>membro.usuario_id</c>, que só existe no espelho. No
+    /// banco de antes do servidor a coluna não está lá, e aí a revoada voa
+    /// anônima em vez de o aplicativo quebrar.
     /// </summary>
-    public int ContarTrabalhando()
+    public List<QuemTrabalha> ListarTrabalhando()
     {
         using var con = _banco.Abrir();
+
+        var temVinculo = false;
+        using (var conf = con.CreateCommand())
+        {
+            conf.CommandText = "PRAGMA table_info(membro);";
+            using var linhas = conf.ExecuteReader();
+            while (linhas.Read())
+                if (string.Equals(linhas.GetString(1), "usuario_id", StringComparison.OrdinalIgnoreCase))
+                    temVinculo = true;
+        }
+
         using var cmd = con.CreateCommand();
-        cmd.CommandText =
-            "SELECT COUNT(DISTINCT usuario_id) FROM registro_tempo WHERE fim IS NULL;";
-        return Convert.ToInt32(cmd.ExecuteScalar() ?? 0);
+        cmd.CommandText = temVinculo
+            ? """
+              SELECT DISTINCT r.usuario_id,
+                     COALESCE(m.nome, ''), COALESCE(m.iniciais, ''), COALESCE(t.titulo, '')
+              FROM registro_tempo r
+              LEFT JOIN membro m ON m.usuario_id = r.usuario_id
+              LEFT JOIN tarefa t ON t.id = r.tarefa_id
+              WHERE r.fim IS NULL;
+              """
+            : """
+              SELECT DISTINCT r.usuario_id, '', '', COALESCE(t.titulo, '')
+              FROM registro_tempo r
+              LEFT JOIN tarefa t ON t.id = r.tarefa_id
+              WHERE r.fim IS NULL;
+              """;
+
+        var gente = new List<QuemTrabalha>();
+        using var r2 = cmd.ExecuteReader();
+        while (r2.Read())
+        {
+            var nome = r2.GetString(1);
+            if (nome.Length == 0) nome = "Alguém do escritório";
+            var iniciais = r2.GetString(2);
+            if (iniciais.Length == 0) iniciais = Iniciar(nome);
+            gente.Add(new QuemTrabalha(nome, iniciais, r2.GetString(3)));
+        }
+        return gente;
+    }
+
+    /// <summary>Duas letras a partir do nome, quando o cadastro não trouxe.</summary>
+    private static string Iniciar(string nome)
+    {
+        var partes = nome.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return partes.Length switch
+        {
+            0 => "?",
+            1 => partes[0][..Math.Min(2, partes[0].Length)].ToUpperInvariant(),
+            _ => $"{partes[0][0]}{partes[^1][0]}".ToUpperInvariant()
+        };
     }
 
     /// <summary>
