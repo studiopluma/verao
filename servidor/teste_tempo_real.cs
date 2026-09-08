@@ -1,6 +1,6 @@
 using System.Diagnostics;
-using GEA.Data;
-using GEA.Data.Servidor;
+using Verao.Data;
+using Verao.Data.Servidor;
 
 var falhas = new List<string>();
 void Ok(string caso, bool cond, object? det = null)

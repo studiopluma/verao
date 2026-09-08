@@ -1,4 +1,4 @@
-# GEA — Gestão de Escritório de Arquitetura
+# Verão — Gestão de Escritório de Arquitetura
 
 Aplicativo desktop para Windows. .NET 10 + Avalonia UI.
 
@@ -11,10 +11,10 @@ cd C:\Dev\GEA
 .\publicar.ps1 -Atalho
 ```
 
-Depois é só abrir pelo atalho `GEA` na área de trabalho, como qualquer programa.
+Depois é só abrir pelo atalho `Verão` na área de trabalho, como qualquer programa.
 Repita o comando sempre que quiser levar as mudanças novas para o atalho.
 
-O executável fica em `publicado\GEA.exe` e é um arquivo único: roda em qualquer
+O executável fica em `publicado\Verao.exe` e é um arquivo único: roda em qualquer
 Windows, sem instalar nada antes. São cerca de 100 MB porque o .NET vai dentro
 dele — isso é espaço em disco, não memória; em uso o aplicativo continua leve.
 
@@ -29,45 +29,45 @@ Se preferir um arquivo pequeno e não se importar de exigir o .NET 10 instalado:
 Durante o desenvolvimento, rode direto — é bem mais rápido que publicar:
 
 ```powershell
-dotnet run --project src\GEA.App
+dotnet run --project src\Verao.App
 ```
 
 ## Estrutura
 
 ```
-GEA.slnx              Arquivo da solução — lista os projetos
-publicar.ps1          Gera o GEA.exe e o atalho
+Verao.slnx              Arquivo da solução — lista os projetos
+publicar.ps1          Gera o Verao.exe e o atalho
 src/
-  GEA.App/            Interface. Tudo que aparece na tela.
+  Verao.App/            Interface. Tudo que aparece na tela.
     Views/            Telas em XAML (o desenho)
     ViewModels/       Lógica de cada tela (o comportamento)
     Themes/           Estilos visuais compartilhados
     Assets/           Ícone do aplicativo e a fonte Poppins embutida
-  GEA.Core/           Modelos e regras. Não conhece a tela nem o banco.
-  GEA.Data/           SQLite: esquema, migrações e repositório.
+  Verao.Core/           Modelos e regras. Não conhece a tela nem o banco.
+  Verao.Data/           SQLite: esquema, migrações e repositório.
 ```
 
 ## Onde ficam os dados
 
 **Os dados moram no servidor**, num escritório que só quem foi convidado
 enxerga. Cada máquina guarda um espelho local em
-`%APPDATA%\GEA\espelho-<escritório>.db` — é dele que o aplicativo lê, o que
+`%APPDATA%\Verao\espelho-<escritório>.db` — é dele que o aplicativo lê, o que
 mantém a tela instantânea. Toda alteração é anotada por gatilhos do próprio
 banco e enviada ao servidor; ao abrir, o espelho é refeito a partir dele.
 
 Cada escritório tem o seu arquivo: trocar de conta na mesma máquina não
 mistura dados.
 
-A sessão fica guardada em `%APPDATA%\GEA\sessao.dat`, cifrada pela proteção
+A sessão fica guardada em `%APPDATA%\Verao\sessao.dat`, cifrada pela proteção
 do Windows e amarrada à sua conta de usuário — copiar o arquivo para outro
 computador não adianta.
 
-O banco de antes do login, `%APPDATA%\GEA\gea.db`, continua intacto. Ele é
+O banco de antes do login, `%APPDATA%\Verao\gea.db`, continua intacto. Ele é
 lido uma única vez, quando você cria o escritório, para trazer o que já
-existia. Ver `GEA.Data/Servidor/Importacao.cs`.
+existia. Ver `Verao.Data/Servidor/Importacao.cs`.
 
 As regras que decidem quem vê o quê estão em `servidor/` e rodam no banco,
-não no aplicativo. A chave que o `GEA.exe` carrega é pública por natureza.
+não no aplicativo. A chave que o `Verao.exe` carrega é pública por natureza.
 
 ## Estado atual — v0.4
 
@@ -174,7 +174,7 @@ nada.
 - O que não conseguiu subir fica na fila e não é atropelado pelo servidor
 - Sem internet, o aplicativo **para de aceitar alterações**: uma janela cobre a
   tela e só sai quando a conexão voltar. Não há botão de "continuar assim
-  mesmo" — o GEA trabalha direto no escritório compartilhado, e deixar editar
+  mesmo" — o Verão trabalha direto no escritório compartilhado, e deixar editar
   offline seria deixar a pessoa produzir o que a equipe não vai ver
 - A queda só bloqueia depois de oito segundos: Wi-Fi oscila o tempo todo, e
   travar a cada piscada seria pior que o problema

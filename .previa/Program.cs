@@ -2,10 +2,10 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media.Imaging;
-using GEA.App.ViewModels;
-using GEA.App.Views;
-using GEA.Data;
-using GEA.Data.Servidor;
+using Verao.App.ViewModels;
+using Verao.App.Views;
+using Verao.Data;
+using Verao.Data.Servidor;
 
 if (args.Contains("teste"))
 {
@@ -21,7 +21,7 @@ using (var con = banco.Abrir()) EsquemaEspelho.Criar(con);
 var repo = new Repositorio(banco);
 repo.SemearSePrimeiraVez();
 
-AppBuilder.Configure<GEA.App.App>()
+AppBuilder.Configure<Verao.App.App>()
     .UseSkia()
     .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
     .SetupWithoutStarting();

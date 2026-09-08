@@ -1,4 +1,4 @@
-# GEA — contexto para quem for continuar
+# Verão — contexto para quem for continuar
 
 Aplicativo desktop de gestão para escritório de arquitetura. Windows, .NET 10 +
 Avalonia. Feito para o Escritório de Exemplo e usado por uma equipe pequena.
@@ -14,7 +14,7 @@ regras que, se forem quebradas, quebram coisas longe dali.
 **A chave `service_role` do Supabase nunca entra neste repositório, neste
 aplicativo, nem numa conversa.** Ela ignora todas as regras de acesso: quem a
 tiver lê e apaga os dados de todos os escritórios. A chave `anon` está
-commitada de propósito — é pública por natureza, viaja dentro do `GEA.exe`, e
+commitada de propósito — é pública por natureza, viaja dentro do `Verao.exe`, e
 qualquer pessoa consegue extraí-la. A segurança não vem de escondê-la: vem das
 políticas em `servidor/02_acesso.sql`.
 
@@ -36,6 +36,45 @@ sua. Isso significa:
   aumentar o tempo de resposta — diga o custo antes, não depois.
 - Nada de jargão sem tradução. "Corrida entre dois processos" precisa vir com
   "os dois tentaram gravar ao mesmo tempo e um apagou o outro".
+
+---
+
+## O nome: Verão por fora, Verao por dentro
+
+O aplicativo se chamou GEA até setembro de 2026. O nome novo é **Verão**, um
+produto do Studio Pluma, e a troca deixou quatro decisões que não se enxergam
+lendo um arquivo por vez.
+
+**Na tela leva acento, no código não.** `Verao.App`, `Verao.exe`,
+`avares://Verao/`, `%APPDATA%\Verao` — nome de arquivo, de assembly e de
+recurso não são lugar para acento. O `Product` do csproj, os títulos de janela e
+todo texto que a pessoa lê dizem *Verão*. É a mesma regra que já valia para
+"Template" na tela e `modelo_tarefa` no banco.
+
+**O servidor continua dizendo GEA, de propósito.** Os arquivos de
+`servidor/*.sql` já foram aplicados, e o CLAUDE.md manda nunca reescrever um
+arquivo aplicado. Além disso duas coisas ali são chave, não texto: a
+configuração `gea.usuario`, que as regras de acesso leem em toda consulta, e o
+prefixo `teste.gea.` dos e-mails descartáveis, que `07_limpar_testes.sql`
+procura para limpar. Renomear qualquer um dos dois quebra o servidor em
+silêncio. Se um dia isso incomodar, é migração de servidor, não renome.
+
+**A pasta de dados é migrada uma vez, sozinha.** `PastaDoAplicativo.Raiz()` é o
+único lugar que sabe o nome da pasta, e na primeira chamada de cada execução ele
+move `%APPDATA%\GEA` inteira para `%APPDATA%\Verao`, se a antiga existir e a
+nova não. Mover, e não copiar: dentro do mesmo volume o sistema só troca o nome,
+então ou tudo chega ou nada se mexe. Quem já usava não entra de novo nem espera
+o espelho ser refeito.
+
+Essa migração pode sair quando não houver mais máquina com a pasta antiga — mas
+não há pressa: ela custa uma verificação de existência de diretório por
+execução. O arquivo `gea.db` mantém o nome dentro da pasta nova: é o banco de
+antes do servidor, lido uma vez na importação, e renomeá-lo pediria uma segunda
+migração para não ganhar nada.
+
+**A pasta de trabalho continua `C:\Dev\GEA`.** Renomeá-la quebraria atalhos e
+caminhos fora do repositório sem benefício nenhum — o git não se importa com o
+nome da pasta que contém o `.git`.
 
 ---
 
@@ -61,7 +100,7 @@ linha seguinte, apague-o. Os comentários bons deste repositório contam o que
 deu errado antes: "sem isto, a linha baixada fica invisível para qualquer busca
 por identificador — some sem erro nenhum".
 
-**Zero avisos.** `dotnet build GEA.slnx` termina com `0 Warning(s)`. Um aviso
+**Zero avisos.** `dotnet build Verao.slnx` termina com `0 Warning(s)`. Um aviso
 tolerado vira dez, e o décimo primeiro é o que importava.
 
 **Datas como texto ISO** no SQLite, para não depender do idioma da máquina.
@@ -79,8 +118,8 @@ intervalo no C#, depois de converter.
 ## Estrutura
 
 ```
-GEA.slnx
-publicar.ps1              Gera publicado\GEA.exe (arquivo único, ~150 MB)
+Verao.slnx
+publicar.ps1              Gera publicado\Verao.exe (arquivo único, ~150 MB)
 CLAUDE.md                 Este arquivo
 README.md                 O que o aplicativo faz, do ponto de vista de quem usa
 
@@ -93,13 +132,13 @@ servidor/                 O que roda no Supabase
   teste_*.py, teste_*.cs  Programas soltos (ver "Testes", abaixo)
 
 src/
-  GEA.Core/               Modelos e regras puras. Não conhece tela nem banco.
+  Verao.Core/               Modelos e regras puras. Não conhece tela nem banco.
     Cronograma.cs         O cálculo da corrente de tarefas. Coração do produto.
     CalendarioTrabalho.cs Dias úteis, fins de semana, folgas
-  GEA.Data/               SQLite local + conversa com o servidor
+  Verao.Data/               SQLite local + conversa com o servidor
     Repositorio*.cs       Leitura e gravação
     Servidor/             Sessao, Espelho, TempoReal, Tranca, Importacao
-  GEA.App/                Avalonia. Views (XAML) + ViewModels (comportamento)
+  Verao.App/                Avalonia. Views (XAML) + ViewModels (comportamento)
     Views/Gantt.axaml     O gráfico de Gantt, um só, usado por duas telas
     ViewModels/GanttViewModel.cs  O que o gráfico precisa saber para se desenhar
     Themes/Shell.axaml    Todos os estilos. Classes como "bento", "linhaLista"
@@ -131,7 +170,7 @@ grava `folga_dias`, lido como "dias úteis depois do começo do template".
 ### 1. O aplicativo lê do banco local e escreve no banco local
 
 Nenhuma tela espera o servidor. Existe um **espelho** SQLite por escritório em
-`%APPDATA%\GEA\espelho-<id>.db`. Gatilhos do próprio SQLite anotam cada linha
+`%APPDATA%\Verao\espelho-<id>.db`. Gatilhos do próprio SQLite anotam cada linha
 alterada numa fila (`pendente`), e o `Espelho` leva a fila para o servidor.
 
 Consequência: **nunca chame o servidor direto de um ViewModel de lista.** A
@@ -178,7 +217,7 @@ método de carregamento chamar um `_repo.Atualizar*`, algo está errado.
 ### 5. Sem internet, o aplicativo não aceita alteração
 
 Decisão do dono, não limitação técnica. Uma janela cobre a tela até a conexão
-voltar, sem botão de "continuar assim mesmo": o GEA trabalha direto no
+voltar, sem botão de "continuar assim mesmo": o Verão trabalha direto no
 escritório compartilhado, e editar offline produziria o que a equipe não veria.
 
 Bloqueia depois de oito segundos — Wi-Fi oscila, e travar a cada piscada seria
@@ -216,8 +255,8 @@ sobem um PostgreSQL local para provar as regras de acesso sem tocar no servidor
 real. Há ainda `.previa/Teste.cs`, que prova o cronômetro sem servidor nenhum
 (veja "Antes de dizer que uma tela está pronta", abaixo).
 
-Para rodar um `.cs`: crie um `.csproj` de console referenciando `GEA.App` (ou
-`GEA.Data`) e chame `dotnet run`. Organizá-los num projeto único é uma
+Para rodar um `.cs`: crie um `.csproj` de console referenciando `Verao.App` (ou
+`Verao.Data`) e chame `dotnet run`. Organizá-los num projeto único é uma
 melhoria que ainda não foi feita.
 
 `servidor/07_limpar_testes.sql` remove as contas de teste depois.
@@ -289,10 +328,10 @@ Planejados, ainda como tela de plano: Documentos, Financeiro, Arquivos.
 
 ```powershell
 cd C:\Dev\GEA
-.\publicar.ps1 -Atalho      # gera publicado\GEA.exe e o atalho
+.\publicar.ps1 -Atalho      # gera publicado\Verao.exe e o atalho
 .\publicar.ps1 -Leve        # ~30 MB, exige .NET 10 na máquina
 ```
 
-Instalar em outra máquina é copiar o `GEA.exe`. O Windows vai avisar que
+Instalar em outra máquina é copiar o `Verao.exe`. O Windows vai avisar que
 protegeu o PC, porque o arquivo não é assinado — é esperado. Ver
-`OneDrive\GEA\Instalar o GEA.txt`, escrito para quem vai receber.
+`OneDrive\Verão\Instalar o Verão.txt`, escrito para quem vai receber.

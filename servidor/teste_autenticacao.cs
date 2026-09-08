@@ -1,4 +1,4 @@
-using GEA.Data.Servidor;
+using Verao.Data.Servidor;
 
 var falhas = new List<string>();
 void Ok(string caso, bool cond, object? detalhe = null)

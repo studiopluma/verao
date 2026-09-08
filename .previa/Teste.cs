@@ -1,6 +1,6 @@
-using GEA.App.ViewModels;
-using GEA.Data;
-using GEA.Data.Servidor;
+using Verao.App.ViewModels;
+using Verao.Data;
+using Verao.Data.Servidor;
 
 // Conferência do cronômetro pelo caminho de verdade: iniciar, parar, olhar.
 public static class Teste

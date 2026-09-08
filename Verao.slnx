@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Verao.App/Verao.App.csproj" />
+    <Project Path="src/Verao.Core/Verao.Core.csproj" />
+    <Project Path="src/Verao.Data/Verao.Data.csproj" />
+  </Folder>
+</Solution>
