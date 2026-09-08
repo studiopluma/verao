@@ -74,7 +74,10 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     public bool EhNoite => Luz.Escolha == Momento.Noite;
 
     public string HoraAgora => Luz.Escolha == Momento.Relogio
-        ? $"São {DateTime.Now:HH'h'mm}. As cores mudam sozinhas ao longo do dia."
+        ? $"São {DateTime.Now:HH'h'mm}. " +
+          (Sol.Resumo() is { } s
+              ? $"{s} As cores acompanham."
+              : "As cores mudam sozinhas ao longo do dia.")
         : "A luz fica parada nesta hora, em todas as telas.";
 
     [RelayCommand]

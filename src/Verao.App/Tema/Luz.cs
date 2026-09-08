@@ -48,7 +48,11 @@ public static class Luz
         Momento.Tarde => 15.0,
         Momento.Anoitecer => 20.0,
         Momento.Noite => 22.5,
-        _ => DateTime.Now.TimeOfDay.TotalHours
+
+        // A hora de verdade, traduzida para a escala das tabelas: o nascer do
+        // sol de hoje, aqui, vira 6h12; o pôr vira 19h36. É isso que faz o
+        // aplicativo acompanhar a estação em vez de um horário decorado.
+        _ => Sol.Canonica(DateTime.Now.TimeOfDay.TotalHours)
     };
 
     /// <summary>

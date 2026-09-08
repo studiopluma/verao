@@ -479,9 +479,36 @@ nível de texto ilegível que quase todo aplicativo tem.
 branco em cima dele dar 5,0 — e às 18h isso devolve exatamente `#A65B44`, o
 tom aprovado. A tabela guarda o matiz desejado; o valor final é derivado.
 
-**A virada claro/escuro é um interruptor, não uma transição.** Aurora 6h12,
-crepúsculo 19h36. Passar devagar do claro ao escuro obrigaria o texto a
-atravessar um cinza-médio em que nada se lê.
+**A virada claro/escuro é um interruptor, não uma transição.** Passar devagar
+do claro ao escuro obrigaria o texto a atravessar um cinza-médio em que nada se
+lê.
+
+**As tabelas são escritas numa escala fixa; o sol de verdade estica o tempo até
+caber nela.** `Tema/Sol.cs` calcula o nascer e o pôr do dia (algoritmo do NOAA,
+sem rede e sem serviço) e `Sol.Canonica` traduz a hora do relógio: o nascer de
+hoje vira 6h12 e o pôr vira 19h36. Assim **nenhuma das duas tabelas — a das
+cores e a do céu — precisou ser reescrita**, e mesmo assim o aplicativo
+acompanha a estação. Em dezembro ele clareia mais cedo e escurece mais tarde
+porque o dia é mais longo, não porque alguém somou uma hora.
+
+**O lugar sai do fuso horário.** O banco de fusos da IANA traz a coordenada da
+cidade de referência de cada zona, e `Assets/fusos.csv` é essa tabela (312
+zonas, 10 KB, domínio público). `America/Sao_Paulo` já vem com a latitude de São
+Paulo. Não é o endereço exato e não precisa ser: dentro do mesmo fuso o erro é
+de minutos — São Paulo contra Belo Horizonte, treze.
+
+Pedir a localização do Windows foi considerado e descartado por ora: um app
+Win32 **sem empacotamento não recebe aviso de consentimento próprio**; vale a
+chave global "permitir que aplicativos da área de trabalho acessem sua
+localização", que muita gente mantém desligada. Custaria uma permissão
+assustadora na primeira abertura para ganhar minutos.
+
+**Sem lugar conhecido, ou em latitude polar** (sol da meia-noite, noite polar),
+`Canonica` devolve a hora como está — o comportamento antigo, de horas fixas.
+
+**O céu usa os mesmos limites da paleta.** Antes eram 6h00 e 18h30 no céu contra
+6h12 e 19h36 nas cores: das 18h30 às 19h36 o aplicativo ficava claro com o céu
+já sem sol, mais de uma hora por dia.
 
 **Depois da meia-noite as horas continuam contando** na tabela do escuro
 (26 = 02:00), para a interpolação não precisar tratar a virada do dia.

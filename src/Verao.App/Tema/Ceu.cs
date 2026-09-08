@@ -77,7 +77,10 @@ public sealed class Ceu : Control
         (24, "#0F1524", "#1B2338", "#2A3348"),
     ];
 
-    private const double Nasce = 6.0, Poe = 18.5;
+    // Os mesmos limites da paleta, e não números próprios. Antes eram 6h00 e
+    // 18h30 aqui contra 6h12 e 19h36 lá: das 18h30 às 19h36 o aplicativo ficava
+    // claro com o céu já sem sol, mais de uma hora por dia.
+    private const double Nasce = Sol.Aurora, Poe = Sol.Crepusculo;
 
     /// <summary>
     /// A hora a desenhar. Sai da <see cref="Luz"/>, e não do relógio do

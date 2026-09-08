@@ -18,8 +18,10 @@ namespace Verao.App.Tema;
 /// </summary>
 internal static class Paleta
 {
-    public const double Aurora = 6 + 12 / 60.0;
-    public const double Crepusculo = 19 + 36 / 60.0;
+    // Ficam em Sol.cs: são a escala em que estas tabelas foram escritas, e é
+    // o Sol que traduz a hora do relógio para ela.
+    public const double Aurora = Sol.Aurora;
+    public const double Crepusculo = Sol.Crepusculo;
 
     private static Color C(string s) => Color.Parse(s);
 
