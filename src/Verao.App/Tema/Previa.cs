@@ -60,7 +60,7 @@ public static class Previa
                 alvo.Render(janela);
 
                 var nome = $"{carimbo}-{momento.ToString().ToLowerInvariant()}.png";
-                alvo.Save(Path.Combine(Pasta, nome));
+                alvo.Save(Path.Combine(Pasta, nome), PngBitmapEncoderOptions.Default);
                 feitas++;
             }
         }

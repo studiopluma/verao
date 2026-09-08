@@ -1,4 +1,4 @@
-<#
+﻿<#
     Gera o Verao.exe e, se quiser, cria o atalho na área de trabalho.
 
     Uso:
