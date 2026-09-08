@@ -16,7 +16,7 @@
         <Border Classes="bento accent cabecalho" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
                 Padding="26,20">
             <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="{Binding Titulo}" FontSize="25" FontWeight="Bold" />
+                <TextBlock Text="{Binding Titulo}" Classes="tituloModulo" />
                 <TextBlock Text="{Binding Subtitulo}"
                            FontSize="12" Margin="0,6,0,0"
                            TextWrapping="Wrap"

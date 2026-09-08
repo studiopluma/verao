@@ -15,7 +15,7 @@
                 Margin="0,0,18,14" Padding="26,18">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Cronograma" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="Cronograma" Classes="tituloModulo" />
                     <TextBlock Text="{Binding PeriodoTexto}"
                                FontSize="12" Margin="0,6,0,0"
                                Foreground="{DynamicResource SobreMarcaFraca}" />
@@ -76,7 +76,7 @@
             <Border Classes="bento" Margin="0,0,18,18" Padding="40"
                     IsVisible="{Binding !TemBarras}" VerticalAlignment="Top">
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <TextBlock Text="Nada para mostrar" FontSize="15" FontWeight="Bold"
+                    <TextBlock Text="Nada para mostrar" Classes="tituloSecao"
                                HorizontalAlignment="Center" />
                     <TextBlock Text="Crie tarefas com início e duração para o cronograma tomar forma."
                                FontSize="12.5" HorizontalAlignment="Center"

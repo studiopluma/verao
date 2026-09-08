@@ -416,3 +416,38 @@ As quatro referências que continuam `StaticResource` são de propósito —
 `FontUi`, `AlturaCabecalho` (duas vezes) e o conversor `Menos`. Não são
 cores e não mudam com a hora; deixá-las dinâmicas só custaria assinatura à
 toa.
+
+## As fontes: três famílias, três serviços
+
+Embutidas em `src/Verao.App/Assets/Fonts`, com as licenças OFL ao lado.
+Nada é baixado em uso, e o aplicativo não depende de nenhuma fonte instalada
+na máquina.
+
+| Recurso | Família | Onde |
+|---|---|---|
+| `FontUi` | **Lexend** | tudo que se lê de relance: menus, botões, listas, texto corrido |
+| `FontTitulo` | **Crimson Pro** | `TextBlock.tituloModulo`, `TextBlock.tituloSecao`, `TextBox.tituloEditavel` |
+| `FontNumero` | **IBM Plex Mono** | `TextBlock.num` e `TextBlock.algarismo` |
+
+Saiu a Poppins, que é geométrica — círculo perfeito, largura constante, fria.
+
+**Tamanho medido ≠ tamanho visto.** A Crimson Pro tem a altura-de-x menor que
+a Poppins: no mesmo corpo ela parece bem menor. Por isso o título do módulo
+saiu de 25 para 30 e o de seção, de 16 para 19. Trocar a família sem mexer na
+escala é o erro clássico — o texto encolhe sozinho.
+
+**O peso máximo do título é SemiBold**, que é o mais pesado que está
+embutido. Pedir `Bold` faria o desenho ser engordado por conta pelo
+rasterizador, e serifa engordada por conta fica borrada. Se um dia fizer
+falta, o certo é embutir o arquivo do peso, não pedir mais peso.
+
+**Onde o mono entra e onde não entra.** Algarismo de largura fixa serve para
+o que vale por si e se lê em coluna: relógio, total, duração. Onde o número
+está no meio de uma frase — "2/20 tarefas concluídas" — ele fica na fonte da
+interface. Trocar de família no meio da linha chama mais atenção do que o
+número merece.
+
+Os arquivos foram gerados a partir das fontes variáveis do Google Fonts,
+instanciadas em pesos fixos (`fontTools.varLib.instancer`) e com a tabela de
+nomes reescrita para família + subfamília limpas — sem isso o Avalonia acha a
+`IBM Plex Mono Medium` como se fosse outra família e o peso nunca resolve.

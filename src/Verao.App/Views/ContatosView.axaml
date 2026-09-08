@@ -14,7 +14,7 @@
                 Margin="0,0,18,14" Padding="26,18">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Contatos" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="Contatos" Classes="tituloModulo" />
                     <TextBlock Text="Clientes, fornecedores e colaboradores."
                                FontSize="12" Margin="0,6,0,0"
                                Foreground="{DynamicResource SobreMarcaFraca}" />
@@ -92,7 +92,7 @@
             <Border Classes="bento" Margin="0,0,18,18" Padding="40"
                     IsVisible="{Binding !TemContatos}" VerticalAlignment="Top">
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <TextBlock Text="Nenhum contato encontrado" FontSize="15" FontWeight="Bold"
+                    <TextBlock Text="Nenhum contato encontrado" Classes="tituloSecao"
                                HorizontalAlignment="Center" />
                     <TextBlock Text="Ajuste a busca ou use “+ contato” para cadastrar."
                                FontSize="12.5" HorizontalAlignment="Center"

@@ -14,7 +14,7 @@
                 Margin="0,0,18,14" Padding="26,18">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Tempo" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="Tempo" Classes="tituloModulo" />
                     <TextBlock Text="As horas que você trabalhou, por tarefa e por projeto."
                                FontSize="12" Margin="0,6,0,0"
                                Foreground="{DynamicResource SobreMarcaFraca}" />
@@ -89,7 +89,7 @@
                     <StackPanel Grid.Column="0" Spacing="4">
                         <TextBlock Classes="rotulo" Text="EM ANDAMENTO" />
                         <TextBlock Text="{Binding EmAndamento.Tarefa}"
-                                   FontSize="15" FontWeight="Bold" TextWrapping="Wrap" />
+                                   Classes="tituloSecao" TextWrapping="Wrap" />
                         <TextBlock FontSize="11"
                                    Foreground="{DynamicResource Texto3}">
                             <Run Text="{Binding EmAndamento.Projeto}" />
@@ -100,7 +100,7 @@
 
                     <!-- Largura mínima para o cartão não pular a cada segundo,
                          quando 09 vira 10 e o número muda de tamanho. -->
-                    <TextBlock Grid.Column="2" Text="{Binding EmAndamento.DuracaoRelogio}"
+                    <TextBlock Grid.Column="2" Classes="algarismo" Text="{Binding EmAndamento.DuracaoRelogio}"
                                FontSize="30" FontWeight="Bold" VerticalAlignment="Center"
                                MinWidth="150" TextAlignment="Right"
                                Foreground="{DynamicResource Marca}" />
@@ -173,7 +173,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
                         VerticalAlignment="Center">
                 <TextBlock Text="total" Classes="dica" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding TotalTexto}" FontSize="16" FontWeight="Bold"
+                <TextBlock Text="{Binding TotalTexto}" Classes="algarismo" FontSize="17" FontWeight="Medium"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
@@ -183,7 +183,7 @@
             <Border Classes="bento" Margin="0,0,18,18" Padding="40"
                     IsVisible="{Binding !TemRegistros}" VerticalAlignment="Top">
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <TextBlock Text="Nenhuma hora neste período" FontSize="15" FontWeight="Bold"
+                    <TextBlock Text="Nenhuma hora neste período" Classes="tituloSecao"
                                HorizontalAlignment="Center" />
                     <TextBlock Text="Inicie o cronômetro numa tarefa ou use “+ lançamento” para anotar o que já foi feito."
                                FontSize="12.5" TextWrapping="Wrap"
@@ -227,7 +227,7 @@
 
                                     <StackPanel Grid.Column="8" Orientation="Horizontal"
                                                 Spacing="10" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding DuracaoTexto}"
+                                        <TextBlock Classes="algarismo" Text="{Binding DuracaoTexto}"
                                                    FontSize="13" FontWeight="Bold"
                                                    MinWidth="72" TextAlignment="Right"
                                                    VerticalAlignment="Center" />

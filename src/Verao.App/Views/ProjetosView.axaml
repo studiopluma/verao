@@ -16,7 +16,7 @@
                     Margin="0,0,18,14" Padding="26,18">
                 <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="Projetos" FontSize="25" FontWeight="Bold" />
+                        <TextBlock Text="Projetos" Classes="tituloModulo" />
                         <TextBlock Text="Os trabalhos do escritório e tudo que se pendura neles."
                                    FontSize="12" Margin="0,6,0,0"
                                    Foreground="{DynamicResource SobreMarcaFraca}" />
@@ -44,7 +44,7 @@
                     IsVisible="{Binding !TemProjetos}"
                     VerticalAlignment="Top">
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <TextBlock Text="Nenhum projeto ainda" FontSize="15" FontWeight="Bold"
+                    <TextBlock Text="Nenhum projeto ainda" Classes="tituloSecao"
                                HorizontalAlignment="Center" />
                     <TextBlock Text="Use o botão “+ projeto” para cadastrar o primeiro."
                                FontSize="12.5"
@@ -98,7 +98,7 @@
 
                                     <StackPanel Spacing="3">
                                         <TextBlock Text="{Binding Nome}"
-                                                   FontSize="15" FontWeight="Bold"
+                                                   Classes="tituloSecao"
                                                    TextWrapping="Wrap" LineHeight="21" />
                                         <TextBlock Text="{Binding Cliente}"
                                                    IsVisible="{Binding TemCliente}"

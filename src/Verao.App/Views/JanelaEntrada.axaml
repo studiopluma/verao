@@ -46,7 +46,7 @@
                     </Border>
 
                     <StackPanel Spacing="4">
-                        <TextBlock Text="{Binding Titulo}" FontSize="26" FontWeight="Bold"
+                        <TextBlock Text="{Binding Titulo}" Classes="tituloModulo"
                                    Foreground="{DynamicResource Texto}" />
                         <TextBlock Text="{Binding Subtitulo}" FontSize="13"
                                    TextWrapping="Wrap"

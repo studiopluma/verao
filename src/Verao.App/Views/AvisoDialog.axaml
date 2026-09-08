@@ -17,7 +17,7 @@
         <Border Margin="16" Classes="bento" Padding="26,24">
             <StackPanel Spacing="14">
 
-                <TextBlock x:Name="Titulo" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+                <TextBlock x:Name="Titulo" Classes="tituloSecao" TextWrapping="Wrap" />
 
                 <TextBlock x:Name="Mensagem"
                            FontSize="12.5"

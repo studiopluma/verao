@@ -14,7 +14,7 @@
                 Margin="0,0,18,14" Padding="26,18">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <StackPanel Grid.Column="0">
-                    <TextBlock Text="Configurações" FontSize="25" FontWeight="Bold" />
+                    <TextBlock Text="Configurações" Classes="tituloModulo" />
                     <TextBlock Text="Dados do escritório e da sua conta."
                                FontSize="12" Margin="0,6,0,0"
                                Foreground="{DynamicResource SobreMarcaFraca}" />
@@ -39,7 +39,7 @@
                     <StackPanel Spacing="16">
 
                         <StackPanel Spacing="3">
-                            <TextBlock Text="Escritório" FontSize="16" FontWeight="Bold"
+                            <TextBlock Text="Escritório" Classes="tituloSecao"
                                        Foreground="{DynamicResource Texto}" />
                             <TextBlock Classes="dica"
                                        Text="Estes dados entram nos documentos que o Verão gera."
@@ -129,7 +129,7 @@
                 <!-- ===== Conta ===== -->
                 <Border Classes="bento" Padding="24,20">
                     <StackPanel Spacing="16">
-                        <TextBlock Text="Sua conta" FontSize="16" FontWeight="Bold"
+                        <TextBlock Text="Sua conta" Classes="tituloSecao"
                                    Foreground="{DynamicResource Texto}" />
 
                         <Grid ColumnDefinitions="*,14,*,14,Auto">

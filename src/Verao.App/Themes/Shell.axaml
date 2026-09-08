@@ -40,9 +40,43 @@
     </Style>
 
     <Style Selector="TextBlock.num">
+        <Setter Property="FontFamily" Value="{StaticResource FontNumero}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource Marca}" />
+    </Style>
+
+    <!-- ===== Títulos =====
+         A Crimson Pro tem a altura-de-x menor que a Poppins: no mesmo corpo
+         ela parece bem menor. Por isso o título do módulo sai de 25 para 30 e
+         o de seção, de 16 para 19 — o tamanho medido muda para o tamanho
+         visto ficar igual. O peso máximo aqui é SemiBold, que é o mais pesado
+         que está embutido; pedir Bold faria o desenho ser engordado por
+         conta, e serifa engordada por conta fica borrada. -->
+    <Style Selector="TextBlock.tituloModulo">
+        <Setter Property="FontFamily" Value="{StaticResource FontTitulo}" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBlock.tituloSecao">
+        <Setter Property="FontFamily" Value="{StaticResource FontTitulo}" />
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="TextBox.tituloEditavel">
+        <Setter Property="FontFamily" Value="{StaticResource FontTitulo}" />
+        <Setter Property="FontSize" Value="30" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Algarismo que vale por si: relógio, total, duração. Onde o número
+         está no meio de uma frase ("2/20 tarefas"), ele fica na fonte da
+         interface — trocar a família no meio da linha chama mais atenção
+         do que o número merece. -->
+    <Style Selector="TextBlock.algarismo">
+        <Setter Property="FontFamily" Value="{StaticResource FontNumero}" />
     </Style>
 
     <!-- ===== Navegação lateral ===== -->

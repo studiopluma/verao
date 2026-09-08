@@ -14,7 +14,21 @@
             <!-- Tipografia -->
             <conv:Menos x:Key="Menos" />
 
-            <FontFamily x:Key="FontUi">avares://Verao/Assets/Fonts#Poppins</FontFamily>
+            <!-- Três famílias, três serviços. A Poppins que estava aqui é
+                 geométrica: círculos perfeitos, largura constante, fria. O
+                 alvo é o oposto — letra que ainda lembra o movimento da mão.
+
+                   FontUi      Lexend, para tudo que se lê de relance
+                   FontTitulo  Crimson Pro, serifa de livro, só em título
+                   FontNumero  IBM Plex Mono, algarismo de largura fixa —
+                               é o que faz coluna de valor e de prazo
+                               alinhar sozinha, sem tabulação
+
+                 As três estão embutidas no executável (Assets/Fonts), com
+                 as licenças OFL ao lado. Nada é baixado em uso. -->
+            <FontFamily x:Key="FontUi">avares://Verao/Assets/Fonts#Lexend</FontFamily>
+            <FontFamily x:Key="FontTitulo">avares://Verao/Assets/Fonts#Crimson Pro</FontFamily>
+            <FontFamily x:Key="FontNumero">avares://Verao/Assets/Fonts#IBM Plex Mono</FontFamily>
 
             <!-- Altura única do cabeçalho: alinha o cartão da barra lateral
                  com o cartão de título do módulo, do lado direito. -->
