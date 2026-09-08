@@ -15,9 +15,9 @@
     <Product>Verão — o aplicativo do escritório</Product>
     <Company>Studio Pluma</Company>
     <Authors>Mayckon Vares</Authors>
-    <Version>0.4.0</Version>
-    <FileVersion>0.4.0.0</FileVersion>
-    <AssemblyVersion>0.4.0.0</AssemblyVersion>
+    <Version>0.5.0</Version>
+    <FileVersion>0.5.0.0</FileVersion>
+    <AssemblyVersion>0.5.0.0</AssemblyVersion>
 
     <!-- Só carrega as traduções que o aplicativo usa, em vez das dezenas que
          vêm nas bibliotecas. Reduz o tamanho sem efeito colateral. -->
