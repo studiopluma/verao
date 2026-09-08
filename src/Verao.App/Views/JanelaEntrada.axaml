@@ -7,7 +7,7 @@
         x:Class="Verao.App.Views.JanelaEntrada"
         x:DataType="vm:EntradaViewModel"
         Title="Verão"
-        Icon="/Assets/gea.ico"
+        Icon="/Assets/verao.ico"
         Width="460" Height="620"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
