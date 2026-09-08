@@ -18,11 +18,9 @@
         <Setter Property="Padding" Value="22" />
     </Style>
 
-    <!-- Bloco preenchido de marca (cabeçalho do módulo). Usa o tom fundo:
-         é o único que aguenta texto branco com folga (8,1:1). -->
     <Style Selector="Border.bento.accent">
-        <Setter Property="Background" Value="{StaticResource MarcaFunda}" />
-        <Setter Property="BorderBrush" Value="{StaticResource MarcaFunda}" />
+        <Setter Property="Background" Value="{StaticResource Marca}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Marca}" />
     </Style>
 
     <Style Selector="Border.bento.accent TextBlock">

@@ -47,21 +47,25 @@
             <SolidColorBrush x:Key="Texto3"         Color="#776C63" /><!--  4,6:1 -->
 
             <!-- Marca: terracota de fim de tarde.
-                 Marca é traço e texto; MarcaFunda é preenchimento grande.
-                 Um tom só não dá conta dos dois: o que fica bonito atrás
-                 de texto branco fica ilegível como texto sobre o fundo. -->
-            <SolidColorBrush x:Key="Marca"          Color="#A65B44" /><!-- 4,5 no Fundo · branco 5,0 -->
-            <SolidColorBrush x:Key="MarcaForte"     Color="#945745" /><!-- passar o mouse; texto na MarcaSuave 4,6 -->
-            <SolidColorBrush x:Key="MarcaFunda"     Color="#774131" /><!-- preenchimento; branco 8,1 -->
+                 Um tom só serve de traço, de texto e de preenchimento: nas
+                 três funções ele passa (4,9 sobre o Fundo, branco 5,5 em
+                 cima). O que não cabe no mesmo tom é o texto sobre a
+                 MarcaSuave — por 0,07 — e é só para isso que existe o
+                 MarcaForte, que também é o mouse em cima. -->
+            <SolidColorBrush x:Key="Marca"          Color="#9E5540" /><!-- 4,9 no Fundo · branco 5,5 -->
+            <SolidColorBrush x:Key="MarcaForte"     Color="#8A4736" /><!-- 5,6 na MarcaSuave; mouse em cima -->
             <SolidColorBrush x:Key="MarcaSuave"     Color="#F3E4DE" />
             <SolidColorBrush x:Key="SobreMarca"     Color="#FFFFFF" />
-            <SolidColorBrush x:Key="SobreMarcaFraca" Color="#D6C6C1" /><!-- 4,9 na MarcaFunda -->
-            <!-- Dentro de um bloco MarcaFunda: campos, botões fantasma e
-                 selos. Eram véus de branco por cima; agora são tons opacos
-                 do mesmo terracota, com o branco ainda legível em cima. -->
-            <SolidColorBrush x:Key="MarcaVeu"       Color="#8B5D50" /><!-- branco 5,5 -->
-            <SolidColorBrush x:Key="MarcaVeu2"      Color="#92675A" /><!-- o mesmo, com o mouse em cima -->
-            <SolidColorBrush x:Key="MarcaVeuLinha"  Color="#C2A9A2" /><!-- borda desses campos -->
+            <SolidColorBrush x:Key="SobreMarcaFraca" Color="#F1E7E4" /><!-- 4,5 na Marca -->
+
+            <!-- Dentro de um bloco de Marca: campos, botões fantasma e selos.
+                 Eram véus de branco. Não podem voltar como véus opacos: um
+                 terracota que aguenta texto branco não tem espaço acima dele
+                 para clarear sem apagar o branco. Então descem em vez de
+                 subir — são o mesmo terracota, mais fundo. -->
+            <SolidColorBrush x:Key="MarcaVeu"       Color="#7E4331" /><!-- branco 7,7 -->
+            <SolidColorBrush x:Key="MarcaVeu2"      Color="#6E3A2A" /><!-- o mesmo, com o mouse em cima -->
+            <SolidColorBrush x:Key="MarcaVeuLinha"  Color="#CE9E8D" /><!-- borda desses campos (3,3) -->
 
             <!-- Significado: o que era terracota demais.
                  Atraso é Alerta, não é a marca. -->
