@@ -72,6 +72,17 @@ execução. O arquivo `gea.db` mantém o nome dentro da pasta nova: é o banco d
 antes do servidor, lido uma vez na importação, e renomeá-lo pediria uma segunda
 migração para não ganhar nada.
 
+**Dois identificadores continuam dizendo `gea` porque saem do processo.** O
+canal do tempo real, `realtime:gea` em `TempoReal.cs`, é o nome pelo qual dois
+computadores do mesmo escritório se encontram: renomeá-lo faria a versão nova e
+a antiga deixarem de ver uma à outra, e o sintoma seria "a tela do colega não
+atualiza" — sem erro nenhum. Se um dia mudar, muda para todo mundo no mesmo dia.
+O outro é `gea.modelo`, a marca de formato gravada dentro dos templates
+exportados em JSON: os arquivos que o escritório já mandou para fora têm essa
+palavra, e trocá-la faria o aplicativo recusar os próprios arquivos. Os demais
+`gea` que sobraram são nomes de arquivo temporário e identificadores de arrasto
+dentro da mesma janela — não atravessam nada e não valem o commit.
+
 **A pasta de trabalho continua `C:\Dev\GEA`.** Renomeá-la quebraria atalhos e
 caminhos fora do repositório sem benefício nenhum — o git não se importa com o
 nome da pasta que contém o `.git`.
