@@ -556,6 +556,13 @@ vez.
 em círculo a cada ~18 s: a ave vai virando enquanto voa, mostrando mais e
 menos envergadura. Sem esse giro ela parece um adesivo deslizando.
 
+**O céu lê a hora da `Luz`, não do relógio do sistema.** Quem travou a
+aparência em "noite" tem de ver o céu da noite — não o céu de agora com as
+cores da noite por cima. E como o céu desenha as próprias cores (não passa por
+`DynamicResource`), ele precisa ser avisado: `Luz.Mudou` é o evento, e ele
+dispara a cada minuto mesmo quando nenhuma das vinte e cinco cores mudou,
+porque o sol anda de qualquer jeito.
+
 **O relógio de desenho só corre quando há revoada.** Sem ninguém trabalhando
 não há nada em movimento, e o céu sozinho muda devagar demais para alguém
 notar antes do próximo minuto. Quem pediu ao Windows para reduzir animações

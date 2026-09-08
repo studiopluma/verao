@@ -30,6 +30,17 @@ public static class Luz
     private static Dictionary<string, Color>? _atual;
     private static Momento _momento = Ler();
 
+    /// <summary>
+    /// A hora que o aplicativo está mostrando. Não é necessariamente a hora
+    /// do relógio: quem travou a luz num momento vê a hora daquele momento.
+    /// O céu lê daqui — se lesse do relógio, travar em "noite" deixaria as
+    /// cores escuras com o sol das cinco da tarde ainda no fundo.
+    /// </summary>
+    public static double HoraMostrada => Hora(_momento);
+
+    /// <summary>Avisa quem desenha por conta própria que a luz mudou.</summary>
+    public static event Action? Mudou;
+
     /// <summary>Hora fixa de cada momento. O "Relógio" usa a hora de verdade.</summary>
     private static double Hora(Momento m) => m switch
     {
@@ -74,11 +85,16 @@ public static class Luz
         var hora = Hora(_momento);
         var nova = Paleta.Para(hora);
 
-        if (_atual is not null && nova.All(par => _atual[par.Key] == par.Value)) return;
-        _atual = nova;
-
-        foreach (var (chave, cor) in nova)
-            app.Resources[chave] = new SolidColorBrush(cor);
+        // Escrever no dicionário sem mudança faria a tela repintar à toa,
+        // então só se escreve quando alguma cor de fato mudou. O aviso lá
+        // embaixo, porém, sai sempre: o céu desenha o sol, que anda mesmo
+        // nos minutos em que nenhuma das vinte e cinco cores mudou.
+        if (_atual is null || nova.Any(par => _atual[par.Key] != par.Value))
+        {
+            _atual = nova;
+            foreach (var (chave, cor) in nova)
+                app.Resources[chave] = new SolidColorBrush(cor);
+        }
 
         // O tema do Fluent decide a cor de coisas que o Verão não pinta à mão
         // — a barra de rolagem do sistema, o cursor de texto, o menu de
@@ -86,6 +102,8 @@ public static class Luz
         // apareceriam brancas no meio da noite.
         app.RequestedThemeVariant =
             Paleta.EhNoite(hora) ? ThemeVariant.Dark : ThemeVariant.Light;
+
+        Mudou?.Invoke();
     }
 
     // ------------------------------------------------------------ preferência

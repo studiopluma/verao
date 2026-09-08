@@ -79,7 +79,12 @@ public sealed class Ceu : Control
 
     private const double Nasce = 6.0, Poe = 18.5;
 
-    private double HoraReal => Hora >= 0 ? Hora : DateTime.Now.TimeOfDay.TotalHours;
+    /// <summary>
+    /// A hora a desenhar. Sai da <see cref="Luz"/>, e não do relógio do
+    /// sistema: quem travou a aparência em "noite" tem de ver o céu da noite,
+    /// não o céu de agora com as cores da noite por cima.
+    /// </summary>
+    private double HoraReal => Hora >= 0 ? Hora : Luz.HoraMostrada;
 
     private static (Color alto, Color meio, Color baixo) Cores(double hora)
     {
@@ -135,6 +140,8 @@ public sealed class Ceu : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        Luz.Mudou += LuzMudou;
+
         if (MenosMovimento()) return;
 
         _quadro = new DispatcherTimer(TimeSpan.FromMilliseconds(33),
@@ -142,8 +149,16 @@ public sealed class Ceu : Control
         _quadro.Start();
     }
 
+    /// <summary>
+    /// O céu não é pintado por DynamicResource: ele desenha as próprias cores,
+    /// então precisa ser avisado quando a luz muda. Sem isto, trocar o momento
+    /// em Configurações mudava os cartões e deixava o céu na hora anterior.
+    /// </summary>
+    private void LuzMudou() => Dispatcher.UIThread.Post(InvalidateVisual);
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        Luz.Mudou -= LuzMudou;
         _quadro?.Stop();
         _quadro = null;
         base.OnDetachedFromVisualTree(e);
