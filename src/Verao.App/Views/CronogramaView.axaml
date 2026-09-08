@@ -18,7 +18,7 @@
                     <TextBlock Text="Cronograma" FontSize="25" FontWeight="Bold" />
                     <TextBlock Text="{Binding PeriodoTexto}"
                                FontSize="12" Margin="0,6,0,0"
-                               Foreground="{StaticResource OnAccentSoft}" />
+                               Foreground="{StaticResource SobreMarcaFraca}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Spacing="9" VerticalAlignment="Center">
@@ -48,12 +48,12 @@
                     </StackPanel>
 
                 <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-                    <Border Background="#33FFFFFF" CornerRadius="8" Padding="12,7"
+                    <Border Background="{StaticResource MarcaVeu}" CornerRadius="8" Padding="12,7"
                             IsVisible="{Binding TemAtrasadas}">
                         <StackPanel Orientation="Horizontal" Spacing="7">
                             <TextBlock Text="{Binding Atrasadas}" FontWeight="Bold" FontSize="12" />
                             <TextBlock Text="empurrando a cadeia" FontSize="12"
-                                       Foreground="{StaticResource OnAccentSoft}" />
+                                       Foreground="{StaticResource SobreMarcaFraca}" />
                         </StackPanel>
                     </Border>
 
@@ -80,7 +80,7 @@
                                HorizontalAlignment="Center" />
                     <TextBlock Text="Crie tarefas com início e duração para o cronograma tomar forma."
                                FontSize="12.5" HorizontalAlignment="Center"
-                               Foreground="{StaticResource TextSecondary}" />
+                               Foreground="{StaticResource Texto2}" />
                 </StackPanel>
             </Border>
 

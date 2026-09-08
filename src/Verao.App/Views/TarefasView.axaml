@@ -25,7 +25,7 @@
                                    IsVisible="{Binding !EditandoSubtitulo}"
                                    ToolTip.Tip="Duplo clique para editar"
                                    DoubleTapped="Subtitulo_DoubleTapped"
-                                   Foreground="{StaticResource OnAccentSoft}" />
+                                   Foreground="{StaticResource SobreMarcaFraca}" />
 
                         <TextBox Classes="subtitulo"
                                  Margin="0,4,0,0"
@@ -37,12 +37,12 @@
 
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
                                 VerticalAlignment="Center">
-                        <Border Background="#33FFFFFF" CornerRadius="8" Padding="12,7"
+                        <Border Background="{StaticResource MarcaVeu}" CornerRadius="8" Padding="12,7"
                                 IsVisible="{Binding TemAtrasadas}">
                             <StackPanel Orientation="Horizontal" Spacing="7">
                                 <TextBlock Text="{Binding TotalAtrasadas}" FontWeight="Bold" FontSize="12" />
                                 <TextBlock Text="em atraso" FontSize="12"
-                                           Foreground="{StaticResource OnAccentSoft}" />
+                                           Foreground="{StaticResource SobreMarcaFraca}" />
                             </StackPanel>
                         </Border>
 
@@ -104,12 +104,12 @@
                                                  LostFocus="NomeColuna_LostFocus" />
 
                                         <Border Grid.Column="1"
-                                                Background="{StaticResource AccentSoft}"
+                                                Background="{StaticResource MarcaSuave}"
                                                 CornerRadius="7" Padding="7,2"
                                                 VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Contagem}"
                                                        FontSize="10.5" FontWeight="Medium"
-                                                       Foreground="{StaticResource Accent}" />
+                                                       Foreground="{StaticResource Marca}" />
                                         </Border>
 
                                         <Button Grid.Column="2"
@@ -231,14 +231,14 @@
         <!-- ===== Fantasma que acompanha o mouse durante o arrasto ===== -->
         <Canvas x:Name="CamadaArrasto" IsHitTestVisible="False">
             <Panel x:Name="Fantasma" IsVisible="False" Opacity="0.94">
-                <Border Background="{StaticResource CardSolid}" CornerRadius="11" Padding="13,12">
+                <Border Background="{StaticResource Superficie}" CornerRadius="11" Padding="13,12">
                     <StackPanel Spacing="7">
                         <TextBlock x:Name="FantasmaProjeto" Classes="chipTexto" />
                         <TextBlock x:Name="FantasmaTitulo" Classes="tituloCartao" />
                     </StackPanel>
                 </Border>
                 <Rectangle RadiusX="11" RadiusY="11"
-                           Stroke="{StaticResource Accent}"
+                           Stroke="{StaticResource Marca}"
                            StrokeThickness="1.6"
                            StrokeDashArray="4,3"
                            StrokeLineCap="Round" />

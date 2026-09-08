@@ -30,7 +30,7 @@
                         <DataTemplate x:DataType="vm:SemanaViewModel">
                             <Border Width="{Binding Largura}"
                                     BorderThickness="1,0,0,0"
-                                    BorderBrush="{StaticResource Line}"
+                                    BorderBrush="{StaticResource Linha}"
                                     Padding="7,0,0,4">
                                 <TextBlock Text="{Binding Rotulo}" Classes="rotulo" />
                             </Border>
@@ -93,10 +93,10 @@
                             <DataTemplate x:DataType="vm:DiaViewModel">
                                 <Panel Width="{Binding Largura}" VerticalAlignment="Stretch">
                                     <Rectangle Width="1" HorizontalAlignment="Left"
-                                               Fill="{StaticResource Line}"
+                                               Fill="{StaticResource Linha}"
                                                Opacity="0.6" />
                                     <Rectangle Width="2" HorizontalAlignment="Left"
-                                               Fill="{StaticResource Accent}"
+                                               Fill="{StaticResource Marca}"
                                                Opacity="0.45"
                                                IsVisible="{Binding EhHoje}" />
                                 </Panel>
@@ -119,11 +119,11 @@
                             <DataTemplate x:DataType="vm:LigacaoViewModel">
                                 <Panel>
                                     <Polyline Points="{Binding Pontos}"
-                                              Stroke="{StaticResource TextMuted}"
+                                              Stroke="{StaticResource Texto3}"
                                               StrokeThickness="1.3"
                                               StrokeJoin="Round" />
                                     <Polygon Points="{Binding Ponta}"
-                                             Fill="{StaticResource TextMuted}" />
+                                             Fill="{StaticResource Texto3}" />
                                 </Panel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

@@ -21,7 +21,7 @@
                     <TextBlock Text="Templates" FontSize="25" FontWeight="Bold" />
                     <TextBlock Text="Listas de tarefas prontas, para não começar todo projeto do zero."
                                FontSize="12" Margin="0,6,0,0"
-                               Foreground="{StaticResource OnAccentSoft}" />
+                               Foreground="{StaticResource SobreMarcaFraca}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="0" IsVisible="{Binding EstaAberto}">
@@ -34,7 +34,7 @@
                              LostFocus="Nome_LostFocus" KeyDown="Nome_KeyDown" />
                     <TextBlock Text="{Binding Gantt.Resumo}"
                                FontSize="12" Margin="2,4,0,0"
-                               Foreground="{StaticResource OnAccentSoft}" />
+                               Foreground="{StaticResource SobreMarcaFraca}" />
                 </StackPanel>
 
                 <!-- Ações da lista -->
@@ -72,7 +72,7 @@
                                    HorizontalAlignment="Center" />
                         <TextBlock TextWrapping="Wrap" MaxWidth="420"
                                    TextAlignment="Center" FontSize="12.5"
-                                   Foreground="{StaticResource TextSecondary}"
+                                   Foreground="{StaticResource Texto2}"
                                    Text="Use “importar” para trazer as listas que você já tem em CSV, ou “+ template” para começar do zero." />
                     </StackPanel>
                 </Border>
@@ -328,7 +328,7 @@
                                        HorizontalAlignment="Center" />
                             <TextBlock Text="Crie tarefas com duração para o cronograma tomar forma."
                                        FontSize="12.5" HorizontalAlignment="Center"
-                                       Foreground="{StaticResource TextSecondary}" />
+                                       Foreground="{StaticResource Texto2}" />
                         </StackPanel>
                     </Border>
 

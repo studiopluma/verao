@@ -346,3 +346,54 @@ cd C:\Dev\GEA
 Instalar em outra máquina é copiar o `Verao.exe`. O Windows vai avisar que
 protegeu o PC, porque o arquivo não é assinado — é esperado. Ver
 `OneDrive\Verão\Instalar o Verão.txt`, escrito para quem vai receber.
+
+## As cores: uma lista só, e todo contraste medido
+
+Toda cor do aplicativo está em `src/Verao.App/App.axaml`, com nome em
+português e o contraste anotado ao lado. **Nenhuma cor nova nasce fora dali.**
+Se uma tela precisa de um tom que não está na lista, ou ela está usando o
+token errado, ou falta um token — e aí ele entra lá, com nome e com a conta
+feita, não solto no meio de um `Setter`.
+
+Antes eram 12 chaves mais 27 cores escritas à mão espalhadas pelas telas.
+Ninguém sabia de onde saía `#EBD8D1`, e metade dos tons era o mesmo tom com
+um dígito de diferença. Hoje são 22 chaves e duas sombras.
+
+**O que mudou de propósito, além dos nomes:**
+
+- **Terracota não quer mais dizer "atrasado".** O cartão vencido virava
+  terracota por inteiro — a mesma cor da marca. Uma coluna com três atrasos
+  virava um bloco vermelho que apagava tudo em volta, e a cor que devia
+  dizer "isto é o Verão" passava a dizer "você está devendo". Agora atraso é
+  `Alerta` (um vinho), numa faixa de 3 px na borda esquerda, no prazo e no
+  selo. Vê-se de longe e não grita.
+
+- **Três terracotas, porque um só não dá conta.** `Marca` (#A65B44) é traço
+  e texto sobre claro; `MarcaForte` é o mouse em cima e o texto sobre
+  `MarcaSuave`; `MarcaFunda` (#774131) é preenchimento grande. O tom que fica
+  bonito atrás de texto branco fica ilegível como texto sobre o fundo — não
+  existe um valor que sirva para os dois.
+
+- **Todo texto passa em 4,5:1.** Os três níveis de texto medem 15,4 / 7,1 /
+  4,6. O terceiro nível era 2,4:1: legível para quem escreveu, não para quem
+  lê no fim do dia. O branco sobre o cabeçalho do módulo era 3,8:1 e o
+  subtítulo, 2,7:1 — os dois passaram a 8,1 e 4,9.
+
+- **O vidro saiu.** As três janelas eram `Background="Transparent"` com
+  `ExperimentalAcrylicBorder` por cima. Isso deixava a legibilidade nas mãos
+  do que estivesse aberto atrás do aplicativo, e o mesmo cinza `#F6F4F1`
+  estava escrito à mão em três lugares. Agora as janelas têm `Fundo` sólido.
+  As opacidades de `Card` e `Line` sumiram junto — com elas, `Card` e
+  `CardSolid` viraram a mesma coisa e a chave sobrando foi apagada.
+
+- **Véu de branco virou tom opaco.** Os campos e botões dentro do cabeçalho
+  eram branco a 15%, 20%, 25%, 30%, 40% e 55% — seis véus. Viraram três tons
+  do próprio terracota (`MarcaVeu`, `MarcaVeu2`, `MarcaVeuLinha`), escolhidos
+  para o branco continuar legível em cima.
+
+- **Sombras continuam translúcidas.** Uma sombra é translúcida por
+  definição; não é vidro. As duas de `Shell.axaml` e as três das telas ficam.
+
+O que ainda **não** mudou: as cores são `StaticResource`. Elas viram
+`DynamicResource` no passo seguinte, que é o que permite a paleta acompanhar
+a hora do dia.

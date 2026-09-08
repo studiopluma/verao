@@ -20,23 +20,55 @@
                  com o cartão de título do módulo, do lado direito. -->
             <x:Double x:Key="AlturaCabecalho">96</x:Double>
 
-            <!-- Fundo: cinza quente -->
-            <SolidColorBrush x:Key="Bg"            Color="#F6F4F1" />
-            <SolidColorBrush x:Key="Card"          Color="#FFFFFF" Opacity="0.72" />
-            <SolidColorBrush x:Key="CardSolid"     Color="#FFFFFF" />
-            <SolidColorBrush x:Key="Line"          Color="#E9E4DE" Opacity="0.75" />
+            <!-- ======================================================
+                 A paleta do Verão.
 
-            <!-- Destaque: terracota -->
-            <SolidColorBrush x:Key="Accent"        Color="#BB6F58" />
-            <SolidColorBrush x:Key="AccentDark"    Color="#A45E48" />
-            <SolidColorBrush x:Key="AccentSoft"    Color="#F4E7E2" />
-            <SolidColorBrush x:Key="OnAccent"      Color="#FFFFFF" />
-            <SolidColorBrush x:Key="OnAccentSoft"  Color="#EFD5CC" />
+                 Regra: nenhuma cor nova nasce fora daqui. Se uma tela
+                 precisa de um tom que não está nesta lista, ou ela está
+                 usando o token errado, ou falta um token — e aí ele entra
+                 aqui, com nome e com o contraste medido.
 
-            <!-- Texto -->
-            <SolidColorBrush x:Key="TextPrimary"   Color="#1F1B18" />
-            <SolidColorBrush x:Key="TextSecondary" Color="#6B625B" />
-            <SolidColorBrush x:Key="TextMuted"     Color="#A69C94" />
+                 Todos os números entre parênteses são a razão de contraste
+                 (WCAG 2.1). Texto pequeno precisa de 4,5:1. Nenhum valor
+                 abaixo disso carrega informação.
+                 ====================================================== -->
+
+            <!-- Superfícies: do papel para a frente -->
+            <SolidColorBrush x:Key="Fundo"          Color="#F6F3EE" />
+            <SolidColorBrush x:Key="Superficie"     Color="#FFFCF7" />
+            <SolidColorBrush x:Key="SuperficieAlta" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Linha"          Color="#E7E0D8" />
+            <SolidColorBrush x:Key="LinhaForte"     Color="#978B82" /><!-- polegar da rolagem, borda ao passar o mouse (3,0) -->
+            <SolidColorBrush x:Key="Realce"         Color="#EFEBE6" /><!-- passar o mouse em superfície neutra -->
+
+            <!-- Texto: três níveis, todos legíveis -->
+            <SolidColorBrush x:Key="Texto"          Color="#1F1B18" /><!-- 15,4:1 -->
+            <SolidColorBrush x:Key="Texto2"         Color="#58514B" /><!--  7,1:1 -->
+            <SolidColorBrush x:Key="Texto3"         Color="#776C63" /><!--  4,6:1 -->
+
+            <!-- Marca: terracota de fim de tarde.
+                 Marca é traço e texto; MarcaFunda é preenchimento grande.
+                 Um tom só não dá conta dos dois: o que fica bonito atrás
+                 de texto branco fica ilegível como texto sobre o fundo. -->
+            <SolidColorBrush x:Key="Marca"          Color="#A65B44" /><!-- 4,5 no Fundo · branco 5,0 -->
+            <SolidColorBrush x:Key="MarcaForte"     Color="#945745" /><!-- passar o mouse; texto na MarcaSuave 4,6 -->
+            <SolidColorBrush x:Key="MarcaFunda"     Color="#774131" /><!-- preenchimento; branco 8,1 -->
+            <SolidColorBrush x:Key="MarcaSuave"     Color="#F3E4DE" />
+            <SolidColorBrush x:Key="SobreMarca"     Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SobreMarcaFraca" Color="#D6C6C1" /><!-- 4,9 na MarcaFunda -->
+            <!-- Dentro de um bloco MarcaFunda: campos, botões fantasma e
+                 selos. Eram véus de branco por cima; agora são tons opacos
+                 do mesmo terracota, com o branco ainda legível em cima. -->
+            <SolidColorBrush x:Key="MarcaVeu"       Color="#8B5D50" /><!-- branco 5,5 -->
+            <SolidColorBrush x:Key="MarcaVeu2"      Color="#92675A" /><!-- o mesmo, com o mouse em cima -->
+            <SolidColorBrush x:Key="MarcaVeuLinha"  Color="#C2A9A2" /><!-- borda desses campos -->
+
+            <!-- Significado: o que era terracota demais.
+                 Atraso é Alerta, não é a marca. -->
+            <SolidColorBrush x:Key="Alerta"         Color="#9E3B4E" /><!-- 5,9 -->
+            <SolidColorBrush x:Key="AlertaSuave"    Color="#F6E4E7" />
+            <SolidColorBrush x:Key="Atencao"        Color="#8B6A27" /><!-- 4,5 -->
+            <SolidColorBrush x:Key="Bom"            Color="#59775D" /><!-- 4,5 -->
 
             <!-- Hachura diagonal dos dias sem trabalho -->
             <DrawingBrush x:Key="Hachura"

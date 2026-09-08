@@ -17,14 +17,14 @@
                     <TextBlock Text="Configurações" FontSize="25" FontWeight="Bold" />
                     <TextBlock Text="Dados do escritório e da sua conta."
                                FontSize="12" Margin="0,6,0,0"
-                               Foreground="{StaticResource OnAccentSoft}" />
+                               Foreground="{StaticResource SobreMarcaFraca}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
                             VerticalAlignment="Center">
                     <TextBlock Text="{Binding Recado}" VerticalAlignment="Center"
                                FontSize="12"
-                               Foreground="{StaticResource OnAccentSoft}"
+                               Foreground="{StaticResource SobreMarcaFraca}"
                                IsVisible="{Binding TemRecado}" />
                     <Button Classes="ghost" Content="Salvar" Click="Salvar_Click" />
                 </StackPanel>
@@ -40,7 +40,7 @@
 
                         <StackPanel Spacing="3">
                             <TextBlock Text="Escritório" FontSize="16" FontWeight="Bold"
-                                       Foreground="{StaticResource TextPrimary}" />
+                                       Foreground="{StaticResource Texto}" />
                             <TextBlock Classes="dica"
                                        Text="Estes dados entram nos documentos que o Verão gera."
                                        IsVisible="{Binding PodeEditarEscritorio}" />
@@ -130,7 +130,7 @@
                 <Border Classes="bento" Padding="24,20">
                     <StackPanel Spacing="16">
                         <TextBlock Text="Sua conta" FontSize="16" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimary}" />
+                                   Foreground="{StaticResource Texto}" />
 
                         <Grid ColumnDefinitions="*,14,*,14,Auto">
                             <StackPanel Grid.Column="0" Spacing="6">
@@ -141,7 +141,7 @@
                                 <TextBlock Classes="rotulo" Text="E-MAIL DE ACESSO" />
                                 <TextBox Classes="campo" Text="{Binding EmailUsuario}"
                                          IsReadOnly="True"
-                                         Foreground="{StaticResource TextSecondary}" />
+                                         Foreground="{StaticResource Texto2}" />
                             </StackPanel>
                             <Button Grid.Column="4" Classes="secundario" Content="Sair"
                                     VerticalAlignment="Bottom" Height="38"

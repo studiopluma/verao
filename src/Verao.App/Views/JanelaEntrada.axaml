@@ -11,8 +11,7 @@
         Width="460" Height="620"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
-        Background="Transparent"
-        TransparencyLevelHint="AcrylicBlur, Mica, Blur, None"
+        Background="{StaticResource Fundo}"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="-1"
         WindowDecorations="BorderOnly">
@@ -22,17 +21,6 @@
     </Design.DataContext>
 
     <Panel>
-
-        <!-- Mesmo vidro da janela principal: a entrada não parece outro app. -->
-        <ExperimentalAcrylicBorder IsHitTestVisible="False">
-            <ExperimentalAcrylicBorder.Material>
-                <ExperimentalAcrylicMaterial
-                    BackgroundSource="Digger"
-                    TintColor="#F6F4F1"
-                    TintOpacity="1"
-                    MaterialOpacity="0.5" />
-            </ExperimentalAcrylicBorder.Material>
-        </ExperimentalAcrylicBorder>
 
         <DockPanel>
 
@@ -59,10 +47,10 @@
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Binding Titulo}" FontSize="26" FontWeight="Bold"
-                                   Foreground="{StaticResource TextPrimary}" />
+                                   Foreground="{StaticResource Texto}" />
                         <TextBlock Text="{Binding Subtitulo}" FontSize="13"
                                    TextWrapping="Wrap"
-                                   Foreground="{StaticResource TextSecondary}" />
+                                   Foreground="{StaticResource Texto2}" />
                     </StackPanel>
                 </StackPanel>
 
@@ -74,12 +62,12 @@
                         <StackPanel DockPanel.Dock="Bottom" Spacing="12">
 
                             <Border Classes="bento" Padding="12,9"
-                                    Background="{StaticResource AccentSoft}"
+                                    Background="{StaticResource MarcaSuave}"
                                     BorderThickness="0"
                                     IsVisible="{Binding TemRecado}">
                                 <TextBlock Text="{Binding Recado}" TextWrapping="Wrap"
                                            FontSize="12"
-                                           Foreground="{StaticResource AccentDark}" />
+                                           Foreground="{StaticResource MarcaForte}" />
                             </Border>
 
                             <Button Classes="primario"
