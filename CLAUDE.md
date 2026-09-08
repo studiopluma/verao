@@ -357,7 +357,7 @@ feita, não solto no meio de um `Setter`.
 
 Antes eram 12 chaves mais 27 cores escritas à mão espalhadas pelas telas.
 Ninguém sabia de onde saía `#EBD8D1`, e metade dos tons era o mesmo tom com
-um dígito de diferença. Hoje são 22 chaves e duas sombras.
+um dígito de diferença. Hoje são 25 chaves e duas sombras.
 
 **O que mudou de propósito, além dos nomes:**
 
@@ -368,16 +368,24 @@ um dígito de diferença. Hoje são 22 chaves e duas sombras.
   `Alerta` (um vinho), numa faixa de 3 px na borda esquerda, no prazo e no
   selo. Vê-se de longe e não grita.
 
-- **Três terracotas, porque um só não dá conta.** `Marca` (#A65B44) é traço
-  e texto sobre claro; `MarcaForte` é o mouse em cima e o texto sobre
-  `MarcaSuave`; `MarcaFunda` (#774131) é preenchimento grande. O tom que fica
-  bonito atrás de texto branco fica ilegível como texto sobre o fundo — não
-  existe um valor que sirva para os dois.
+- **Um terracota só, e ele foi escolhido pelo olho antes da conta.**
+  `Marca` (#9E5540) é traço, texto e preenchimento: dá 4,9 sobre o Fundo e
+  aguenta branco em cima com 5,5. A primeira tentativa foi outra: eu empurrei
+  o preenchimento até #774131 para abrir espaço a um subtítulo em tom suave,
+  e a barra do topo virou marrom. Trocar a cor da marca por um token
+  secundário é troca errada — quando as duas coisas brigam, quem cede é o
+  token. `MarcaForte` sobrou para o único lugar onde a `Marca` não alcança
+  (texto sobre a `MarcaSuave`, por 0,07) e para o mouse em cima.
+
+- **Os campos dentro do cabeçalho descem, não sobem.** Eram véus de branco.
+  Um terracota que aguenta texto branco não tem espaço acima dele para
+  clarear sem apagar esse branco — então `MarcaVeu` é o mesmo terracota, mais
+  fundo.
 
 - **Todo texto passa em 4,5:1.** Os três níveis de texto medem 15,4 / 7,1 /
   4,6. O terceiro nível era 2,4:1: legível para quem escreveu, não para quem
   lê no fim do dia. O branco sobre o cabeçalho do módulo era 3,8:1 e o
-  subtítulo, 2,7:1 — os dois passaram a 8,1 e 4,9.
+  subtítulo, 2,7:1 — os dois passaram a 5,5 e 4,5.
 
 - **O vidro saiu.** As três janelas eram `Background="Transparent"` com
   `ExperimentalAcrylicBorder` por cima. Isso deixava a legibilidade nas mãos
@@ -388,8 +396,7 @@ um dígito de diferença. Hoje são 22 chaves e duas sombras.
 
 - **Véu de branco virou tom opaco.** Os campos e botões dentro do cabeçalho
   eram branco a 15%, 20%, 25%, 30%, 40% e 55% — seis véus. Viraram três tons
-  do próprio terracota (`MarcaVeu`, `MarcaVeu2`, `MarcaVeuLinha`), escolhidos
-  para o branco continuar legível em cima.
+  do próprio terracota (`MarcaVeu`, `MarcaVeu2`, `MarcaVeuLinha`).
 
 - **Sombras continuam translúcidas.** Uma sombra é translúcida por
   definição; não é vidro. As duas de `Shell.axaml` e as três das telas ficam.
