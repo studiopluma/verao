@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Verao.App.Tema;
 using Verao.Data.Servidor;
 
 namespace Verao.App.ViewModels;
@@ -59,6 +61,31 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     [ObservableProperty] public partial string Recado { get; set; } = "";
 
     public string[] Moedas { get; } = ["BRL", "USD", "EUR", "GBP"];
+
+    // ------------------------------------------------------------- aparência
+    // Não há seletor de cor aqui, e não vai haver: as cores do Verão são
+    // calculadas com o contraste como condição, e um seletor solto quebraria
+    // isso em silêncio. O que se escolhe é a HORA — a luz, não a tinta.
+
+    public bool SeguirRelogio => Luz.Escolha == Momento.Relogio;
+    public bool EhManha => Luz.Escolha == Momento.Manha;
+    public bool EhTarde => Luz.Escolha == Momento.Tarde;
+    public bool EhAnoitecer => Luz.Escolha == Momento.Anoitecer;
+    public bool EhNoite => Luz.Escolha == Momento.Noite;
+
+    public string HoraAgora => Luz.Escolha == Momento.Relogio
+        ? $"São {DateTime.Now:HH\hmm}. As cores mudam sozinhas ao longo do dia."
+        : "A luz fica parada nesta hora, em todas as telas.";
+
+    [RelayCommand]
+    private void EscolherMomento(string qual)
+    {
+        if (!Enum.TryParse<Momento>(qual, out var m)) return;
+        Luz.Escolha = m;
+        foreach (var n in new[] { nameof(SeguirRelogio), nameof(EhManha), nameof(EhTarde),
+                                  nameof(EhAnoitecer), nameof(EhNoite), nameof(HoraAgora) })
+            OnPropertyChanged(n);
+    }
 
     /// <summary>
     /// Quem não administra vê tudo, mas só muda o próprio nome. A regra também

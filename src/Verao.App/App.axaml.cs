@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Verao.App.Tema;
 using Verao.App.ViewModels;
 using Verao.App.Views;
 
@@ -15,6 +16,10 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+
+        // Antes de qualquer janela existir: as cores do App.axaml são o
+        // fim de tarde, e valem só até o relógio dizer que horas são.
+        Luz.Comecar();
     }
 
     public override void OnFrameworkInitializationCompleted()

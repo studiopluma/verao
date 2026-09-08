@@ -451,3 +451,54 @@ Os arquivos foram gerados a partir das fontes variáveis do Google Fonts,
 instanciadas em pesos fixos (`fontTools.varLib.instancer`) e com a tabela de
 nomes reescrita para família + subfamília limpas — sem isso o Avalonia acha a
 `IBM Plex Mono Medium` como se fosse outra família e o peso nunca resolve.
+
+## O relógio: as cores são calculadas, não escolhidas
+
+`src/Verao.App/Tema/` tem três arquivos:
+
+- **`Cor.cs`** — a conta de contraste do WCAG e o mínimo de manipulação de
+  cor. `Ajustar(cor, fundo, alvo, escurecer)` anda com a luminosidade até o
+  contraste alcançar o alvo, sem mexer no matiz nem na saturação.
+- **`Paleta.cs`** — as vinte e cinco cores de uma hora qualquer.
+- **`Luz.cs`** — troca os pincéis no dicionário do aplicativo, de minuto em
+  minuto, e guarda a preferência.
+
+**Três valores por hora, vinte e dois de conta.** Só `fundo`, `superficie` e
+`marca` estão escritos nas tabelas de `Paleta.cs`. Todo o resto sai deles. Uma
+tabela de 25 cores × 24 horas seria impossível de manter coerente, e o
+primeiro erro só apareceria às três da manhã.
+
+**O contraste é condição, não conferência.** Cada cor de texto nasce diluída
+no fundo e é puxada de volta até passar. Por isso não existe hora do dia com
+texto ilegível: não é que alguém conferiu — é que a cor não conseguiria ter
+nascido abaixo do mínimo. Diluir sem puxar de volta é o que produz o terceiro
+nível de texto ilegível que quase todo aplicativo tem.
+
+**A marca é escolhida no olho e corrigida na conta.** O terracota da casa
+(#BB6F58) é claro demais para receber texto branco. `Paleta` o escurece até o
+branco em cima dele dar 5,0 — e às 18h isso devolve exatamente `#A65B44`, o
+tom aprovado. A tabela guarda o matiz desejado; o valor final é derivado.
+
+**A virada claro/escuro é um interruptor, não uma transição.** Aurora 6h12,
+crepúsculo 19h36. Passar devagar do claro ao escuro obrigaria o texto a
+atravessar um cinza-médio em que nada se lê.
+
+**Depois da meia-noite as horas continuam contando** na tabela do escuro
+(26 = 02:00), para a interpolação não precisar tratar a virada do dia.
+
+**Nada é recriado quando a cor muda.** É o passo 4 pagando: como todo XAML
+usa `DynamicResource`, trocar o pincel no dicionário atualiza quem está na
+tela — sem recriar janela, sem perder o que a pessoa está digitando. O
+relógio bate a cada minuto e quase sempre não faz nada: se as cores saírem
+idênticas depois do arredondamento para byte, ele não escreve.
+
+**`RequestedThemeVariant` acompanha.** O tema do Fluent pinta o que o Verão
+não pinta à mão — rolagem do sistema, cursor, menu de contexto. Sem trocar a
+variante, essas peças apareceriam brancas no meio da noite.
+
+**Em Configurações há hora, não cor.** Cinco escolhas: seguir o relógio, ou
+travar em manhã, tarde, anoitecer ou noite. **Nunca um seletor de cor solto**
+— ele quebraria a garantia de contraste em silêncio. A preferência fica em
+`%APPDATA%\Verao\aparencia.txt` e não vai para o servidor: é da máquina, não
+da pessoa. O mesmo usuário pode querer o escuro no computador do escritório e
+o relógio no de casa.
