@@ -18,6 +18,30 @@ public partial class MainWindow : Window
         // é o pai que escuta e repassa.
         Root.PointerMoved += (_, e) => CeuDoTopo?.Apontar(e.GetPosition(CeuDoTopo));
         Root.PointerExited += (_, _) => CeuDoTopo?.Apontar(null);
+
+        // F12 fotografa a tela nas quatro horas do dia. Fica sem botão de
+        // propósito: é ferramenta de quem faz o aplicativo, não função de
+        // quem o usa. Túnel, e não bolha, para o atalho valer mesmo com o
+        // foco dentro de um campo de texto.
+        AddHandler(KeyDownEvent, Previa_Atalho, RoutingStrategies.Tunnel);
+    }
+
+    private async void Previa_Atalho(object? remetente, KeyEventArgs e)
+    {
+        if (e.Key != Key.F12) return;
+        e.Handled = true;
+
+        try
+        {
+            var quantas = await Previa.GerarAsync(this);
+            await AvisoDialog.Informar(this, "Prévia gerada",
+                $"Saíram {quantas} imagens da tela de agora, uma por momento do dia, " +
+                $"em {Previa.Pasta}.");
+        }
+        catch (Exception erro)
+        {
+            await AvisoDialog.Informar(this, "Não consegui gerar a prévia", erro.Message);
+        }
     }
 
     /// <summary>

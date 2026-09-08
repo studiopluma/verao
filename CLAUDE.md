@@ -561,3 +561,44 @@ não há nada em movimento, e o céu sozinho muda devagar demais para alguém
 notar antes do próximo minuto. Quem pediu ao Windows para reduzir animações
 (`SPI_GETCLIENTAREAANIMATION`) não ganha revoada — céu e sol continuam, que
 são parados.
+
+## Conferir por imagem: F12
+
+`Tema/Previa.cs`. Dentro do aplicativo, **F12** fotografa a janela como ela
+está, uma vez por momento do dia, em `%APPDATA%\Verao\previa\`.
+
+Existe porque conferir cor no olho, na tela em que se programou, não é
+conferir: o modo noite só aparece à noite, e ninguém vai ficar acordado até as
+três para ver se sobrou um campo branco. As quatro imagens lado a lado mostram
+num segundo o que passaria semanas despercebido.
+
+Resolve também dois problemas práticos: a captura do Windows **não pega janela
+de processo elevado** (é a proteção UIPI, e é por isso que rodar o
+desenvolvimento como administrador atrapalha), e recorte manual nunca sai do
+mesmo tamanho duas vezes.
+
+**A espera entre a troca de cor e a foto é obrigatória.** Trocar a chave no
+dicionário não pinta nada na hora: sem `RunJobs(Render)` mais uma folga, as
+quatro imagens sairiam idênticas — todas com a paleta anterior, porque a foto
+aconteceria antes da tinta.
+
+**O atalho não tem botão**, de propósito: é ferramenta de quem faz o
+aplicativo, não função de quem o usa. E é registrado em *túnel*, não em bolha,
+para funcionar mesmo com o foco dentro de um campo de texto.
+
+A preferência de aparência da pessoa é restaurada num `finally`: a prévia é
+para conferir, não para mudar o aplicativo.
+
+## O ícone
+
+`Assets/verao.ico` é um sol se pondo — céu de fim de tarde, o disco cortado ao
+meio pela linha do horizonte, e a terra no mesmo terracota `#A65B44` da marca.
+
+O anterior tinha **548 bytes**: uma resolução só, esticada pelo Windows em
+todo lugar onde ela não servia. O novo traz **dez tamanhos** (16 a 256),
+gerados a partir de um desenho de 1024 px com supersample de 4× e reduzidos um
+a um. É por isso que a borda arredondada fica limpa a 16 px em vez de serrilhada.
+
+O desenho é deliberadamente grosso — céu, disco, horizonte, nada mais. A
+andorinha ficaria irreconhecível abaixo de 32 px, e ícone que só funciona
+grande não é ícone.
