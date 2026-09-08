@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Verao.App.ViewModels"
+        xmlns:tema="using:Verao.App.Tema"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="760"
@@ -20,6 +21,11 @@
     </Design.DataContext>
 
     <Panel x:Name="Root">
+
+        <!-- O céu fica atrás de tudo. Os cartões são opacos e não se mexem:
+             quem está lendo não vê nada se mover; quem levanta os olhos vê
+             que horas são sem procurar um relógio. -->
+        <tema:Ceu Quantidade="{Binding Andorinhas}" />
 
         <DockPanel>
 

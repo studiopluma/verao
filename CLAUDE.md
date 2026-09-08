@@ -502,3 +502,47 @@ travar em manhã, tarde, anoitecer ou noite. **Nunca um seletor de cor solto**
 `%APPDATA%\Verao\aparencia.txt` e não vai para o servidor: é da máquina, não
 da pessoa. O mesmo usuário pode querer o escuro no computador do escritório e
 o relógio no de casa.
+
+## O céu e a revoada
+
+`Tema/Ceu.cs` é um controle de desenho que fica **atrás de tudo**, como
+primeiro filho do `Panel` raiz da janela principal. Ele pinta o céu da hora,
+o sol no arco do dia e, quando há gente trabalhando, as andorinhas.
+
+**A regra que protege isto é uma só: nada se mexe onde se lê.** O céu está
+atrás; os cartões são opacos e parados. Foi por isso que a translucidez saiu
+no passo 3 — com um céu se movendo atrás, cartão translúcido faz o texto
+boiar sobre o que estiver passando.
+
+**As andorinhas são um indicador, não um enfeite.** A quantidade é
+`SELECT COUNT(DISTINCT usuario_id) FROM registro_tempo WHERE fim IS NULL` —
+quantas pessoas do escritório estão com o cronômetro correndo. Escritório
+parado, céu vazio. É o único lugar do aplicativo onde se vê o escritório
+inteiro de uma vez, sem abrir nada.
+
+A contagem sai do **espelho local**, não do servidor: o espelho já tem os
+registros de todo o escritório, e uma consulta de rede por causa de um
+indicador ambiente seria caro pelo motivo errado. O número atrasa o tanto que
+o sincronismo atrasa, e isso é o certo — a revoada mostra o escritório, não o
+instante.
+
+**As silhuetas são dado, não código.** `Assets/andorinhas.json` traz catorze
+atitudes de voo × dez fases da batida de asa, extraídas de uma malha 3D de
+*Hirundo rustica* — projetada, rasterizada e contornada. Nenhum ponto foi
+desenhado à mão, e é por isso que a ave continua parecendo andorinha com
+trinta pixels: as pontas da asa e as duas serpentinas da cauda estão onde a
+geometria as colocou, não onde a mão adivinhou.
+
+Os quadros apontam para a **esquerda**; quem viaja para a direita é
+espelhado. Confundir isso faz as aves voarem de ré, e isso já aconteceu uma
+vez.
+
+**Duas batidas por segundo, ave de 22 a 38 px.** A atitude percorre a tabela
+em círculo a cada ~18 s: a ave vai virando enquanto voa, mostrando mais e
+menos envergadura. Sem esse giro ela parece um adesivo deslizando.
+
+**O relógio de desenho só corre quando há revoada.** Sem ninguém trabalhando
+não há nada em movimento, e o céu sozinho muda devagar demais para alguém
+notar antes do próximo minuto. Quem pediu ao Windows para reduzir animações
+(`SPI_GETCLIENTAREAANIMATION`) não ganha revoada — céu e sol continuam, que
+são parados.

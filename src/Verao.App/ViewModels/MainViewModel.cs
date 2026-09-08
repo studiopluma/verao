@@ -8,6 +8,14 @@ namespace Verao.App.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
+    private readonly Repositorio? _repo;
+
+    private void ContarRevoada()
+    {
+        try { Andorinhas = _repo?.ContarTrabalhando() ?? 0; }
+        catch { Andorinhas = 0; }   // céu vazio é melhor que tela quebrada
+    }
+
     public ObservableCollection<NavSection> Sections { get; } = [];
 
     [ObservableProperty]
@@ -65,6 +73,15 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// Quantas pessoas estão trabalhando agora. É o que o céu voa.
+    ///
+    /// A revoada não é enfeite: é o único lugar do aplicativo onde se vê o
+    /// escritório inteiro de uma vez, sem abrir nada. Escritório parado, céu
+    /// vazio.
+    /// </summary>
+    [ObservableProperty] public partial int Andorinhas { get; set; }
+
     public MainViewModel() : this(NovoRepositorioPadrao()) { }
 
     public MainViewModel(Repositorio repo, Sessao? sessao = null, Action? aoSair = null)
@@ -74,6 +91,8 @@ public partial class MainViewModel : ViewModelBase
         // do editor, que abre sem sessão nenhuma.
         _sessao = sessao;
         _aoSair = aoSair;
+        _repo = repo;
+        ContarRevoada();
 
         Escritorio = sessao?.NomeEmpresa
                      ?? repo.LerConfig("escritorio.nome", "Escritório de Exemplo");
@@ -193,6 +212,8 @@ public partial class MainViewModel : ViewModelBase
         _cronograma?.RecarregarProjetos();
         _modelos?.Carregar();
         _tempo?.Carregar();
+
+        ContarRevoada();
     }
 
     [ObservableProperty]

@@ -114,6 +114,24 @@ public sealed partial class Repositorio
     }
 
     /// <summary>
+    /// Quantas pessoas do escritório estão com o cronômetro correndo agora.
+    ///
+    /// É o que o céu usa para saber quantas andorinhas voar. Sai do espelho
+    /// local, e não do servidor: o espelho já tem os registros de todo o
+    /// escritório, e uma consulta de rede por causa de um enfeite seria caro
+    /// pelo motivo errado. O número atrasa o tanto que o sincronismo atrasa,
+    /// que é o certo — a revoada mostra o escritório, não o instante.
+    /// </summary>
+    public int ContarTrabalhando()
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText =
+            "SELECT COUNT(DISTINCT usuario_id) FROM registro_tempo WHERE fim IS NULL;";
+        return Convert.ToInt32(cmd.ExecuteScalar() ?? 0);
+    }
+
+    /// <summary>
     /// Começa a contar numa tarefa.
     ///
     /// Se já houver um cronômetro correndo para a mesma pessoa, ele é encerrado
