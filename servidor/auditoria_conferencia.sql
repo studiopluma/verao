@@ -1,95 +1,94 @@
 -- ============================================================================
 --  Conferência de segurança — SÓ LEITURA
 --
---  Este arquivo NÃO é uma migração e não altera nada. Pode ser rodado a
---  qualquer momento, no editor SQL do painel do Supabase, e deve ser rodado
---  toda vez que uma tabela nova nascer.
+--  Não é migração e não altera nada. Roda no editor SQL do painel do Supabase.
+--  Deve ser rodado toda vez que uma tabela nova nascer: é aí que furo de
+--  isolamento aparece.
 --
---  Por que ele existe: as políticas de acesso deste projeto são criadas em
---  parte por "do $$ ... execute format(...)", e nenhuma leitura do código
---  enxerga isso. Só o banco sabe o que de fato está ligado.
+--  Por que ele existe: parte das políticas deste projeto nasce dentro de
+--  "do $$ ... execute format(...)", e nenhuma leitura do código enxerga isso.
+--  Só o banco sabe o que está de fato ligado.
 --
---  Toda consulta abaixo foi escrita para devolver ZERO LINHAS quando está
---  tudo certo. Linha que aparecer é problema.
+--  É UMA consulta só, de propósito: o editor do Supabase mostra apenas o
+--  resultado do último comando, então oito consultas separadas esconderiam
+--  sete respostas.
+--
+--  RESULTADO ESPERADO: uma linha só, dizendo "tudo certo".
+--  Qualquer outra linha é problema, e a coluna "achado" diz qual.
 -- ============================================================================
 
--- 1. TABELA SEM PROTEÇÃO DE LINHA LIGADA
---    A mais grave: sem isto, as políticas não valem nada e qualquer pessoa
---    autenticada lê os dados de todos os escritórios.
-select 'SEM RLS' as achado, tablename
-  from pg_tables
- where schemaname = 'public'
-   and not rowsecurity;
+with problemas as (
 
--- 2. TABELA COM RLS LIGADA E NENHUMA POLÍTICA
---    Não vaza dado (nega tudo), mas quebra o aplicativo em silêncio.
-select 'RLS SEM POLITICA' as achado, t.tablename
-  from pg_tables t
- where t.schemaname = 'public'
-   and t.rowsecurity
-   and not exists (select 1 from pg_policies p
-                    where p.schemaname = 'public' and p.tablename = t.tablename);
+    -- 1. Tabela sem proteção de linha ligada. A mais grave: sem isto, as
+    --    políticas não valem nada e qualquer pessoa autenticada lê os dados
+    --    de todos os escritórios.
+    select 1 as ordem, 'SEM RLS LIGADA' as achado, tablename as onde, '' as detalhe
+      from pg_tables
+     where schemaname = 'public' and not rowsecurity
 
--- 3. TABELA COM empresa_id CUJA POLÍTICA NÃO FILTRA POR EMPRESA
---    É o furo de isolamento clássico: a política existe, mas deixa passar.
-select 'POLITICA NAO FILTRA EMPRESA' as achado, p.tablename, p.policyname,
-       p.cmd, p.qual, p.with_check
-  from pg_policies p
- where p.schemaname = 'public'
-   and exists (select 1 from information_schema.columns c
-                where c.table_schema = 'public' and c.table_name = p.tablename
-                  and c.column_name = 'empresa_id')
-   and coalesce(p.qual, '') || coalesce(p.with_check, '') not like '%empresa_do_usuario%';
+    -- 2. RLS ligada e nenhuma política: não vaza dado (nega tudo), mas
+    --    quebra o aplicativo em silêncio.
+    union all
+    select 2, 'RLS SEM POLITICA', t.tablename, ''
+      from pg_tables t
+     where t.schemaname = 'public' and t.rowsecurity
+       and not exists (select 1 from pg_policies p
+                        where p.schemaname = 'public' and p.tablename = t.tablename)
 
--- 4. POLÍTICA DE ESCRITA SEM "with check"
---    Deixa gravar linha carimbada com OUTRA empresa. Lê certo, escreve errado.
-select 'INSERT/UPDATE SEM WITH CHECK' as achado, tablename, policyname, cmd
-  from pg_policies
- where schemaname = 'public'
-   and cmd in ('INSERT', 'UPDATE', 'ALL')
-   and with_check is null;
+    -- 3. Tabela com empresa_id cuja política não filtra por empresa. É o
+    --    furo de isolamento clássico: a política existe, mas deixa passar.
+    union all
+    select 3, 'POLITICA NAO FILTRA EMPRESA', p.tablename, p.policyname || ' (' || p.cmd || ')'
+      from pg_policies p
+     where p.schemaname = 'public'
+       and exists (select 1 from information_schema.columns c
+                    where c.table_schema = 'public' and c.table_name = p.tablename
+                      and c.column_name = 'empresa_id')
+       and coalesce(p.qual, '') || coalesce(p.with_check, '') not like '%empresa_do_usuario%'
 
--- 5. QUALQUER PERMISSÃO DADA AO VISITANTE NÃO AUTENTICADO
---    O papel "anon" é o de quem só tem a chave pública. Deve ser zero.
-select 'ANON TEM PERMISSAO' as achado, table_name, privilege_type
-  from information_schema.role_table_grants
- where table_schema = 'public' and grantee = 'anon';
+    -- 4. Política de escrita sem "with check": deixa GRAVAR linha carimbada
+    --    com outra empresa. Lê certo e escreve errado.
+    union all
+    select 4, 'ESCRITA SEM WITH CHECK', tablename, policyname || ' (' || cmd || ')'
+      from pg_policies
+     where schemaname = 'public' and cmd in ('INSERT', 'UPDATE', 'ALL')
+       and with_check is null
 
-select 'ANON EXECUTA FUNCAO' as achado, p.proname
-  from pg_proc p
-  join pg_namespace n on n.oid = p.pronamespace
- where n.nspname = 'public'
-   and has_function_privilege('anon', p.oid, 'execute');
+    -- 5. Qualquer permissão dada ao visitante não autenticado. O papel "anon"
+    --    é o de quem só tem a chave pública, que está dentro do executável.
+    union all
+    select 5, 'ANON TEM PERMISSAO', table_name, privilege_type
+      from information_schema.role_table_grants
+     where table_schema = 'public' and grantee = 'anon'
 
--- 6. FUNÇÃO "security definer" SEM search_path FIXO
---    Roda com o poder de quem a criou. Sem caminho de busca fixo, dá para
---    sequestrar o schema e fazer a função chamar outra coisa.
-select 'DEFINER SEM SEARCH_PATH' as achado, p.proname
-  from pg_proc p
-  join pg_namespace n on n.oid = p.pronamespace
- where n.nspname = 'public'
-   and p.prosecdef
-   and coalesce(array_to_string(p.proconfig, ','), '') not like '%search_path%';
+    union all
+    select 5, 'ANON EXECUTA FUNCAO', p.proname, ''
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
 
--- 7. TABELA QUE O APLICATIVO ESCREVE MAS QUE NÃO TEM empresa_id
---    Nem toda tabela precisa ter, mas cada exceção deve ser consciente.
-select 'SEM empresa_id' as achado, t.tablename
-  from pg_tables t
- where t.schemaname = 'public'
-   and not exists (select 1 from information_schema.columns c
-                    where c.table_schema = 'public' and c.table_name = t.tablename
-                      and c.column_name = 'empresa_id');
+    -- 6. Função "security definer" sem search_path fixo. Ela roda com o poder
+    --    de quem a criou; sem caminho de busca fixo dá para sequestrar o
+    --    schema e fazer a função chamar outra coisa no lugar.
+    union all
+    select 6, 'DEFINER SEM SEARCH_PATH', p.proname, ''
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public' and p.prosecdef
+       and coalesce(array_to_string(p.proconfig, ','), '') not like '%search_path%'
 
--- ============================================================================
---  Retrato geral. Este não devolve zero: é para ler com os olhos.
--- ============================================================================
-select t.tablename,
-       t.rowsecurity as rls,
-       (select count(*) from pg_policies p
-         where p.schemaname = 'public' and p.tablename = t.tablename) as politicas,
-       exists (select 1 from information_schema.columns c
-                where c.table_schema = 'public' and c.table_name = t.tablename
-                  and c.column_name = 'empresa_id') as tem_empresa
-  from pg_tables t
- where t.schemaname = 'public'
- order by t.rowsecurity, t.tablename;
+    -- 7. Tabela sem empresa_id. Nem toda precisa ter — "removido" e
+    --    "bloqueio" têm razão própria — mas cada exceção deve ser consciente.
+    union all
+    select 7, 'SEM COLUNA empresa_id', t.tablename, ''
+      from pg_tables t
+     where t.schemaname = 'public'
+       and not exists (select 1 from information_schema.columns c
+                        where c.table_schema = 'public' and c.table_name = t.tablename
+                          and c.column_name = 'empresa_id')
+)
+select achado, onde, detalhe from problemas
+
+union all
+select 'tudo certo', '', 'nenhum problema encontrado'
+ where not exists (select 1 from problemas)
+
+order by 1, 2;
