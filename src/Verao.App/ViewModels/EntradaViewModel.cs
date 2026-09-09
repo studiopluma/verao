@@ -93,6 +93,21 @@ public partial class EntradaViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool Ocupado { get; set; }
 
+    /// <summary>
+    /// Mostrar a senha em texto claro. Vale para todos os campos de senha da
+    /// tela de uma vez: quem está inventando uma senha e digitando duas vezes
+    /// quer conferir as duas, não uma.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool MostrarSenha { get; set; }
+
+    public string TextoMostrarSenha => MostrarSenha ? "Ocultar senha" : "Mostrar senha";
+
+    partial void OnMostrarSenhaChanged(bool value) =>
+        OnPropertyChanged(nameof(TextoMostrarSenha));
+
+    public void AlternarMostrarSenha() => MostrarSenha = !MostrarSenha;
+
     public string[] Moedas { get; } = ["BRL", "USD", "EUR", "GBP"];
 
     // Cada passo tem o seu texto. Deixar isto aqui evita três blocos quase
@@ -145,6 +160,10 @@ public partial class EntradaViewModel : ViewModelBase
     partial void OnPassoChanged(PassoEntrada value)
     {
         Recado = "";
+
+        // Sair da tela esconde a senha de novo. Deixar revelada seria deixar
+        // a senha de alguém na tela de outra pessoa.
+        MostrarSenha = false;
         Avisar();
     }
 

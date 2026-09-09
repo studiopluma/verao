@@ -36,6 +36,9 @@ public partial class JanelaEntrada : Window
 
     private void Voltar_Click(object? sender, RoutedEventArgs e) => Vm?.VoltarParaEntrar();
 
+    private void MostrarSenha_Click(object? sender, RoutedEventArgs e) =>
+        Vm?.AlternarMostrarSenha();
+
     /// <summary>Enter confirma de qualquer campo — ninguém procura o botão.</summary>
     private async void Campo_KeyDown(object? sender, KeyEventArgs e)
     {

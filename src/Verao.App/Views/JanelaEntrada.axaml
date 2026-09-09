@@ -122,14 +122,20 @@
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoConta}">
                                 <TextBlock Classes="rotulo" Text="SENHA" />
                                 <TextBox Classes="campo" Text="{Binding Senha, Mode=TwoWay}"
-                                         PasswordChar="•" RevealPassword="False"
+                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha}"
                                          KeyDown="Campo_KeyDown" />
                             </StackPanel>
+
+                            <Button Classes="link" HorizontalAlignment="Left"
+                                    Padding="0" Margin="0,-8,0,0"
+                                    IsVisible="{Binding MostrandoConta}"
+                                    Content="{Binding TextoMostrarSenha}"
+                                    Click="MostrarSenha_Click" />
 
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoCadastro}">
                                 <TextBlock Classes="rotulo" Text="REPITA A SENHA" />
                                 <TextBox Classes="campo" Text="{Binding SenhaRepetida, Mode=TwoWay}"
-                                         PasswordChar="•" RevealPassword="False"
+                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha}"
                                          KeyDown="Campo_KeyDown" />
                                 <TextBlock Classes="dica" Text="Pelo menos 8 caracteres." />
                             </StackPanel>
@@ -158,17 +164,23 @@
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoTrocaSenha}">
                                 <TextBlock Classes="rotulo" Text="SENHA NOVA" />
                                 <TextBox Classes="campo" Text="{Binding Senha, Mode=TwoWay}"
-                                         PasswordChar="•" RevealPassword="False"
+                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha}"
                                          KeyDown="Campo_KeyDown" />
                             </StackPanel>
 
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoTrocaSenha}">
                                 <TextBlock Classes="rotulo" Text="REPITA A SENHA NOVA" />
                                 <TextBox Classes="campo" Text="{Binding SenhaRepetida, Mode=TwoWay}"
-                                         PasswordChar="•" RevealPassword="False"
+                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha}"
                                          KeyDown="Campo_KeyDown" />
                                 <TextBlock Classes="dica" Text="Pelo menos 8 caracteres." />
                             </StackPanel>
+
+                            <Button Classes="link" HorizontalAlignment="Left"
+                                    Padding="0" Margin="0,-8,0,0"
+                                    IsVisible="{Binding MostrandoTrocaSenha}"
+                                    Content="{Binding TextoMostrarSenha}"
+                                    Click="MostrarSenha_Click" />
 
                             <!-- ===== Escritório ===== -->
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoEscritorio}">
