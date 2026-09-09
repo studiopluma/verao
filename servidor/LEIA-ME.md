@@ -29,9 +29,13 @@ correspondente falha em silêncio no sincronismo, que é o pior jeito de falhar.
    - `10_tempo_real.sql`
    - `11_modelos.sql`
    - `12_tempo.sql`
+   - `13_fechar_funcoes.sql`
 
    O `04_conferencia.sql` não altera nada: só mostra se as proteções estão no
    lugar. O `07_limpar_testes.sql` remove as contas de teste depois.
+
+   Os dois `auditoria_*.sql` também não alteram nada — são conferência, e
+   devem ser rodados a cada tabela ou função nova.
 
 4. Vá em **Project Settings → API** e me passe:
    - **Project URL** (algo como `https://xxxx.supabase.co`)
@@ -42,8 +46,17 @@ correspondente falha em silêncio no sincronismo, que é o pior jeito de falhar.
 A lista acima é a receita para montar um servidor do zero. Esta seção é outra
 coisa: o estado do servidor que está em uso hoje.
 
-**Do `01` ao `12`, todos aplicados.** O `12_tempo.sql` entrou em **14/08/2026**;
-os anteriores vieram junto com os módulos que os pediram.
+**Do `01` ao `13`, todos aplicados.** O `12_tempo.sql` entrou em
+**14/08/2026** e o `13_fechar_funcoes.sql` em **09/09/2026**; os anteriores
+vieram junto com os módulos que os pediram.
+
+O `13` saiu de uma auditoria, e não de um módulo novo: o papel `anon` podia
+executar quatro funções, porque no PostgreSQL função nasce executável por
+`PUBLIC` — e `anon` é membro de `PUBLIC`, então o `revoke ... from anon` do
+`02_acesso.sql` não bastava. Não havia vazamento (as funções chamáveis dependem
+de `auth.uid()`, nulo para visitante), mas toda função nova nasceria aberta do
+mesmo jeito. A última linha do arquivo é a que importa: `alter default
+privileges ... revoke execute on functions from public`.
 
 Vale a pena manter isto em dia, e o motivo é prático: um arquivo escrito e não
 aplicado não dá erro em lugar nenhum. A tela funciona na máquina de quem
