@@ -76,6 +76,59 @@ public sealed class Sessao : IDisposable
     /// nada guardado ou quando a credencial não vale mais — nos dois casos a
     /// tela de entrada deve aparecer.
     /// </summary>
+    // ------------------------------------------------------- senha esquecida
+
+    /// <summary>
+    /// Pede ao servidor um código de recuperação, que chega por e-mail.
+    ///
+    /// **Não devolve se a conta existe.** O servidor responde a mesma coisa
+    /// para e-mail cadastrado e não cadastrado, e este método faz igual — se
+    /// dissesse "esta conta não existe", qualquer pessoa poderia descobrir
+    /// quem tem conta no Verão testando endereços.
+    ///
+    /// O código tem seis dígitos e vence em uma hora. Ele existe porque o
+    /// Verão é um aplicativo de computador, e não um site: o caminho comum
+    /// (link no e-mail que abre uma página) obrigaria a hospedar uma página só
+    /// para isso, e ainda deixaria a pessoa terminando no navegador o que
+    /// começou no aplicativo.
+    /// </summary>
+    public async Task PedirRecuperacaoAsync(string email, CancellationToken ct = default)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, _config.UrlAuth + "/recover")
+        {
+            Content = JsonContent.Create(new { email })
+        };
+        await ExecutarAsync<object>(req, ct, semToken: true);
+    }
+
+    /// <summary>
+    /// Confere o código e grava a senha nova.
+    ///
+    /// São dois passos no servidor: o código é trocado por uma sessão de
+    /// verdade (é isso que prova que a pessoa tem acesso ao e-mail), e a senha
+    /// é alterada já autenticado. Quem termina aqui fica logado — não faz
+    /// sentido pedir que digite de novo a senha que acabou de escolher.
+    /// </summary>
+    public async Task RedefinirSenhaAsync(string email, string codigo, string novaSenha,
+                                          CancellationToken ct = default)
+    {
+        var r = await AuthAsync("/verify",
+            new { type = "recovery", email, token = codigo }, ct);
+        AplicarTokens(r);
+
+        // A troca de senha vai para a autenticação, e não para o REST: aqui o
+        // token recém-ganho é a credencial, e é ele que autoriza a mudança.
+        using (var req = new HttpRequestMessage(HttpMethod.Put, _config.UrlAuth + "/user")
+               {
+                   Content = JsonContent.Create(new { password = novaSenha })
+               })
+        {
+            await ExecutarAsync<object>(req, ct);
+        }
+
+        await CarregarPerfilAsync(ct);
+    }
+
     public async Task<bool> TentarRetomarAsync(CancellationToken ct = default)
     {
         var guardado = _guarda.Ler();

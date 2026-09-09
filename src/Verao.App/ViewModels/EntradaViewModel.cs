@@ -17,7 +17,10 @@ public enum PassoEntrada
     Cadastrar,
 
     /// <summary>Entrou, mas ainda não pertence a escritório nenhum.</summary>
-    Escritorio
+    Escritorio,
+
+    /// <summary>Esqueceu a senha e pediu o código.</summary>
+    Recuperar
 }
 
 /// <summary>
@@ -64,6 +67,14 @@ public partial class EntradaViewModel : ViewModelBase
     [ObservableProperty]
     public partial string CodigoConvite { get; set; } = "";
 
+    /// <summary>Os seis dígitos que chegam por e-mail para trocar a senha.</summary>
+    [ObservableProperty]
+    public partial string CodigoRecuperacao { get; set; } = "";
+
+    /// <summary>Vira verdadeiro depois que o pedido sai: a tela troca de cara.</summary>
+    [ObservableProperty]
+    public partial bool CodigoEnviado { get; set; }
+
     /// <summary>No passo do escritório: criar um novo, ou entrar num que já existe.</summary>
     [ObservableProperty]
     public partial bool TemConvite { get; set; }
@@ -82,6 +93,7 @@ public partial class EntradaViewModel : ViewModelBase
     {
         PassoEntrada.Entrar => "Entrar",
         PassoEntrada.Cadastrar => "Criar conta",
+        PassoEntrada.Recuperar => "Nova senha",
         _ => TemConvite ? "Entrar no escritório" : "Seu escritório"
     };
 
@@ -89,6 +101,9 @@ public partial class EntradaViewModel : ViewModelBase
     {
         PassoEntrada.Entrar => "Use a conta do seu escritório.",
         PassoEntrada.Cadastrar => "Leva menos de um minuto.",
+        PassoEntrada.Recuperar when CodigoEnviado
+            => "Enviei um código de seis dígitos para o seu e-mail. Ele vale por uma hora.",
+        PassoEntrada.Recuperar => "Diga o e-mail da sua conta e eu mando um código.",
         _ => TemConvite
             ? "Cole o código que chegou no seu e-mail."
             : "Estes dados aparecem nos documentos que o Verão gera."
@@ -98,6 +113,7 @@ public partial class EntradaViewModel : ViewModelBase
     {
         PassoEntrada.Entrar => "Entrar",
         PassoEntrada.Cadastrar => "Criar conta",
+        PassoEntrada.Recuperar => CodigoEnviado ? "Trocar a senha" : "Mandar o código",
         _ => TemConvite ? "Entrar" : "Criar escritório"
     };
 
@@ -105,8 +121,14 @@ public partial class EntradaViewModel : ViewModelBase
         ? "Ainda não tenho conta"
         : "Já tenho conta";
 
-    public bool MostrandoConta => Passo != PassoEntrada.Escritorio;
+    public bool MostrandoConta => Passo is PassoEntrada.Entrar or PassoEntrada.Cadastrar;
     public bool MostrandoCadastro => Passo == PassoEntrada.Cadastrar;
+
+    /// <summary>O "esqueci a senha" só aparece para quem está tentando entrar.</summary>
+    public bool MostrandoEsqueci => Passo == PassoEntrada.Entrar;
+    public bool MostrandoRecuperar => Passo == PassoEntrada.Recuperar;
+    public bool MostrandoPedidoCodigo => Passo == PassoEntrada.Recuperar && !CodigoEnviado;
+    public bool MostrandoTrocaSenha => Passo == PassoEntrada.Recuperar && CodigoEnviado;
     public bool MostrandoEscritorio => Passo == PassoEntrada.Escritorio;
     public bool MostrandoNovoEscritorio => Passo == PassoEntrada.Escritorio && !TemConvite;
     public bool MostrandoConvite => Passo == PassoEntrada.Escritorio && TemConvite;
@@ -124,6 +146,8 @@ public partial class EntradaViewModel : ViewModelBase
         Avisar();
     }
 
+    partial void OnCodigoEnviadoChanged(bool value) => Avisar();
+
     partial void OnRecadoChanged(string value) => OnPropertyChanged(nameof(TemRecado));
 
     private void Avisar()
@@ -137,6 +161,30 @@ public partial class EntradaViewModel : ViewModelBase
         OnPropertyChanged(nameof(MostrandoEscritorio));
         OnPropertyChanged(nameof(MostrandoNovoEscritorio));
         OnPropertyChanged(nameof(MostrandoConvite));
+        OnPropertyChanged(nameof(MostrandoEsqueci));
+        OnPropertyChanged(nameof(MostrandoRecuperar));
+        OnPropertyChanged(nameof(MostrandoPedidoCodigo));
+        OnPropertyChanged(nameof(MostrandoTrocaSenha));
+    }
+
+    /// <summary>
+    /// Entra e sai do "esqueci a senha". O e-mail já digitado vai junto: quem
+    /// clica ali quase sempre acabou de errar a senha, não o e-mail.
+    /// </summary>
+    public void EsqueciSenha()
+    {
+        CodigoEnviado = false;
+        CodigoRecuperacao = "";
+        Senha = SenhaRepetida = "";
+        Passo = PassoEntrada.Recuperar;
+    }
+
+    public void VoltarParaEntrar()
+    {
+        CodigoEnviado = false;
+        CodigoRecuperacao = "";
+        Senha = SenhaRepetida = "";
+        Passo = PassoEntrada.Entrar;
     }
 
     public void Alternar() =>
@@ -191,6 +239,16 @@ public partial class EntradaViewModel : ViewModelBase
                     await _sessao.CadastrarAsync(Email.Trim(), Senha);
                     break;
 
+                case PassoEntrada.Recuperar when !CodigoEnviado:
+                    await _sessao.PedirRecuperacaoAsync(Email.Trim());
+                    CodigoEnviado = true;
+                    return;   // continua na tela, agora pedindo o código
+
+                case PassoEntrada.Recuperar:
+                    await _sessao.RedefinirSenhaAsync(
+                        Email.Trim(), CodigoRecuperacao.Trim(), Senha);
+                    break;
+
                 case PassoEntrada.Escritorio when TemConvite:
                     await _sessao.AceitarConviteAsync(CodigoConvite.Trim(), NomeUsuario.Trim());
                     break;
@@ -232,6 +290,15 @@ public partial class EntradaViewModel : ViewModelBase
     {
         PassoEntrada.Entrar when !EmailPlausivel(Email) => "Confira o e-mail.",
         PassoEntrada.Entrar when Senha.Length == 0 => "Digite a senha.",
+
+        PassoEntrada.Recuperar when !EmailPlausivel(Email) => "Confira o e-mail.",
+        PassoEntrada.Recuperar when !CodigoEnviado => null,
+        PassoEntrada.Recuperar when CodigoRecuperacao.Trim().Length < 6
+            => "O código tem seis dígitos.",
+        PassoEntrada.Recuperar when Senha.Length < 8
+            => "A senha nova precisa de pelo menos 8 caracteres.",
+        PassoEntrada.Recuperar when Senha != SenhaRepetida
+            => "As duas senhas não são iguais.",
 
         PassoEntrada.Cadastrar when !EmailPlausivel(Email) => "Confira o e-mail.",
         PassoEntrada.Cadastrar when Senha.Length < 8

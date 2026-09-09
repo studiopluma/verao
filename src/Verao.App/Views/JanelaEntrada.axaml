@@ -84,6 +84,18 @@
                                     Content="{Binding TextoAlternar}"
                                     Click="Alternar_Click" />
 
+                            <Button Classes="link"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{Binding MostrandoEsqueci}"
+                                    Content="Esqueci minha senha"
+                                    Click="Esqueci_Click" />
+
+                            <Button Classes="link"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{Binding MostrandoRecuperar}"
+                                    Content="Voltar"
+                                    Click="Voltar_Click" />
+
                             <CheckBox Classes="chipClaro"
                                       HorizontalAlignment="Center"
                                       IsVisible="{Binding MostrandoEscritorio}"
@@ -110,6 +122,42 @@
 
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoCadastro}">
                                 <TextBlock Classes="rotulo" Text="REPITA A SENHA" />
+                                <TextBox Classes="campo" Text="{Binding SenhaRepetida, Mode=TwoWay}"
+                                         PasswordChar="•" RevealPassword="False"
+                                         KeyDown="Campo_KeyDown" />
+                                <TextBlock Classes="dica" Text="Pelo menos 8 caracteres." />
+                            </StackPanel>
+
+                            <!-- ===== Senha esquecida =====
+                                 Tudo acontece aqui dentro. O código de seis
+                                 dígitos existe para a pessoa não terminar no
+                                 navegador o que começou no aplicativo. -->
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoRecuperar}">
+                                <TextBlock Classes="rotulo" Text="E-MAIL DA CONTA" />
+                                <TextBox Classes="campo" Text="{Binding Email, Mode=TwoWay}"
+                                         PlaceholderText="voce@escritorio.com.br"
+                                         IsEnabled="{Binding MostrandoPedidoCodigo}"
+                                         KeyDown="Campo_KeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoTrocaSenha}">
+                                <TextBlock Classes="rotulo" Text="CÓDIGO DE SEIS DÍGITOS" />
+                                <TextBox Classes="campo"
+                                         Text="{Binding CodigoRecuperacao, Mode=TwoWay}"
+                                         MaxLength="6"
+                                         PlaceholderText="000000"
+                                         KeyDown="Campo_KeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoTrocaSenha}">
+                                <TextBlock Classes="rotulo" Text="SENHA NOVA" />
+                                <TextBox Classes="campo" Text="{Binding Senha, Mode=TwoWay}"
+                                         PasswordChar="•" RevealPassword="False"
+                                         KeyDown="Campo_KeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoTrocaSenha}">
+                                <TextBlock Classes="rotulo" Text="REPITA A SENHA NOVA" />
                                 <TextBox Classes="campo" Text="{Binding SenhaRepetida, Mode=TwoWay}"
                                          PasswordChar="•" RevealPassword="False"
                                          KeyDown="Campo_KeyDown" />

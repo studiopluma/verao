@@ -636,3 +636,28 @@ a um. É por isso que a borda arredondada fica limpa a 16 px em vez de serrilhad
 O desenho é deliberadamente grosso — céu, disco, horizonte, nada mais. A
 andorinha ficaria irreconhecível abaixo de 32 px, e ícone que só funciona
 grande não é ícone.
+
+## Senha esquecida: código no e-mail, e não link
+
+O Verão é um aplicativo de computador, não um site. O caminho comum da
+recuperação de senha — link no e-mail que abre uma página onde a pessoa
+escolhe a senha nova — obrigaria a hospedar uma página só para isso, e ainda
+deixaria a pessoa **terminando no navegador o que começou no aplicativo**.
+
+Então usa-se o código: `/auth/v1/recover` manda seis dígitos por e-mail,
+`/auth/v1/verify` com `type: "recovery"` troca o código por uma sessão de
+verdade, e `PUT /auth/v1/user` grava a senha nova já autenticado. Tudo dentro
+da janela de entrada, sem navegador e sem registrar protocolo no Windows.
+
+**Quem termina fica logado.** Não faz sentido pedir que digite de novo a senha
+que acabou de escolher.
+
+**O aplicativo nunca diz se a conta existe.** `PedirRecuperacaoAsync` responde
+igual para e-mail cadastrado e não cadastrado — se dissesse "esta conta não
+existe", qualquer pessoa descobriria quem tem conta no Verão testando
+endereços.
+
+**Isto depende de uma configuração no painel**, e sem ela o e-mail chega sem o
+código: o modelo "Reset Password" precisa conter `{{ .Token }}`. E enquanto o
+envio for o nativo do Supabase (2 por hora no projeto inteiro), a terceira
+pessoa que esquecer a senha no mesmo dia não recebe nada.
