@@ -67,7 +67,15 @@ public partial class EntradaViewModel : ViewModelBase
     [ObservableProperty]
     public partial string CodigoConvite { get; set; } = "";
 
-    /// <summary>Os seis dígitos que chegam por e-mail para trocar a senha.</summary>
+    /// <summary>
+    /// O código que chega por e-mail para trocar a senha.
+    ///
+    /// O tamanho não é fixado aqui de propósito. Eu tinha escrito "seis
+    /// dígitos" por suposição, e o servidor mandou oito — o comprimento é
+    /// configuração do projeto no Supabase e pode mudar sem o aplicativo
+    /// saber. Conferir só o mínimo evita que um ajuste no painel quebre a
+    /// tela em silêncio.
+    /// </summary>
     [ObservableProperty]
     public partial string CodigoRecuperacao { get; set; } = "";
 
@@ -102,8 +110,8 @@ public partial class EntradaViewModel : ViewModelBase
         PassoEntrada.Entrar => "Use a conta do seu escritório.",
         PassoEntrada.Cadastrar => "Leva menos de um minuto.",
         PassoEntrada.Recuperar when CodigoEnviado
-            => "Enviei um código de seis dígitos para o seu e-mail. Ele vale por uma hora.",
-        PassoEntrada.Recuperar => "Diga o e-mail da sua conta e eu mando um código.",
+            => "Enviei um código para o seu e-mail. Ele vale por uma hora.",
+        PassoEntrada.Recuperar => "Diga o e-mail da conta e eu mando um código.",
         _ => TemConvite
             ? "Cole o código que chegou no seu e-mail."
             : "Estes dados aparecem nos documentos que o Verão gera."
@@ -294,7 +302,7 @@ public partial class EntradaViewModel : ViewModelBase
         PassoEntrada.Recuperar when !EmailPlausivel(Email) => "Confira o e-mail.",
         PassoEntrada.Recuperar when !CodigoEnviado => null,
         PassoEntrada.Recuperar when CodigoRecuperacao.Trim().Length < 6
-            => "O código tem seis dígitos.",
+            => "Digite o código que chegou no e-mail.",
         PassoEntrada.Recuperar when Senha.Length < 8
             => "A senha nova precisa de pelo menos 8 caracteres.",
         PassoEntrada.Recuperar when Senha != SenhaRepetida

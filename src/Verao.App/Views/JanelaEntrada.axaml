@@ -8,7 +8,7 @@
         x:DataType="vm:EntradaViewModel"
         Title="Verão"
         Icon="/Assets/verao.ico"
-        Width="460" Height="620"
+        Width="460" Height="660"
         CanResize="False"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Fundo}"
@@ -103,6 +103,12 @@
                                       IsChecked="{Binding TemConvite, Mode=TwoWay}" />
                         </StackPanel>
 
+                        <!-- O miolo rola. Antes era uma pilha fixa numa janela de
+                             altura fixa: bastou um passo com quatro campos para o
+                             botao ser empurrado para fora da tela. Rolar e mais
+                             seguro que adivinhar a altura de cada passo. -->
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Spacing="16" VerticalAlignment="Top">
 
                             <!-- ===== Conta ===== -->
@@ -141,11 +147,11 @@
                             </StackPanel>
 
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoTrocaSenha}">
-                                <TextBlock Classes="rotulo" Text="CÓDIGO DE SEIS DÍGITOS" />
+                                <TextBlock Classes="rotulo" Text="CÓDIGO DO E-MAIL" />
                                 <TextBox Classes="campo"
                                          Text="{Binding CodigoRecuperacao, Mode=TwoWay}"
-                                         MaxLength="6"
-                                         PlaceholderText="000000"
+                                         MaxLength="12"
+                                         PlaceholderText="cole o código que chegou"
                                          KeyDown="Campo_KeyDown" />
                             </StackPanel>
 
@@ -204,6 +210,7 @@
                             </StackPanel>
 
                         </StackPanel>
+                        </ScrollViewer>
                     </DockPanel>
                 </Border>
             </Grid>
