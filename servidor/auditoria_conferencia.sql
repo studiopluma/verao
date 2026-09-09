@@ -62,7 +62,11 @@ with problemas as (
      where table_schema = 'public' and grantee = 'anon'
 
     union all
-    select 5, 'ANON EXECUTA FUNCAO', p.proname, ''
+    -- Atenção: função nasce executável por PUBLIC, e anon é membro de
+    --    PUBLIC. Revogar "from anon" não resolve; tem de ser "from public".
+    select 5, 'ANON EXECUTA FUNCAO', p.proname,
+           case when has_function_privilege('public', p.oid, 'execute')
+                then 'herdado de PUBLIC' else 'concedido direto ao anon' end
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
 
@@ -75,12 +79,15 @@ with problemas as (
      where n.nspname = 'public' and p.prosecdef
        and coalesce(array_to_string(p.proconfig, ','), '') not like '%search_path%'
 
-    -- 7. Tabela sem empresa_id. Nem toda precisa ter — "removido" e
-    --    "bloqueio" têm razão própria — mas cada exceção deve ser consciente.
+    -- 7. Tabela sem empresa_id. Nem toda precisa ter, e as exceções estão
+    --    listadas aqui de propósito: "empresa" porque o id dela JÁ é a
+    --    empresa, "perfil" e "convite" porque têm política própria, e as do
+    --    Supabase, que não são nossas. Exceção nova tem de aparecer.
     union all
     select 7, 'SEM COLUNA empresa_id', t.tablename, ''
       from pg_tables t
      where t.schemaname = 'public'
+       and t.tablename not in ('empresa', 'perfil', 'convite', 'removido', 'bloqueio')
        and not exists (select 1 from information_schema.columns c
                         where c.table_schema = 'public' and c.table_name = t.tablename
                           and c.column_name = 'empresa_id')
