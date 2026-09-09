@@ -2,9 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
-using GEA.App;
-using GEA.App.ViewModels;
-using GEA.App.Views;
+using Verao.App;
+using Verao.App.ViewModels;
+using Verao.App.Views;
 
 var falhas = new List<string>();
 void Ok(string caso, bool cond, object? det = null)

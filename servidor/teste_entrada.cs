@@ -1,5 +1,5 @@
-using GEA.App.ViewModels;
-using GEA.Data.Servidor;
+using Verao.App.ViewModels;
+using Verao.Data.Servidor;
 
 var falhas = new List<string>();
 void Ok(string caso, bool cond, object? det = null)

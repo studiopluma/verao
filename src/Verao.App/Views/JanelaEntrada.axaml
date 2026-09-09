@@ -1,0 +1,164 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Verao.App.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="460" d:DesignHeight="620"
+        x:Class="Verao.App.Views.JanelaEntrada"
+        x:DataType="vm:EntradaViewModel"
+        Title="Verão"
+        Icon="/Assets/verao.ico"
+        Width="460" Height="620"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Fundo}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        WindowDecorations="BorderOnly">
+
+    <Design.DataContext>
+        <vm:EntradaViewModel />
+    </Design.DataContext>
+
+    <Panel>
+
+        <DockPanel>
+
+            <!-- Barra de título própria: só arrastar e fechar. -->
+            <Border DockPanel.Dock="Top" Height="42" Background="Transparent"
+                    PointerPressed="TitleBar_PointerPressed">
+                <Button Classes="caption" HorizontalAlignment="Right"
+                        Margin="0,0,10,0" Click="Fechar_Click"
+                        ToolTip.Tip="Fechar">
+                    <Path Data="M 0,0 L 10,10 M 10,0 L 0,10" />
+                </Button>
+            </Border>
+
+            <Grid Margin="34,0,34,34" RowDefinitions="Auto,*">
+
+                <!-- ===== Marca ===== -->
+                <StackPanel Grid.Row="0" Spacing="14" Margin="0,6,0,22">
+                    <Border Classes="bento accent"
+                            Width="62" Height="62" CornerRadius="20" Padding="0"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="Verão" FontSize="18" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding Titulo}" Classes="tituloModulo"
+                                   Foreground="{DynamicResource Texto}" />
+                        <TextBlock Text="{Binding Subtitulo}" FontSize="13"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Texto2}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- ===== Formulário ===== -->
+                <Border Grid.Row="1" Classes="bento" Padding="24,22">
+                    <DockPanel>
+
+                        <!-- Rodapé fica preso embaixo; o miolo respira acima. -->
+                        <StackPanel DockPanel.Dock="Bottom" Spacing="12">
+
+                            <Border Classes="bento" Padding="12,9"
+                                    Background="{DynamicResource MarcaSuave}"
+                                    BorderThickness="0"
+                                    IsVisible="{Binding TemRecado}">
+                                <TextBlock Text="{Binding Recado}" TextWrapping="Wrap"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource MarcaForte}" />
+                            </Border>
+
+                            <Button Classes="primario"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center"
+                                    Height="42"
+                                    IsEnabled="{Binding !Ocupado}"
+                                    Content="{Binding TextoBotao}"
+                                    Click="Confirmar_Click" />
+
+                            <Button Classes="link"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{Binding MostrandoConta}"
+                                    Content="{Binding TextoAlternar}"
+                                    Click="Alternar_Click" />
+
+                            <CheckBox Classes="chipClaro"
+                                      HorizontalAlignment="Center"
+                                      IsVisible="{Binding MostrandoEscritorio}"
+                                      Content="Recebi um convite"
+                                      IsChecked="{Binding TemConvite, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="16" VerticalAlignment="Top">
+
+                            <!-- ===== Conta ===== -->
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoConta}">
+                                <TextBlock Classes="rotulo" Text="E-MAIL" />
+                                <TextBox Classes="campo" Text="{Binding Email, Mode=TwoWay}"
+                                         PlaceholderText="voce@escritorio.com.br"
+                                         KeyDown="Campo_KeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoConta}">
+                                <TextBlock Classes="rotulo" Text="SENHA" />
+                                <TextBox Classes="campo" Text="{Binding Senha, Mode=TwoWay}"
+                                         PasswordChar="•" RevealPassword="False"
+                                         KeyDown="Campo_KeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoCadastro}">
+                                <TextBlock Classes="rotulo" Text="REPITA A SENHA" />
+                                <TextBox Classes="campo" Text="{Binding SenhaRepetida, Mode=TwoWay}"
+                                         PasswordChar="•" RevealPassword="False"
+                                         KeyDown="Campo_KeyDown" />
+                                <TextBlock Classes="dica" Text="Pelo menos 8 caracteres." />
+                            </StackPanel>
+
+                            <!-- ===== Escritório ===== -->
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoEscritorio}">
+                                <TextBlock Classes="rotulo" Text="SEU NOME" />
+                                <TextBox Classes="campo" Text="{Binding NomeUsuario, Mode=TwoWay}"
+                                         PlaceholderText="Como aparece para a equipe"
+                                         KeyDown="Campo_KeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoNovoEscritorio}">
+                                <TextBlock Classes="rotulo" Text="NOME DO ESCRITÓRIO" />
+                                <TextBox Classes="campo" Text="{Binding NomeEscritorio, Mode=TwoWay}"
+                                         PlaceholderText="Escritório de Exemplo"
+                                         KeyDown="Campo_KeyDown" />
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,12,110"
+                                  IsVisible="{Binding MostrandoNovoEscritorio}">
+                                <StackPanel Grid.Column="0" Spacing="6">
+                                    <TextBlock Classes="rotulo" Text="CNPJ" />
+                                    <TextBox Classes="campo" Text="{Binding Cnpj, Mode=TwoWay}"
+                                             PlaceholderText="opcional"
+                                             KeyDown="Campo_KeyDown" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Spacing="6">
+                                    <TextBlock Classes="rotulo" Text="MOEDA" />
+                                    <ComboBox Classes="campo" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding Moedas}"
+                                              SelectedItem="{Binding Moeda, Mode=TwoWay}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Spacing="6" IsVisible="{Binding MostrandoConvite}">
+                                <TextBlock Classes="rotulo" Text="CÓDIGO DO CONVITE" />
+                                <TextBox Classes="campo" Text="{Binding CodigoConvite, Mode=TwoWay}"
+                                         FontSize="12"
+                                         PlaceholderText="cole aqui o código que recebeu"
+                                         KeyDown="Campo_KeyDown" />
+                            </StackPanel>
+
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </DockPanel>
+    </Panel>
+</Window>

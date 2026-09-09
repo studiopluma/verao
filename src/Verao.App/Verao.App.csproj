@@ -1,0 +1,64 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Identidade do programa: o executável se chama Verao.exe e o Windows
+         mostra estes dados nas propriedades do arquivo. O nome sem acento é
+         de propósito — é ele que vira nome de arquivo, de assembly e de
+         recurso (avares://Verao/), e acento nesses lugares só dá trabalho. -->
+    <AssemblyName>Verao</AssemblyName>
+    <ApplicationIcon>Assets\verao.ico</ApplicationIcon>
+    <Product>Verão — o aplicativo do escritório</Product>
+    <Company>Studio Pluma</Company>
+    <Authors>Mayckon Vares</Authors>
+    <Version>0.5.0</Version>
+    <FileVersion>0.5.0.0</FileVersion>
+    <AssemblyVersion>0.5.0.0</AssemblyVersion>
+
+    <!-- Só carrega as traduções que o aplicativo usa, em vez das dezenas que
+         vêm nas bibliotecas. Reduz o tamanho sem efeito colateral. -->
+    <SatelliteResourceLanguages>pt-BR;en</SatelliteResourceLanguages>
+
+    <!-- As opções de publicação não ficam aqui de propósito: se ficassem, todo
+         "dotnet run" durante o desenvolvimento passaria a montar o pacote
+         completo e demoraria muito. Elas vivem em publicar.ps1. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Models\" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.1" />
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+      <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
+      <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Verao.Core\Verao.Core.csproj" />
+    <ProjectReference Include="..\Verao.Data\Verao.Data.csproj" />
+  </ItemGroup>
+
+  <!--
+    As bibliotecas nativas de desenho trazem arquivos .pdb de depuração com
+    mais de 100 MB somados. Não servem para nada em uso normal, então saem
+    do pacote publicado.
+  -->
+  <Target Name="RemoverSimbolosNativos" AfterTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

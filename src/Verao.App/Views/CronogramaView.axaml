@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:modelos="using:Verao.Core.Modelos"
+             xmlns:views="using:Verao.App.Views"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="Verao.App.Views.CronogramaView"
+             x:DataType="vm:CronogramaViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Cronograma" Classes="tituloModulo" />
+                    <TextBlock Text="{Binding PeriodoTexto}"
+                               FontSize="12" Margin="0,6,0,0"
+                               Foreground="{DynamicResource SobreMarcaFraca}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Spacing="9" VerticalAlignment="Center">
+
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                        <CheckBox Classes="chipSituacao" Content="Semana"
+                                  IsChecked="{Binding EhSemana, Mode=OneWay}"
+                                  Command="{Binding DefinirPeriodoCommand}" CommandParameter="semana" />
+                        <CheckBox Classes="chipSituacao" Content="Mês"
+                                  IsChecked="{Binding EhMes, Mode=OneWay}"
+                                  Command="{Binding DefinirPeriodoCommand}" CommandParameter="mes" />
+                        <CheckBox Classes="chipSituacao" Content="Ano"
+                                  IsChecked="{Binding EhAno, Mode=OneWay}"
+                                  Command="{Binding DefinirPeriodoCommand}" CommandParameter="ano" />
+                        <CheckBox Classes="chipSituacao" Content="Projeto inteiro"
+                                  IsChecked="{Binding EhProjeto, Mode=OneWay}"
+                                  Command="{Binding DefinirPeriodoCommand}" CommandParameter="projeto" />
+
+                        <Button Classes="ghost navegar" Content="◀"
+                                ToolTip.Tip="Período anterior"
+                                IsVisible="{Binding PodeAndar}"
+                                Command="{Binding RecuarCommand}" />
+                        <Button Classes="ghost navegar" Content="▶"
+                                ToolTip.Tip="Próximo período"
+                                IsVisible="{Binding PodeAndar}"
+                                Command="{Binding AvancarCommand}" />
+                    </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                    <Border Background="{DynamicResource MarcaVeu}" CornerRadius="8" Padding="12,7"
+                            IsVisible="{Binding TemAtrasadas}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <TextBlock Text="{Binding Atrasadas}" FontWeight="Bold" FontSize="12" />
+                            <TextBlock Text="empurrando a cadeia" FontSize="12"
+                                       Foreground="{DynamicResource SobreMarcaFraca}" />
+                        </StackPanel>
+                    </Border>
+
+                    <ComboBox Classes="filtro" MinWidth="176"
+                              ItemsSource="{Binding FiltroProjetos}"
+                              SelectedItem="{Binding ProjetoFiltrado, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="modelos:Projeto">
+                                <TextBlock Classes="itemFiltro" Text="{Binding Nome}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Panel>
+
+            <Border Classes="bento" Margin="0,0,18,18" Padding="40"
+                    IsVisible="{Binding !TemBarras}" VerticalAlignment="Top">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nada para mostrar" Classes="tituloSecao"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Crie tarefas com início e duração para o cronograma tomar forma."
+                               FontSize="12.5" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Texto2}" />
+                </StackPanel>
+            </Border>
+
+            <!-- O gráfico: o mesmo controle usado no cronograma do template -->
+            <views:Gantt Margin="0,0,18,18" />
+
+            <!-- Painel de edição, o mesmo componente usado no quadro -->
+            <Panel IsVisible="{Binding PainelAberto}">
+                <Border Background="#26000000" PointerPressed="Veu_PointerPressed" />
+                <views:EdicaoTarefaView x:Name="Painel" DataContext="{Binding Edicao}" />
+            </Panel>
+        </Panel>
+    </DockPanel>
+</UserControl>

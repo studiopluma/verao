@@ -1,0 +1,116 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Verao.App"
+             xmlns:conv="using:Verao.App.Conversores"
+             x:Class="Verao.App.App"
+             RequestedThemeVariant="Light">
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <!-- Tipografia -->
+            <conv:Menos x:Key="Menos" />
+
+            <!-- Três famílias, três serviços. A Poppins que estava aqui é
+                 geométrica: círculos perfeitos, largura constante, fria. O
+                 alvo é o oposto — letra que ainda lembra o movimento da mão.
+
+                   FontUi      Lexend, para tudo que se lê de relance
+                   FontTitulo  Crimson Pro, serifa de livro, só em título
+                   FontNumero  IBM Plex Mono, algarismo de largura fixa —
+                               é o que faz coluna de valor e de prazo
+                               alinhar sozinha, sem tabulação
+
+                 As três estão embutidas no executável (Assets/Fonts), com
+                 as licenças OFL ao lado. Nada é baixado em uso. -->
+            <FontFamily x:Key="FontUi">avares://Verao/Assets/Fonts#Lexend</FontFamily>
+            <FontFamily x:Key="FontTitulo">avares://Verao/Assets/Fonts#Crimson Pro</FontFamily>
+            <FontFamily x:Key="FontNumero">avares://Verao/Assets/Fonts#IBM Plex Mono</FontFamily>
+
+            <!-- Altura única do cabeçalho: alinha o cartão da barra lateral
+                 com o cartão de título do módulo, do lado direito. -->
+            <x:Double x:Key="AlturaCabecalho">96</x:Double>
+
+            <!-- ======================================================
+                 A paleta do Verão.
+
+                 Regra: nenhuma cor nova nasce fora daqui. Se uma tela
+                 precisa de um tom que não está nesta lista, ou ela está
+                 usando o token errado, ou falta um token — e aí ele entra
+                 aqui, com nome e com o contraste medido.
+
+                 Todos os números entre parênteses são a razão de contraste
+                 (WCAG 2.1). Texto pequeno precisa de 4,5:1. Nenhum valor
+                 abaixo disso carrega informação.
+                 ====================================================== -->
+
+            <!-- Superfícies: do papel para a frente -->
+            <SolidColorBrush x:Key="Fundo"          Color="#F6F3EE" />
+            <SolidColorBrush x:Key="Superficie"     Color="#FFFCF7" />
+            <SolidColorBrush x:Key="SuperficieAlta" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="Linha"          Color="#E7E0D8" />
+            <SolidColorBrush x:Key="LinhaForte"     Color="#978B82" /><!-- polegar da rolagem, borda ao passar o mouse (3,0) -->
+            <SolidColorBrush x:Key="Realce"         Color="#EFEBE6" /><!-- passar o mouse em superfície neutra -->
+
+            <!-- Texto: três níveis, todos legíveis -->
+            <SolidColorBrush x:Key="Texto"          Color="#1F1B18" /><!-- 15,4:1 -->
+            <SolidColorBrush x:Key="Texto2"         Color="#58514B" /><!--  7,1:1 -->
+            <SolidColorBrush x:Key="Texto3"         Color="#776C63" /><!--  4,6:1 -->
+
+            <!-- Marca: terracota de fim de tarde.
+                 Um tom só serve de traço, de texto e de preenchimento: nas
+                 três funções ele passa (4,5 sobre o Fundo, branco 5,0 em
+                 cima). O que não cabe no mesmo tom é o texto sobre a
+                 MarcaSuave — e é só para isso que existe o MarcaForte, que
+                 também é o mouse em cima. -->
+            <SolidColorBrush x:Key="Marca"          Color="#A65B44" /><!-- 4,5 no Fundo · branco 5,0 -->
+            <SolidColorBrush x:Key="MarcaForte"     Color="#8A4736" /><!-- 5,6 na MarcaSuave; mouse em cima -->
+            <SolidColorBrush x:Key="MarcaSuave"     Color="#F3E4DE" />
+            <SolidColorBrush x:Key="SobreMarca"     Color="#FFFFFF" />
+            <!-- Quase branco, e é o mais escuro que ainda passa em cima da Marca.
+                 Com o terracota neste tom não sobra faixa para um subtítulo
+                 visivelmente mais fraco: o que separa o subtítulo do título
+                 aqui é o tamanho e o peso, não a cor. -->
+            <SolidColorBrush x:Key="SobreMarcaFraca" Color="#F8F2F0" /><!-- 4,5 na Marca -->
+
+            <!-- Dentro de um bloco de Marca: campos, botões fantasma e selos.
+                 Eram véus de branco. Não podem voltar como véus opacos: um
+                 terracota que aguenta texto branco não tem espaço acima dele
+                 para clarear sem apagar o branco. Então descem em vez de
+                 subir — são o mesmo terracota, mais fundo. -->
+            <SolidColorBrush x:Key="MarcaVeu"       Color="#7E4331" /><!-- branco 7,7 -->
+            <SolidColorBrush x:Key="MarcaVeu2"      Color="#6E3A2A" /><!-- o mesmo, com o mouse em cima -->
+            <SolidColorBrush x:Key="MarcaVeuLinha"  Color="#CE9E8D" /><!-- borda desses campos (3,3) -->
+
+            <!-- Significado: o que era terracota demais.
+                 Atraso é Alerta, não é a marca. -->
+            <SolidColorBrush x:Key="Alerta"         Color="#9E3B4E" /><!-- 5,9 -->
+            <SolidColorBrush x:Key="AlertaSuave"    Color="#F6E4E7" />
+            <SolidColorBrush x:Key="Atencao"        Color="#8B6A27" /><!-- 4,5 -->
+            <SolidColorBrush x:Key="Bom"            Color="#59775D" /><!-- 4,5 -->
+
+            <!-- Hachura diagonal dos dias sem trabalho -->
+            <DrawingBrush x:Key="Hachura"
+                          TileMode="Tile"
+                          SourceRect="0,0,7,7"
+                          DestinationRect="0,0,7,7"
+                          Stretch="None">
+                <DrawingBrush.Drawing>
+                    <GeometryDrawing Geometry="M -1,8 L 8,-1">
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="#96BFB2A6" Thickness="2" />
+                        </GeometryDrawing.Pen>
+                    </GeometryDrawing>
+                </DrawingBrush.Drawing>
+            </DrawingBrush>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Verao/Themes/Shell.axaml" />
+    </Application.Styles>
+</Application>

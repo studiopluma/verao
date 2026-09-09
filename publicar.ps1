@@ -1,5 +1,5 @@
-<#
-    Gera o GEA.exe e, se quiser, cria o atalho na área de trabalho.
+﻿<#
+    Gera o Verao.exe e, se quiser, cria o atalho na área de trabalho.
 
     Uso:
         .\publicar.ps1                 gera o executável
@@ -7,7 +7,7 @@
         .\publicar.ps1 -Leve           gera uma versão pequena, que exige
                                        o .NET 10 instalado na máquina
 
-    O resultado fica em  publicado\GEA.exe
+    O resultado fica em  publicado\Verao.exe
 #>
 
 param(
@@ -18,11 +18,11 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $raiz    = $PSScriptRoot
-$projeto = Join-Path $raiz 'src\GEA.App\GEA.App.csproj'
+$projeto = Join-Path $raiz 'src\Verao.App\Verao.App.csproj'
 $destino = Join-Path $raiz 'publicado'
 
 Write-Host ''
-Write-Host '  Publicando o GEA...' -ForegroundColor DarkYellow
+Write-Host '  Publicando o Verão...' -ForegroundColor DarkYellow
 Write-Host ''
 
 if (Test-Path $destino) {
@@ -58,7 +58,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-$exe = Join-Path $destino 'GEA.exe'
+$exe = Join-Path $destino 'Verao.exe'
 $tamanho = [math]::Round((Get-Item $exe).Length / 1MB, 1)
 
 Write-Host ''
@@ -66,19 +66,19 @@ Write-Host "  Pronto: $exe  ($tamanho MB)" -ForegroundColor Green
 
 if ($Atalho) {
     $area = [Environment]::GetFolderPath('Desktop')
-    $link = Join-Path $area 'GEA.lnk'
+    $link = Join-Path $area 'Verao.lnk'
 
     $shell = New-Object -ComObject WScript.Shell
     $atalhoObj = $shell.CreateShortcut($link)
     $atalhoObj.TargetPath = $exe
     $atalhoObj.WorkingDirectory = $destino
     $atalhoObj.IconLocation = $exe
-    $atalhoObj.Description = 'GEA — Gestão de Escritório de Arquitetura'
+    $atalhoObj.Description = 'Verão — o aplicativo do escritório'
     $atalhoObj.Save()
 
     Write-Host "  Atalho criado em: $link" -ForegroundColor Green
 }
 
 Write-Host ''
-Write-Host '  Seus dados continuam em %APPDATA%\GEA\gea.db — publicar não os toca.' -ForegroundColor DarkGray
+Write-Host '  Seus dados continuam em %APPDATA%\Verao — publicar não os toca.' -ForegroundColor DarkGray
 Write-Host ''

@@ -1,5 +1,5 @@
-using GEA.Data;
-using GEA.Data.Servidor;
+using Verao.Data;
+using Verao.Data.Servidor;
 
 var falhas = new List<string>();
 void Ok(string caso, bool cond, object? det = null)
@@ -77,7 +77,7 @@ Ok("mesma quantidade de itens",
 Ok("nenhuma tarefa em comum entre as duas",
    !copia.Select(t => t.Id).Intersect(tarefasArq.Select(t => t.Id)).Any());
 
-repo.SalvarTarefaDoModelo(new GEA.Core.Modelos.ModeloTarefa
+repo.SalvarTarefaDoModelo(new Verao.Core.Modelos.ModeloTarefa
 {
     Id = copia[0].Id, ModeloId = copiaId, Etapa = copia[0].Etapa,
     Titulo = "Alterado só na cópia", DuracaoDias = 9, Ordem = copia[0].Ordem
@@ -88,7 +88,7 @@ Ok("mexer na cópia não mexe no original",
 
 Console.WriteLine("\n=== A corrente sobrevive à cópia ===");
 var t0 = tarefasArq[0]; var t1 = tarefasArq[1];
-repo.SalvarTarefaDoModelo(new GEA.Core.Modelos.ModeloTarefa
+repo.SalvarTarefaDoModelo(new Verao.Core.Modelos.ModeloTarefa
 {
     Id = t1.Id, ModeloId = arq.Id, Etapa = t1.Etapa, Titulo = t1.Titulo,
     DuracaoDias = 5, DependeDe = t0.Id, Ordem = t1.Ordem
