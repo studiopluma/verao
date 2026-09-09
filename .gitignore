@@ -23,3 +23,8 @@ publicado/
 # Telas capturadas pela .previa. A ferramenta é versionada; a saída dela não,
 # porque se refaz em segundos e envelhece a cada mudança de estilo.
 capturas/
+
+# Saída de terminal redirecionada para arquivo. Nunca é fonte, sempre é
+# resultado, e um dia vai carregar um token de sessão numa mensagem de erro.
+saida.txt
+*.log
