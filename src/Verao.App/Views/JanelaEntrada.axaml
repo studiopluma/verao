@@ -122,21 +122,47 @@
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoConta}">
                                 <TextBlock Classes="rotulo" Text="SENHA" />
                                 <TextBox Classes="campo" Text="{Binding Senha, Mode=TwoWay}"
-                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha}"
-                                         KeyDown="Campo_KeyDown" />
+                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha, Mode=TwoWay}"
+                                         KeyDown="Campo_KeyDown">
+                                    <TextBox.InnerRightContent>
+                                        <ToggleButton Classes="olho"
+                                                      Focusable="False"
+                                                      IsChecked="{Binding MostrarSenha, Mode=TwoWay}"
+                                                      ToolTip.Tip="Mostrar ou esconder a senha">
+                                            <Panel Width="17" Height="12">
+                                                <!-- A pálpebra: duas curvas que se encontram nos cantos. -->
+                                                <Path Data="M0.8,6 C4,1.4 13,1.4 16.2,6 C13,10.6 4,10.6 0.8,6 Z" />
+                                                <Path Data="M8.5,3.6 A2.4,2.4 0 1 1 8.5,8.4 A2.4,2.4 0 1 1 8.5,3.6 Z" />
+                                                <!-- O risco só aparece quando está escondida. -->
+                                                <Path Data="M2,10.8 L15,1.2"
+                                                      IsVisible="{Binding !MostrarSenha}" />
+                                            </Panel>
+                                        </ToggleButton>
+                                    </TextBox.InnerRightContent>
+                                </TextBox>
                             </StackPanel>
-
-                            <Button Classes="link" HorizontalAlignment="Left"
-                                    Padding="0" Margin="0,-8,0,0"
-                                    IsVisible="{Binding MostrandoConta}"
-                                    Content="{Binding TextoMostrarSenha}"
-                                    Click="MostrarSenha_Click" />
 
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoCadastro}">
                                 <TextBlock Classes="rotulo" Text="REPITA A SENHA" />
                                 <TextBox Classes="campo" Text="{Binding SenhaRepetida, Mode=TwoWay}"
-                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha}"
-                                         KeyDown="Campo_KeyDown" />
+                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha, Mode=TwoWay}"
+                                         KeyDown="Campo_KeyDown">
+                                    <TextBox.InnerRightContent>
+                                        <ToggleButton Classes="olho"
+                                                      Focusable="False"
+                                                      IsChecked="{Binding MostrarSenha, Mode=TwoWay}"
+                                                      ToolTip.Tip="Mostrar ou esconder a senha">
+                                            <Panel Width="17" Height="12">
+                                                <!-- A pálpebra: duas curvas que se encontram nos cantos. -->
+                                                <Path Data="M0.8,6 C4,1.4 13,1.4 16.2,6 C13,10.6 4,10.6 0.8,6 Z" />
+                                                <Path Data="M8.5,3.6 A2.4,2.4 0 1 1 8.5,8.4 A2.4,2.4 0 1 1 8.5,3.6 Z" />
+                                                <!-- O risco só aparece quando está escondida. -->
+                                                <Path Data="M2,10.8 L15,1.2"
+                                                      IsVisible="{Binding !MostrarSenha}" />
+                                            </Panel>
+                                        </ToggleButton>
+                                    </TextBox.InnerRightContent>
+                                </TextBox>
                                 <TextBlock Classes="dica" Text="Pelo menos 8 caracteres." />
                             </StackPanel>
 
@@ -164,23 +190,49 @@
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoTrocaSenha}">
                                 <TextBlock Classes="rotulo" Text="SENHA NOVA" />
                                 <TextBox Classes="campo" Text="{Binding Senha, Mode=TwoWay}"
-                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha}"
-                                         KeyDown="Campo_KeyDown" />
+                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha, Mode=TwoWay}"
+                                         KeyDown="Campo_KeyDown">
+                                    <TextBox.InnerRightContent>
+                                        <ToggleButton Classes="olho"
+                                                      Focusable="False"
+                                                      IsChecked="{Binding MostrarSenha, Mode=TwoWay}"
+                                                      ToolTip.Tip="Mostrar ou esconder a senha">
+                                            <Panel Width="17" Height="12">
+                                                <!-- A pálpebra: duas curvas que se encontram nos cantos. -->
+                                                <Path Data="M0.8,6 C4,1.4 13,1.4 16.2,6 C13,10.6 4,10.6 0.8,6 Z" />
+                                                <Path Data="M8.5,3.6 A2.4,2.4 0 1 1 8.5,8.4 A2.4,2.4 0 1 1 8.5,3.6 Z" />
+                                                <!-- O risco só aparece quando está escondida. -->
+                                                <Path Data="M2,10.8 L15,1.2"
+                                                      IsVisible="{Binding !MostrarSenha}" />
+                                            </Panel>
+                                        </ToggleButton>
+                                    </TextBox.InnerRightContent>
+                                </TextBox>
                             </StackPanel>
 
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoTrocaSenha}">
                                 <TextBlock Classes="rotulo" Text="REPITA A SENHA NOVA" />
                                 <TextBox Classes="campo" Text="{Binding SenhaRepetida, Mode=TwoWay}"
-                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha}"
-                                         KeyDown="Campo_KeyDown" />
+                                         PasswordChar="•" RevealPassword="{Binding MostrarSenha, Mode=TwoWay}"
+                                         KeyDown="Campo_KeyDown">
+                                    <TextBox.InnerRightContent>
+                                        <ToggleButton Classes="olho"
+                                                      Focusable="False"
+                                                      IsChecked="{Binding MostrarSenha, Mode=TwoWay}"
+                                                      ToolTip.Tip="Mostrar ou esconder a senha">
+                                            <Panel Width="17" Height="12">
+                                                <!-- A pálpebra: duas curvas que se encontram nos cantos. -->
+                                                <Path Data="M0.8,6 C4,1.4 13,1.4 16.2,6 C13,10.6 4,10.6 0.8,6 Z" />
+                                                <Path Data="M8.5,3.6 A2.4,2.4 0 1 1 8.5,8.4 A2.4,2.4 0 1 1 8.5,3.6 Z" />
+                                                <!-- O risco só aparece quando está escondida. -->
+                                                <Path Data="M2,10.8 L15,1.2"
+                                                      IsVisible="{Binding !MostrarSenha}" />
+                                            </Panel>
+                                        </ToggleButton>
+                                    </TextBox.InnerRightContent>
+                                </TextBox>
                                 <TextBlock Classes="dica" Text="Pelo menos 8 caracteres." />
                             </StackPanel>
-
-                            <Button Classes="link" HorizontalAlignment="Left"
-                                    Padding="0" Margin="0,-8,0,0"
-                                    IsVisible="{Binding MostrandoTrocaSenha}"
-                                    Content="{Binding TextoMostrarSenha}"
-                                    Click="MostrarSenha_Click" />
 
                             <!-- ===== Escritório ===== -->
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoEscritorio}">

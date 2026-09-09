@@ -664,6 +664,52 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
+    <!-- ===== Olho de revelar senha =====
+         Mora dentro do campo (InnerRightContent), encostado na borda direita.
+         É ToggleButton e não Button porque o estado é do olho: aberto quer
+         dizer "estou mostrando", e quem olha entende sem ler nada. -->
+    <Style Selector="ToggleButton.olho">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="7,0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto3}" />
+    </Style>
+
+    <Style Selector="ToggleButton.olho:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ToggleButton.olho:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ToggleButton.olho:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
+    </Style>
+
+    <Style Selector="ToggleButton.olho:checked">
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
+    </Style>
+
+    <Style Selector="ToggleButton.olho Path">
+        <Setter Property="Stroke" Value="{DynamicResource Texto3}" />
+        <Setter Property="StrokeThickness" Value="1.4" />
+        <Setter Property="Fill" Value="Transparent" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+
+    <Style Selector="ToggleButton.olho:pointerover Path">
+        <Setter Property="Stroke" Value="{DynamicResource Marca}" />
+    </Style>
+
+    <Style Selector="ToggleButton.olho:checked Path">
+        <Setter Property="Stroke" Value="{DynamicResource Marca}" />
+    </Style>
+
     <!-- Prioridade: três botões que se comportam como um seletor -->
     <Style Selector="RadioButton.nivel">
         <Setter Property="FontSize" Value="12" />

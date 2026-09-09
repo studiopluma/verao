@@ -101,12 +101,11 @@ public partial class EntradaViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool MostrarSenha { get; set; }
 
-    public string TextoMostrarSenha => MostrarSenha ? "Ocultar senha" : "Mostrar senha";
-
-    partial void OnMostrarSenhaChanged(bool value) =>
-        OnPropertyChanged(nameof(TextoMostrarSenha));
-
-    public void AlternarMostrarSenha() => MostrarSenha = !MostrarSenha;
+    // Sem "AlternarMostrarSenha": quem alterna é o próprio olho, ligado em
+    // mão dupla. Foi essa ligação que consertou o defeito de o botão dizer
+    // "estou mostrando" com a senha já escondida — o campo desliga o revelar
+    // sozinho ao perder o foco (OnLostFocus, no Avalonia), e em mão única a
+    // tela obedecia enquanto o botão continuava afirmando o contrário.
 
     public string[] Moedas { get; } = ["BRL", "USD", "EUR", "GBP"];
 
