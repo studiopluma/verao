@@ -18,11 +18,16 @@ namespace Verao.App;
 public static class Atualizador
 {
     /// <summary>
-    /// Onde moram as versões. Fica aqui e não escondido no código de partida
-    /// porque um dia muda de endereço, e mudar não pode exigir recompilar
-    /// tudo — o mesmo motivo do arquivo de servidor.
+    /// Onde moram as versões.
+    ///
+    /// É um subdomínio, e não uma pasta em studiopluma.org, por três razões:
+    /// os arquivos ficam na raiz do site (que é como a hospedagem recebe uma
+    /// pasta arrastada), a raiz do domínio continua livre para o site do
+    /// estúdio, e o registro de DNS vira um CNAME simples em "verao" — que
+    /// não encosta no e-mail do Google nem nos registros de envio do Resend
+    /// que moram no mesmo domínio.
     /// </summary>
-    public const string Endereco = "https://studiopluma.org/verao/";
+    public const string Endereco = "https://verao.studiopluma.org/";
 
     /// <summary>
     /// Roda antes de qualquer janela existir.

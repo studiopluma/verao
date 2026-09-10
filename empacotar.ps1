@@ -85,7 +85,7 @@ $pagina = Join-Path $destino 'index.html'
 Write-Host ''
 Write-Host "  Pronto: $destino" -ForegroundColor Green
 Write-Host ''
-Write-Host '  Suba a pasta INTEIRA para https://studiopluma.org/verao/' -ForegroundColor Gray
+Write-Host '  Suba a pasta INTEIRA para https://verao.studiopluma.org' -ForegroundColor Gray
 Write-Host '  Nela vao a pagina de download, o Setup.exe e os arquivos que o' -ForegroundColor Gray
 Write-Host '  aplicativo instalado procura sozinho para se atualizar.' -ForegroundColor Gray
 Write-Host '  Subir so o Setup.exe faz a pagina funcionar e ninguem atualizar.' -ForegroundColor Gray
