@@ -70,11 +70,23 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+# A pagina de download mora junto do que ela oferece. Assim "subir a pasta"
+# publica o site e o canal de atualizacao de uma vez so, e nunca ha uma
+# pagina anunciando uma versao que nao esta la.
+Copy-Item (Join-Path $raiz 'site\index.html') $destino -Force
+
+# O numero da versao aparece na pagina; atualiza junto para nao mentir.
+$pagina = Join-Path $destino 'index.html'
+(Get-Content $pagina -Raw -Encoding UTF8) `
+    -replace 'Vers&atilde;o [0-9]+\.[0-9]+\.[0-9]+', "Versão $Versao" `
+    -replace 'Versão [0-9]+\.[0-9]+\.[0-9]+', "Versão $Versao" |
+    Set-Content $pagina -Encoding UTF8 -NoNewline
+
 Write-Host ''
 Write-Host "  Pronto: $destino" -ForegroundColor Green
 Write-Host ''
 Write-Host '  Suba a pasta INTEIRA para https://studiopluma.org/verao/' -ForegroundColor Gray
-Write-Host '  O Setup.exe e o que as pessoas baixam na primeira vez.' -ForegroundColor Gray
-Write-Host '  Os outros arquivos sao o que o aplicativo instalado procura' -ForegroundColor Gray
-Write-Host '  sozinho para se atualizar -- sem eles, ninguem atualiza.' -ForegroundColor Gray
+Write-Host '  Nela vao a pagina de download, o Setup.exe e os arquivos que o' -ForegroundColor Gray
+Write-Host '  aplicativo instalado procura sozinho para se atualizar.' -ForegroundColor Gray
+Write-Host '  Subir so o Setup.exe faz a pagina funcionar e ninguem atualizar.' -ForegroundColor Gray
 Write-Host ''
