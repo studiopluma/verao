@@ -114,6 +114,10 @@ public partial class App : Application
 
         _abertura.ComecarCiclo();
 
+        // Procura versão nova em segundo plano. Não interrompe nada: o que
+        // for baixado entra em vigor na próxima abertura.
+        _ = Atualizador.ProcurarAsync();
+
         desktop.MainWindow = principal;
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
 

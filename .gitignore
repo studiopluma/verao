@@ -28,3 +28,7 @@ capturas/
 # resultado, e um dia vai carregar um token de sessão numa mensagem de erro.
 saida.txt
 *.log
+
+# Lançamentos gerados pelo empacotar.ps1. São resultado, não fonte: o que
+# vale é o que está na web, e refazer é um comando.
+lancamentos/
