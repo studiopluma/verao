@@ -79,6 +79,15 @@ with problemas as (
      where n.nspname = 'public' and p.prosecdef
        and coalesce(array_to_string(p.proconfig, ','), '') not like '%search_path%'
 
+    -- 6b. Quem pode escrever na coluna que decide quem manda. Só as funções
+    --     "security definer" deveriam; se "authenticated" aparecer aqui,
+    --     qualquer pessoa do escritório se promove a administradora.
+    union all
+    select 6, 'PODE ESCREVER EM perfil.admin', grantee, privilege_type
+      from information_schema.column_privileges
+     where table_name = 'perfil' and column_name = 'admin'
+       and grantee in ('authenticated', 'anon', 'public')
+
     -- 7. Tabela sem empresa_id. Nem toda precisa ter, e as exceções estão
     --    listadas aqui de propósito: "empresa" porque o id dela JÁ é a
     --    empresa, "perfil" e "convite" porque têm política própria, e as do

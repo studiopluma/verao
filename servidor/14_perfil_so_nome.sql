@@ -1,0 +1,47 @@
+-- ============================================================================
+--  O perfil deixa de poder promover a si mesmo
+--
+--  O QUE FOI ENCONTRADO
+--
+--  A política "perfil_alterar" deixa cada pessoa alterar a própria linha, e a
+--  permissão de update valia para TODAS as colunas — inclusive "admin".
+--  Bastava uma requisição direta ao servidor, sem passar pelo aplicativo:
+--
+--      PATCH /rest/v1/perfil?id=eq.<o próprio id>   {"admin": true}
+--
+--  A política aprova: é a própria linha e a empresa não mudou. Quem entrou
+--  por convite, e nasce sem privilégio, virava administrador sozinho.
+--
+--  POR QUE IMPORTA
+--
+--  Ser administrador dá o direito de convidar gente para o escritório e de
+--  alterar os dados da empresa. E vai dar mais: a decisão desta semana é que
+--  as horas dos outros e o valor ganho por hora sejam vistos só por quem
+--  administra. Essas funções ficariam apoiadas num muro que qualquer pessoa
+--  da equipe pula.
+--
+--  Não é falha de estranho: é preciso já ser do escritório. Mas "só quem é de
+--  casa consegue" não é controle de acesso — é confiança, e confiança não
+--  precisa de coluna no banco para existir.
+--
+--  A CORREÇÃO
+--
+--  Permissão por coluna. O aplicativo só altera o nome do perfil (é o campo
+--  "SEU NOME" em Configurações); todo o resto passa a ser recusado pelo
+--  próprio PostgreSQL, antes de a política ser consultada.
+--
+--  As funções criar_empresa e aceitar_convite continuam gravando "admin"
+--  normalmente: elas são "security definer" e rodam com o poder de quem as
+--  criou, não com o de quem chamou.
+-- ============================================================================
+
+revoke update on perfil from authenticated;
+grant update (nome) on perfil to authenticated;
+
+-- ---------------------------------------------------------------------------
+--  Conferência: com a permissão por coluna, isto tem de devolver só "nome".
+-- ---------------------------------------------------------------------------
+-- select column_name
+--   from information_schema.column_privileges
+--  where table_name = 'perfil' and grantee = 'authenticated'
+--    and privilege_type = 'UPDATE';

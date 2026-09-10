@@ -30,6 +30,7 @@ correspondente falha em silêncio no sincronismo, que é o pior jeito de falhar.
    - `11_modelos.sql`
    - `12_tempo.sql`
    - `13_fechar_funcoes.sql`
+   - `14_perfil_so_nome.sql`
 
    O `04_conferencia.sql` não altera nada: só mostra se as proteções estão no
    lugar. O `07_limpar_testes.sql` remove as contas de teste depois.
