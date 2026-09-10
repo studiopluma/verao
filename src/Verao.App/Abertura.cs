@@ -37,7 +37,12 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
         if (Sessao.EmpresaId is not { } empresa)
             throw new InvalidOperationException("Não há escritório aberto.");
 
-        var banco = new Banco(arquivoEspelho ?? Banco.CaminhoDoEspelho(empresa));
+        // Banco.DoEscritorio busca a chave desta máquina e converte o arquivo
+        // se ele ainda estiver aberto, de uma versão anterior à cifra. O
+        // caminho alternativo é dos testes, que usam banco descartável.
+        var banco = arquivoEspelho is null
+            ? Banco.DoEscritorio(empresa)
+            : new Banco(arquivoEspelho);
         using (var con = banco.Abrir()) EsquemaEspelho.Criar(con);
 
         Repositorio = new Repositorio(banco);

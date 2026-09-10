@@ -11,10 +11,37 @@ public sealed class Banco
 {
     public string Caminho { get; }
 
-    public Banco(string? caminho = null)
+    /// <summary>
+    /// Chave do arquivo. Nula quer dizer banco aberto, sem cifra — é o caso
+    /// dos bancos descartáveis dos testes e do pré-visualizador do editor,
+    /// que não guardam dado de ninguém.
+    /// </summary>
+    private readonly string? _chave;
+
+    public Banco(string? caminho = null, string? chave = null)
     {
         Caminho = caminho ?? CaminhoAntigo();
+        _chave = chave;
         Directory.CreateDirectory(Path.GetDirectoryName(Caminho)!);
+    }
+
+    /// <summary>
+    /// O espelho de um escritório, cifrado com a chave desta máquina.
+    ///
+    /// Se o arquivo existir aberto — de uma versão anterior à cifra — ele é
+    /// convertido aqui, uma vez, sem perder nada. Isso importa: o espelho
+    /// carrega a fila de alterações que ainda não subiram, e apagá-lo perderia
+    /// o trabalho de quem editou sem internet.
+    /// </summary>
+    public static Banco DoEscritorio(Guid empresaId)
+    {
+        var caminho = CaminhoDoEspelho(empresaId);
+        var chave = ChaveDoEspelho.Obter(empresaId);
+
+        if (chave is not null)
+            Cifra.ConverterSePreciso(caminho, chave);
+
+        return new Banco(caminho, chave);
     }
 
     /// <summary>
@@ -34,7 +61,7 @@ public sealed class Banco
 
     public SqliteConnection Abrir()
     {
-        var con = new SqliteConnection($"Data Source={Caminho}");
+        var con = new SqliteConnection(Cifra.TextoDeConexao(Caminho, _chave));
         con.Open();
 
         using var cmd = con.CreateCommand();

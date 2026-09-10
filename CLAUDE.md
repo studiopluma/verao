@@ -661,3 +661,44 @@ endereços.
 código: o modelo "Reset Password" precisa conter `{{ .Token }}`. E enquanto o
 envio for o nativo do Supabase (2 por hora no projeto inteiro), a terceira
 pessoa que esquecer a senha no mesmo dia não recebe nada.
+
+## O espelho é cifrado
+
+`%APPDATA%\Verao\espelho-<id>.db` guarda o escritório inteiro: projetos,
+contatos, telefones, documentos, horas. Aberto, ele era um SQLite comum —
+qualquer pessoa que alcançasse o arquivo lia tudo num programa gratuito, sem
+senha. Agora é SQLCipher.
+
+**A chave.** Sorteada uma vez por escritório (`ChaveDoEspelho`), guardada em
+`chave-<id>.dat` ao lado do banco e cifrada com DPAPI no escopo do usuário —
+a mesma proteção do `sessao.dat`. Copiar os dois arquivos para outra máquina
+não adianta: lá a chave não decifra.
+
+**O que isto protege e o que não protege.** Protege o arquivo que sai da
+máquina: backup na nuvem, pen drive, disco de computador vendido, outra conta
+de usuário no mesmo Windows. **Não protege** contra alguém já dentro da conta
+do Windows com a máquina destravada — ali o DPAPI decifra para quem pedir,
+porque é isso que ele existe para fazer. Para esse caso valem o BitLocker e a
+tela de bloqueio, e nenhum código substitui os dois.
+
+**A conversão do que já existe não apaga nada.** Seria tentador apagar o
+espelho e baixar de novo, já que ele parece ser só cópia do servidor. Não é:
+**ele carrega a fila do que ainda não subiu**. Quem trabalhou sem internet e
+fechou o aplicativo tem alterações que existem só ali, e apagar perderia o
+trabalho dessa pessoa — em silêncio, e justamente na atualização que promete
+cuidar melhor dos dados. Por isso `Cifra.ConverterSePreciso` usa
+`sqlcipher_export`: `PRAGMA rekey` só troca chave de banco já cifrado, não
+converte um aberto.
+
+**A troca é feita para trás:** o original vira `.aberto.bak` antes de o
+cifrado assumir o nome. Se a energia cair no meio, há um arquivo íntegro dos
+dois lados — nunca um vazio no lugar certo.
+
+**Falhar não impede de abrir.** Sem DPAPI disponível, ou se a conversão der
+errado, o banco segue aberto como antes e a próxima execução tenta de novo.
+Um escritório sem cifra é pior que com; um escritório que não abre é pior que
+os dois.
+
+**O pacote mudou:** `Microsoft.Data.Sqlite.Core` mais
+`SQLitePCLRaw.bundle_e_sqlcipher`. O pacote cheio traz o SQLite comum, que não
+sabe cifrar.
