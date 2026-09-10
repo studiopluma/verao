@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Verao.Core.Modelos;
 using Verao.Data;
 
@@ -20,6 +20,19 @@ public partial class TarefaViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial Guid ColunaId { get; set; }
+
+    /// <summary>
+    /// Marcada para apagar em lote. Existe só na tela: nada disto vai para o
+    /// banco, e uma recarga do quadro desmarca tudo — o que é certo, porque
+    /// depois de uma recarga estes já não são os mesmos cartões.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool Selecionada { get; set; }
+
+    /// <summary>O quadro pede para ser avisado, para recontar as marcadas.</summary>
+    public Action? SelecaoMudou { get; set; }
+
+    partial void OnSelecionadaChanged(bool value) => SelecaoMudou?.Invoke();
 
     /// <param name="prazoCalculado">
     /// O fim que sai do cronograma. O prazo não é mais um valor guardado: ele

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -63,6 +63,26 @@ public partial class TempoViewModel : ViewModelBase
     public partial OpcaoTempo? TarefaEscolhida { get; set; }
 
     public bool PodeIniciar => TarefaEscolhida is not null && EmAndamento is null;
+
+    /// <summary>
+    /// O que está escrito no campo do cronômetro. A lista de tarefas cresce com
+    /// o escritório, e rolar cento e poucas linhas para achar uma é trabalho
+    /// que o computador faz melhor: aqui se digita um pedaço do nome.
+    /// </summary>
+    [ObservableProperty] public partial string TextoTarefa { get; set; } = "";
+
+    partial void OnTarefaEscolhidaChanged(OpcaoTempo? value)
+    {
+        var certo = value?.Rotulo ?? "";
+        if (!string.Equals(TextoTarefa, certo, StringComparison.Ordinal))
+            TextoTarefa = certo;
+    }
+
+    /// <summary>
+    /// Texto que não virou escolha não vale nada: ao sair do campo, ele volta
+    /// a ser a tarefa escolhida — ou fica vazio, se nenhuma foi.
+    /// </summary>
+    public void ConfirmarTextoTarefa() => TextoTarefa = TarefaEscolhida?.Rotulo ?? "";
 
     // ---------------------------------------------------------- formulário
 
@@ -206,6 +226,15 @@ public partial class TempoViewModel : ViewModelBase
 
     // ------------------------------------------------------------- cronômetro
 
+    /// <summary>
+    /// Avisa quem desenha a revoada. Sem isto, a andorinha de quem acabou de
+    /// dar play só aparecia quando o sincronismo trouxesse novidade — que pode
+    /// demorar, e nem acontece com uma ficha aberta noutra tela. O cronômetro
+    /// é o indicador mais imediato que o aplicativo tem; ele não pode ser o
+    /// último a mostrar o que a própria pessoa acabou de fazer.
+    /// </summary>
+    public Action? CronometroMudou { get; set; }
+
     [RelayCommand]
     private void Iniciar()
     {
@@ -213,6 +242,7 @@ public partial class TempoViewModel : ViewModelBase
 
         _repo.IniciarTempo(tarefaId, _usuarioId);
         Carregar();
+        CronometroMudou?.Invoke();
     }
 
     [RelayCommand]
@@ -222,6 +252,7 @@ public partial class TempoViewModel : ViewModelBase
 
         _repo.PararTempo(EmAndamento.Id);
         Carregar();
+        CronometroMudou?.Invoke();
     }
 
     // -------------------------------------------------------- lançamento manual

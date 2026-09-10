@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Verao.App.ViewModels"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -67,16 +67,28 @@
                     <TextBlock Grid.Column="0" Classes="rotulo" Text="CRONÔMETRO"
                                VerticalAlignment="Center" />
 
-                    <ComboBox Grid.Column="2" Classes="campo" HorizontalAlignment="Stretch"
-                              PlaceholderText="escolha a tarefa"
-                              ItemsSource="{Binding Tarefas}"
-                              SelectedItem="{Binding TarefaEscolhida, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
+                    <!-- Lista e busca no mesmo campo: clicar abre o quadro
+                         inteiro, como antes; digitar filtra. Com duzentas
+                         tarefas, rolar até a certa é o passo mais lento de
+                         começar a contar o tempo. -->
+                    <AutoCompleteBox Grid.Column="2" Classes="campo comLista"
+                                     HorizontalAlignment="Stretch"
+                                     FilterMode="ContainsOrdinal"
+                                     MinimumPrefixLength="0"
+                                     MaxDropDownHeight="260"
+                                     PlaceholderText="buscar a tarefa"
+                                     ItemsSource="{Binding Tarefas}"
+                                     ValueMemberBinding="{Binding Rotulo}"
+                                     Text="{Binding TextoTarefa, Mode=TwoWay}"
+                                     SelectedItem="{Binding TarefaEscolhida, Mode=TwoWay}"
+                                     GotFocus="Tarefa_GotFocus"
+                                     LostFocus="Tarefa_LostFocus">
+                        <AutoCompleteBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:OpcaoTempo">
                                 <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
                             </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                        </AutoCompleteBox.ItemTemplate>
+                    </AutoCompleteBox>
 
                     <Button Grid.Column="4" Classes="primario" Content="Iniciar"
                             IsEnabled="{Binding PodeIniciar}"

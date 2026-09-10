@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Verao.Core.Modelos;
@@ -121,11 +121,79 @@ public partial class TarefasViewModel : ViewModelBase
             var vm = new ColunaViewModel(c.Id, c.Nome, c.Conclui);
             if (porColuna.TryGetValue(c.Id, out var tarefas))
                 foreach (var t in tarefas)
+                {
+                    t.SelecaoMudou = ContarMarcadas;
                     vm.Tarefas.Add(t);
+                }
             Colunas.Add(vm);
         }
 
         TotalAtrasadas = Colunas.SelectMany(c => c.Tarefas).Count(t => t.Atrasada);
+        TotalMarcadas = 0;   // os cartões são outros; as marcas de antes não valem
+    }
+
+    // ------------------------------------------------------- apagar em lote
+
+    /// <summary>
+    /// No modo de seleção o clique no cartão marca em vez de abrir. É o mesmo
+    /// quadro, com outro significado para o clique — por isso o aviso na barra
+    /// que aparece no topo enquanto ele está ligado.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool Selecionando { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemMarcadas), nameof(TextoMarcadas))]
+    public partial int TotalMarcadas { get; set; }
+
+    public bool TemMarcadas => TotalMarcadas > 0;
+
+    public string TextoMarcadas => TotalMarcadas switch
+    {
+        0 => "Clique nos cartões que quer apagar",
+        1 => "1 tarefa marcada",
+        _ => $"{TotalMarcadas} tarefas marcadas"
+    };
+
+    [RelayCommand]
+    private void AlternarSelecao() => Selecionando = !Selecionando;
+
+    partial void OnSelecionandoChanged(bool value)
+    {
+        if (!value) DesmarcarTudo();
+    }
+
+    public void DesmarcarTudo()
+    {
+        foreach (var t in Colunas.SelectMany(c => c.Tarefas))
+            t.Selecionada = false;
+
+        TotalMarcadas = 0;
+    }
+
+    private void ContarMarcadas() =>
+        TotalMarcadas = Colunas.SelectMany(c => c.Tarefas).Count(t => t.Selecionada);
+
+    public IReadOnlyList<TarefaViewModel> Marcadas =>
+        Colunas.SelectMany(c => c.Tarefas).Where(t => t.Selecionada).ToList();
+
+    /// <summary>Apaga de uma vez o que está marcado. Quem pergunta é a tela.</summary>
+    public void ExcluirMarcadas()
+    {
+        var ids = Marcadas.Select(t => t.Id).ToList();
+        if (ids.Count == 0) return;
+
+        if (Edicao is { } aberta && ids.Contains(aberta.Id))
+        {
+            aberta.Encerrar();
+            Edicao = null;
+        }
+
+        foreach (var id in ids)
+            _repo.ExcluirTarefa(id);
+
+        Selecionando = false;
+        Carregar();
     }
 
     // ------------------------------------------------------------ painel lateral

@@ -1,4 +1,5 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Verao.Data;
@@ -9,6 +10,15 @@ namespace Verao.App.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     private readonly Repositorio? _repo;
+
+    /// <summary>
+    /// Reconta de tempos em tempos. O cronômetro de quem está aqui avisa na
+    /// hora; o de quem está noutra máquina chega pelo espelho, e a recarga
+    /// geral não serve para isso — ela não roda enquanto alguém tem uma ficha
+    /// aberta. Isto aqui é uma consulta ao banco local, sem rede.
+    /// </summary>
+    private readonly DispatcherTimer _revoadaRelogio =
+        new() { Interval = TimeSpan.FromSeconds(30) };
 
     private void ContarRevoada()
     {
@@ -105,6 +115,8 @@ public partial class MainViewModel : ViewModelBase
         _aoSair = aoSair;
         _repo = repo;
         ContarRevoada();
+        _revoadaRelogio.Tick += (_, _) => ContarRevoada();
+        _revoadaRelogio.Start();
 
         Escritorio = sessao?.NomeEmpresa
                      ?? repo.LerConfig("escritorio.nome", "Escritório de Exemplo");
@@ -141,6 +153,7 @@ public partial class MainViewModel : ViewModelBase
         Sections.Add(new NavSection { Title = "Templates", Conteudo = _modelos });
 
         _tempo = new TempoViewModel(repo, sessao);
+        _tempo.CronometroMudou = ContarRevoada;
         Sections.Add(new NavSection { Title = "Tempo", Conteudo = _tempo });
 
         var contatos = new ContatosViewModel(repo, sessao);

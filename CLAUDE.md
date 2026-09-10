@@ -557,6 +557,18 @@ os cartões, que são opacos, e uma andorinha que some atrás de uma caixa parec
 defeito, não pássaro. O tamanho das aves é medido *na faixa*, não em pixels
 soltos: mudar a faixa muda o bando junto.
 
+**A tinta da ave sai do céu, não do tema.** Silhueta escura no céu do dia,
+clara no da noite — e quem escolhe é a razão de contraste entre as duas tintas
+e a cor do alto do céu naquela hora, a mesma conta que rege a paleta inteira.
+Amarrar isto ao modo escuro seria errado: o céu já escurece às dezoito, antes
+de qualquer troca de modo, e era ali que a andorinha preta começava a sumir.
+
+**A ave que sai volta logo.** Quem chega à borda não é apagada: renasce do
+outro lado, a oitenta e poucos pixels de distância. O número é pequeno de
+propósito — nasceu grande (até uma tela inteira) e, com duas pessoas
+trabalhando, o céu ficava vazio tempo demais para o indicador significar
+alguma coisa.
+
 **O ponteiro chega pela janela, não pelo controle.** O céu está atrás de todo
 mundo, inclusive da barra de título, que é quem recebe o mouse ali em cima.
 Evento de ponteiro sobe para o pai e nunca desce para o irmão de baixo — então

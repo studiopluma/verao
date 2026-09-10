@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Style Selector="Window">
@@ -1192,6 +1192,22 @@
     <Style Selector="AutoCompleteBox.campo /template/ TextBox#PART_TextBox:focus /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="{DynamicResource Superficie}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
+    </Style>
+
+    <!-- A seta diz que ali dentro há uma lista, e não só uma caixa de digitar.
+         Sem ela o campo do cronômetro parecia ter perdido as opções. -->
+    <Style Selector="AutoCompleteBox.campo.comLista /template/ TextBox#PART_TextBox">
+        <Setter Property="InnerRightContent">
+            <Template>
+                <Path Data="M 0,0 L 4.5,4.5 L 9,0"
+                      Stroke="{DynamicResource Texto3}"
+                      StrokeThickness="1.4"
+                      StrokeLineCap="Round"
+                      StrokeJoin="Round"
+                      Margin="0,0,11,0"
+                      VerticalAlignment="Center" />
+            </Template>
+        </Setter>
     </Style>
 
     <!-- Dica sob o campo: cinza quando é texto solto, terracota quando ligado -->

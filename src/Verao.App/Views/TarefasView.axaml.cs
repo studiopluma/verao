@@ -1,4 +1,4 @@
-using System.Collections.Specialized;
+﻿using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Interactivity;
 using Avalonia.Controls;
@@ -146,6 +146,32 @@ public partial class TarefasView : UserControl
 
         if (confirmou)
             Modelo.ExcluirTarefa(tarefa);
+    }
+
+    /// <summary>
+    /// Apagar várias de uma vez merece a mesma pergunta que apagar uma — mais,
+    /// até: aqui somem juntas, e nenhuma volta.
+    /// </summary>
+    private async void ApagarMarcadas_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is null || Janela is null)
+            return;
+
+        var marcadas = Modelo.Marcadas;
+        if (marcadas.Count == 0)
+            return;
+
+        var titulo = marcadas.Count == 1
+            ? $"Excluir “{marcadas[0].Titulo}”?"
+            : $"Excluir {marcadas.Count} tarefas?";
+
+        var confirmou = await AvisoDialog.Perguntar(Janela, titulo,
+            "As tarefas e todos os itens do checklist delas serão removidos. "
+            + "Esta ação não pode ser desfeita.",
+            "Excluir");
+
+        if (confirmou)
+            Modelo.ExcluirMarcadas();
     }
 
     // ------------------------------------------- reordenar itens do checklist
@@ -338,6 +364,15 @@ public partial class TarefasView : UserControl
 
         if (sender is not Border { DataContext: TarefaViewModel tarefa } cartao)
             return;
+
+        // No modo de seleção o cartão inteiro é a caixinha: clicar marca e
+        // desmarca, e não abre nem arrasta nada.
+        if (Modelo is { Selecionando: true })
+        {
+            tarefa.Selecionada = !tarefa.Selecionada;
+            e.Handled = true;
+            return;
+        }
 
         _pontoInicial = e.GetPosition(this);
         _houveMovimento = false;

@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Verao.App.ViewModels"
              xmlns:modelos="using:Verao.Core.Modelos"
@@ -57,9 +57,33 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
 
+                        <Button Classes="ghost" Content="Selecionar"
+                                ToolTip.Tip="Marcar vários cartões para apagar de uma vez"
+                                Command="{Binding AlternarSelecaoCommand}" />
+
                         <Button Classes="ghost" Content="+ coluna"
                                 Command="{Binding AdicionarColunaCommand}" />
                     </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Barra do modo de seleção. Só aparece com o modo ligado, e diz
+                 o que o clique faz agora — senão o quadro mudaria de
+                 comportamento sem avisar ninguém. -->
+            <Border DockPanel.Dock="Top" Classes="bento" Margin="0,0,18,14"
+                    Padding="18,12" IsVisible="{Binding Selecionando}">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding TextoMarcadas}"
+                               VerticalAlignment="Center" FontSize="12.5" />
+
+                    <Button Grid.Column="1" Classes="ghost" Content="Cancelar"
+                            Margin="0,0,10,0"
+                            Command="{Binding AlternarSelecaoCommand}" />
+
+                    <Button Grid.Column="2" Classes="primario"
+                            Content="Apagar marcadas"
+                            IsEnabled="{Binding TemMarcadas}"
+                            Click="ApagarMarcadas_Click" />
                 </Grid>
             </Border>
 
@@ -164,18 +188,27 @@
                                                         </Border.ContextMenu>
                                                         <StackPanel Spacing="9">
 
-                                                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                                                <Border Grid.Column="0" Classes="chip"
+                                                            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                                                                <!-- Mostra a marca; quem marca é o
+                                                                     clique no cartão inteiro. -->
+                                                                <CheckBox Grid.Column="0"
+                                                                          Margin="0,0,8,0"
+                                                                          IsHitTestVisible="False"
+                                                                          IsChecked="{Binding Selecionada}"
+                                                                          VerticalAlignment="Center"
+                                                                          IsVisible="{Binding $parent[UserControl].((vm:TarefasViewModel)DataContext).Selecionando}" />
+
+                                                                <Border Grid.Column="1" Classes="chip"
                                                                         IsVisible="{Binding TemProjeto}">
                                                                     <TextBlock Classes="chipTexto"
                                                                                Text="{Binding ProjetoCodigo}" />
                                                                 </Border>
 
-                                                                <Border Grid.Column="2" Classes="ponto"
+                                                                <Border Grid.Column="3" Classes="ponto"
                                                                         IsVisible="{Binding PrioridadeAlta}"
                                                                         ToolTip.Tip="Prioridade alta" />
 
-                                                                <Border Grid.Column="2" Classes="ponto meio"
+                                                                <Border Grid.Column="3" Classes="ponto meio"
                                                                         IsVisible="{Binding PrioridadeMedia}"
                                                                         ToolTip.Tip="Prioridade média" />
                                                             </Grid>

@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -120,12 +120,17 @@ public sealed class Ceu : Control
         var dir = _sorte.Next(2) == 0 ? 1 : -1;
         var faixa = Math.Max(24, Faixa);
 
+        // A ave que volta espera pouco atrás da borda. Antes ela nascia a até
+        // uma tela inteira de distância: com duas pessoas trabalhando o céu
+        // ficava vazio por um tempo bobo e a revoada parecia ter ido embora.
+        var espera = 80 + _sorte.NextDouble() * 140;
+
         return new Ave
         {
             Nome = nome,
             X = jaEmCena ? _sorte.NextDouble() * L
-                         : dir > 0 ? -60 - _sorte.NextDouble() * L
-                                   : L + 60 + _sorte.NextDouble() * L,
+                         : dir > 0 ? -espera
+                                   : L + espera,
             // Fica no meio da faixa: a ondulação a leva para cima e para
             // baixo, e o que sobra de margem impede a asa de cortar na borda.
             Y = faixa * (0.42 + _sorte.NextDouble() * 0.16),
@@ -231,7 +236,7 @@ public sealed class Ceu : Control
 
         DesenharSol(ctx, L, A, hora);
 
-        foreach (var p in _bando) DesenharAve(ctx, p);
+        foreach (var p in _bando) DesenharAve(ctx, p, TintaDaAve(alto));
         DesenharNome(ctx, L);
     }
 
@@ -264,7 +269,23 @@ public sealed class Ceu : Control
         ctx.DrawEllipse(new SolidColorBrush(cor), null, centro, 15, 15);
     }
 
-    private void DesenharAve(DrawingContext ctx, Ave p)
+    /// <summary>
+    /// A ave é uma silhueta, e silhueta precisa de fundo contra o qual valha:
+    /// escura no céu do dia, clara no céu da noite. Quem decide é a luz do
+    /// próprio céu daquela hora, não o tema escolhido — o céu já escurece no
+    /// fim da tarde, antes de qualquer troca de modo, e é ali que a andorinha
+    /// preta começava a sumir. Em vez de um limiar inventado, pergunta-se qual
+    /// das duas tintas contrasta mais, pela mesma conta que rege as cores do
+    /// aplicativo inteiro.
+    /// </summary>
+    private static Color TintaDaAve(Color ceu)
+    {
+        var escura = Color.FromRgb(28, 24, 22);
+        var clara = Color.FromRgb(238, 233, 226);
+        return Cor.Contraste(clara, ceu) > Cor.Contraste(escura, ceu) ? clara : escura;
+    }
+
+    private void DesenharAve(DrawingContext ctx, Ave p, Color tinta)
     {
         // A atitude percorre a tabela em círculo: a ave vai virando enquanto
         // voa, mostrando mais e menos envergadura, e inclina para dentro da
@@ -293,11 +314,11 @@ public sealed class Ceu : Control
         // Quem é menor está mais longe, e o que está longe some no céu.
         var longe = Math.Clamp((p.Escala / Math.Max(24, Faixa) - 0.85) / 0.55, 0, 1);
         var opaco = (byte)(80 + longe * 105);
-        var tinta = p == _sobre ? Color.FromArgb(255, 28, 24, 22)
-                                : Color.FromArgb(opaco, 28, 24, 22);
+        var cor = p == _sobre ? Color.FromArgb(255, tinta.R, tinta.G, tinta.B)
+                              : Color.FromArgb(opaco, tinta.R, tinta.G, tinta.B);
 
         using (ctx.PushTransform(m))
-            ctx.DrawGeometry(new SolidColorBrush(tinta), null, g);
+            ctx.DrawGeometry(new SolidColorBrush(cor), null, g);
     }
 
     private Point Centro(Ave p) =>
