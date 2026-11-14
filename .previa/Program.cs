@@ -717,6 +717,11 @@ if (args.Contains("entradas"))
     return;
 }
 
+if (args.Contains("documento-no-projeto"))
+{
+    Environment.Exit(TesteDocumentoNoProjeto.Rodar(pasta) ? 0 : 1);
+}
+
 if (args.Contains("meta-pessoal-tela"))
 {
     // A caixa "Horas da semana" com a meta pessoal, só para ver o desenho (a conta é provada em meta-pessoal).

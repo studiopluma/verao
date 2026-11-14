@@ -756,6 +756,10 @@ de um deles, com os dados do cliente e do projeto.
   mínimo que o Word exige para abrir (4 arquivos + um estilo). Os textos são
   genéricos e **não substituem a revisão de um advogado**. Foram provados por
   leitura do XML; **abrir no Word de verdade é por conta de quem usa**.
+- **Do projeto para o documento:** a aba **Documentos** da tela do projeto lista os modelos; "Usar neste projeto" leva à
+  tela Documentos com o modelo, o projeto e o CLIENTE do projeto já escolhidos (`DocumentosViewModel.Preparar`), e os
+  campos já preenchidos. Quem gera continua sendo a tela Documentos (pergunta o que falta e guarda na pasta do projeto).
+  O "Salvar como modelo" do editor fica na barra de cima (só administrador). Prova: `-- documento-no-projeto`.
 - Ainda não existe: PDF (decisão do dono: só .docx por enquanto, o PDF exige um
   conversor), imagem/logo dentro do modelo gerado a partir de dados, e campo que
   se repete (lista de parcelas).
@@ -1261,7 +1265,10 @@ ponteiro depois que a chamada volta; um `byte[]` comum poderia ser movido pelo c
 lança: som não pode derrubar nada. O clique e o interruptor são globais
 (`Sons.LigarAosBotoes`, em `App`): não coloque som em botão por botão. Arquivo novo vai em
 `Assets/Sons` e entra no mapa `Sons.NomeBase`; os da Kenney (CC0) mantêm a licença ao lado.
-Prova: `dotnet run -c Release -- sons`.
+**O endereço do recurso usa o nome do ASSEMBLY (`avares://Verao/...`), não o do projeto (`Verao.App`).** Com o do projeto
+nenhum som tocava: o arquivo nunca era achado, o erro era engolido de propósito e a prova passava porque só conferia o
+arquivo no disco. Hoje ela confere (`Sons.RecursoExiste`) que o aplicativo ACHA o recurso embutido. Qualquer
+`AssetLoader`/`avares://` novo tem o mesmo cuidado. Prova: `dotnet run -c Release -- sons`.
 
 ## Acompanhamento por projeto (1.0)
 

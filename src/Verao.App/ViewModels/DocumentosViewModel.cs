@@ -292,6 +292,25 @@ public partial class DocumentosViewModel : ViewModelBase
 
     private bool _montando;
 
+    /// <summary>
+    /// Chega aqui vindo da aba Documentos de um projeto: o modelo e o projeto já escolhidos, e com o
+    /// projeto o cliente dele, de modo que só resta conferir os campos e gerar.
+    /// </summary>
+    public void Preparar(Guid modeloId, Guid projetoId)
+    {
+        Carregar();
+
+        // Zera o cliente de antes: um projeto SEM cliente não pode herdar o da vez anterior.
+        ContatoEscolhido = Contatos[0];
+
+        // O projeto primeiro: escolher o projeto escolhe o cliente (OnProjetoEscolhidoChanged).
+        ProjetoEscolhido = Projetos.FirstOrDefault(o => o.Id == projetoId) ?? Projetos[0];
+
+        var modelo = Modelos.FirstOrDefault(m => m.Id == modeloId);
+        Escolher(modelo);
+        AtualizarPrevia();
+    }
+
     // ---------------------------------------------------------------- seleção
 
     [RelayCommand]

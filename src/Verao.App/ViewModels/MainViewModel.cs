@@ -276,6 +276,14 @@ public partial class MainViewModel : ViewModelBase
         // Documentos — os modelos .docx do escritório (contrato, proposta, recibo...)
         // preenchidos com os dados do cliente e do projeto.
         _documentos = new DocumentosViewModel(repo, sessao);
+
+        // A aba Documentos de um projeto leva para a tela Documentos com o modelo e o projeto já escolhidos.
+        projetos.UsarModeloNoProjeto = (modelo, projeto) =>
+        {
+            projetos.FecharPainel();
+            _documentos.Preparar(modelo, projeto);
+            SelectedSection = Sections.First(s => s.Title == "Documentos");
+        };
         Sections.Add(new NavSection { Title = "Documentos", Conteudo = _documentos, Indentado = true, Grupo = grupoDados });
 
         // Arquivos — a pasta de cada projeto no Google Drive do escritório.

@@ -81,6 +81,9 @@ public partial class ProjetosViewModel : ViewModelBase
     partial void OnMostrarConcluidosChanged(bool value) => Carregar();
     partial void OnMostrarArquivadosChanged(bool value) => Carregar();
 
+    /// <summary>(modelo, projeto): quem monta a janela principal leva a pessoa à tela Documentos.</summary>
+    public Action<Guid, Guid>? UsarModeloNoProjeto { get; set; }
+
     [RelayCommand]
     private void NovoProjeto()
     {
@@ -90,7 +93,10 @@ public partial class ProjetosViewModel : ViewModelBase
 
         var criado = _repo.ObterProjeto(id);
         if (criado is not null)
-            Edicao = new EdicaoProjetoViewModel(criado, _repo, RecarregarMantendoPainel, _sessao);
+            Edicao = new EdicaoProjetoViewModel(criado, _repo, RecarregarMantendoPainel, _sessao)
+            {
+                UsarModeloNoProjeto = UsarModeloNoProjeto
+            };
     }
 
     public void Abrir(ProjetoCardViewModel cartao)
@@ -104,7 +110,10 @@ public partial class ProjetosViewModel : ViewModelBase
             return;
         }
 
-        Edicao = new EdicaoProjetoViewModel(projeto, _repo, RecarregarMantendoPainel, _sessao);
+        Edicao = new EdicaoProjetoViewModel(projeto, _repo, RecarregarMantendoPainel, _sessao)
+        {
+            UsarModeloNoProjeto = UsarModeloNoProjeto
+        };
         _ = Trava.AbrirAsync(cartao.Id);
     }
 

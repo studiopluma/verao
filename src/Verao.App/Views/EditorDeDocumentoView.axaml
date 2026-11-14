@@ -37,6 +37,16 @@
                                 IsVisible="{Binding PodeSalvarNoModelo}"
                                 IsEnabled="{Binding !Ocupado}"
                                 Command="{Binding SalvarNoModeloCommand}" />
+                        <!-- Guardar como modelo NOVO (só administrador): o nome e o botão ficam aqui em cima,
+                             à vista. Antes estavam no fim do painel de campos e ninguém achava. -->
+                        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding PodeSalvarComoModelo}">
+                            <TextBox Classes="campo" Width="190" PlaceholderText="nome do modelo"
+                                     Text="{Binding NomeDoNovoModelo, Mode=TwoWay}" />
+                            <Button Classes="secundario" Content="Salvar como modelo"
+                                    IsEnabled="{Binding !Ocupado}"
+                                    ToolTip.Tip="Guarda este documento, com os campos, como um modelo novo do escritório"
+                                    Command="{Binding SalvarComoModeloCommand}" />
+                        </StackPanel>
                         <Button Classes="secundario" Content="Exportar cópia (.docx)"
                                 IsEnabled="{Binding !Ocupado}"
                                 ToolTip.Tip="Salva uma cópia deste documento no computador, para abrir no Word"
@@ -158,16 +168,6 @@
                                     Command="{Binding InserirCampoDigitadoCommand}" />
                         </StackPanel>
 
-                        <!-- Guardar como modelo novo (só administrador) -->
-                        <StackPanel Spacing="6" IsVisible="{Binding PodeSalvarComoModelo}">
-                            <TextBlock Classes="rotulo" Text="GUARDAR COMO MODELO NOVO" />
-                            <TextBox Classes="campo" PlaceholderText="nome do modelo"
-                                     Text="{Binding NomeDoNovoModelo, Mode=TwoWay}" />
-                            <Button Classes="secundario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                    Content="Guardar como modelo novo"
-                                    IsEnabled="{Binding !Ocupado}"
-                                    Command="{Binding SalvarComoModeloCommand}" />
-                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

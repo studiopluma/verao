@@ -116,19 +116,61 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
 
     /// <summary>A aba aberta na tela do projeto: "dados" ou "templates". Sempre abre em Dados.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NaAbaDados), nameof(NaAbaTemplates), nameof(NaAbaAcompanhamento))]
+    [NotifyPropertyChangedFor(nameof(NaAbaDados), nameof(NaAbaTemplates), nameof(NaAbaAcompanhamento), nameof(NaAbaDocumentos))]
     public partial string AbaAtual { get; set; } = "dados";
 
     public bool NaAbaDados => AbaAtual == "dados";
     public bool NaAbaTemplates => AbaAtual == "templates";
     public bool NaAbaAcompanhamento => AbaAtual == "acompanhamento";
+    public bool NaAbaDocumentos => AbaAtual == "documentos";
 
     [RelayCommand]
     private void SelecionarAba(string? aba)
     {
-        if (aba is "dados" or "templates" or "acompanhamento") AbaAtual = aba;
+        if (aba is "dados" or "templates" or "acompanhamento" or "documentos") AbaAtual = aba;
         if (aba == "acompanhamento") Acompanhamento.AtualizarCliente();
+        if (aba == "documentos") CarregarDocumentos();
         if (aba == "templates") AtualizarEstadosDasFases();
+    }
+
+    // ------------------------------------------------------- aba Documentos
+
+    /// <summary>
+    /// Os modelos de documento do escritório, para gerar um deles NESTE projeto. Quem gera é a tela
+    /// Documentos, que já sabe pedir o que falta e guardar na pasta do projeto: aqui só se escolhe o modelo
+    /// e se vai para lá com o projeto e o cliente já escolhidos.
+    /// </summary>
+    public ObservableCollection<ModeloDocumentoItem> ModelosDeDocumento { get; } = [];
+
+    /// <summary>O que já foi gerado para este projeto (os mais recentes primeiro).</summary>
+    public ObservableCollection<DocumentoDoProjetoItem> DocumentosDoProjeto { get; } = [];
+
+    public bool TemModelosDeDocumento => ModelosDeDocumento.Count > 0;
+    public bool SemModelosDeDocumento => ModelosDeDocumento.Count == 0;
+    public bool TemDocumentosDoProjeto => DocumentosDoProjeto.Count > 0;
+
+    /// <summary>(modelo, projeto): quem monta a janela principal leva a pessoa para a tela Documentos.</summary>
+    public Action<Guid, Guid>? UsarModeloNoProjeto { get; set; }
+
+    private void CarregarDocumentos()
+    {
+        ModelosDeDocumento.Clear();
+        foreach (var m in _repo.ListarModelosDeDocumento())
+            ModelosDeDocumento.Add(new ModeloDocumentoItem(m));
+
+        DocumentosDoProjeto.Clear();
+        foreach (var g in _repo.ListarDocumentosGerados(_projeto.Id, limite: 30))
+            DocumentosDoProjeto.Add(new DocumentoDoProjetoItem(g.NomeArquivo, g.ModeloNome, g.GeradoEm.ToString("dd/MM/yyyy HH:mm")));
+
+        OnPropertyChanged(nameof(TemModelosDeDocumento));
+        OnPropertyChanged(nameof(SemModelosDeDocumento));
+        OnPropertyChanged(nameof(TemDocumentosDoProjeto));
+    }
+
+    [RelayCommand]
+    private void UsarModelo(ModeloDocumentoItem? modelo)
+    {
+        if (modelo is not null) UsarModeloNoProjeto?.Invoke(modelo.Id, _projeto.Id);
     }
 
     // ----------------------------------------- vincular uma pasta que já existe
@@ -673,3 +715,6 @@ public partial class FaseNoProjetoViewModel : ViewModelBase
         OnPropertyChanged(nameof(EmAndamento));
     }
 }
+
+/// <summary>Uma linha da lista "gerados neste projeto" (aba Documentos).</summary>
+public sealed record DocumentoDoProjetoItem(string NomeArquivo, string ModeloNome, string Quando);

@@ -177,6 +177,10 @@
                                              IsChecked="{Binding Edicao.NaAbaAcompanhamento, Mode=OneWay}"
                                              Command="{Binding Edicao.SelecionarAbaCommand}"
                                              CommandParameter="acompanhamento" />
+                                <RadioButton Classes="abaLateral" Content="Documentos" GroupName="abaProjeto"
+                                             IsChecked="{Binding Edicao.NaAbaDocumentos, Mode=OneWay}"
+                                             Command="{Binding Edicao.SelecionarAbaCommand}"
+                                             CommandParameter="documentos" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
@@ -554,6 +558,67 @@
                                         </Border>
                                     </StackPanel>
 
+                                </StackPanel>
+                            </ScrollViewer>
+
+                            <!-- ===== Aba Documentos =====
+                                 Os modelos do escritório, para gerar um NESTE projeto. "Usar neste projeto"
+                                 leva à tela Documentos já com o modelo, o projeto e o cliente escolhidos:
+                                 só resta conferir os campos e gerar. O que já foi gerado aparece embaixo. -->
+                            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          IsVisible="{Binding Edicao.NaAbaDocumentos}">
+                                <StackPanel Spacing="18" Margin="0,0,10,0">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Classes="rotulo" Text="GERAR UM DOCUMENTO PARA ESTE PROJETO" />
+                                        <TextBlock Classes="dica" TextWrapping="Wrap"
+                                                   Text="Escolha um modelo: ele abre já com o cliente e os dados do projeto preenchidos." />
+                                    </StackPanel>
+
+                                    <TextBlock Classes="dica" TextWrapping="Wrap"
+                                               IsVisible="{Binding Edicao.SemModelosDeDocumento}"
+                                               Text="Ainda não há modelos de documento. Crie um na tela Documentos." />
+
+                                    <ItemsControl ItemsSource="{Binding Edicao.ModelosDeDocumento}"
+                                                  IsVisible="{Binding Edicao.TemModelosDeDocumento}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:ModeloDocumentoItem">
+                                                <Border Classes="bento" Padding="14,10">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Nome}" FontWeight="SemiBold"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Classes="dica" Text="{Binding Categoria}" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Classes="primario" Content="Usar neste projeto"
+                                                                Command="{Binding $parent[ItemsControl].((vm:ProjetosViewModel)DataContext).Edicao.UsarModeloCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <StackPanel Spacing="8" IsVisible="{Binding Edicao.TemDocumentosDoProjeto}">
+                                        <TextBlock Classes="rotulo" Text="JÁ GERADOS NESTE PROJETO" />
+                                        <ItemsControl ItemsSource="{Binding Edicao.DocumentosDoProjeto}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:DocumentoDoProjetoItem">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                                        <TextBlock Grid.Column="0" Text="{Binding NomeArquivo}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Grid.Column="1" Classes="dica" Text="{Binding Quando}" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
 
