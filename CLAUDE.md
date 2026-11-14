@@ -1332,4 +1332,9 @@ Aba Documentos > "Editar aqui" (administrador) e "Abrir .docx para editar" (todo
 - Sem WebView2 (`Webview2.Instalado()`): mensagem clara; "Baixar" continua servindo para editar no Word.
 - Provas: `-- editor-documentos`, `-- campos-por-pessoa`, `-- documentos-reais`; e, com tela de verdade,
   `editor-prova/ProvaWebView` e `editor-prova/ProvaTelaReal` (abrem janela real; **não fotografe a tela inteira**).
+- **Cores do editor = as do Verão, e acompanham a hora.** `PonteDoEditor.AplicarTemaAsync` lê as chaves da paleta
+  (`Fundo`, `Superficie`, `Marca`...) do dicionário do aplicativo e as manda a `window.verao.tema`, que troca as variáveis
+  CSS do editor (`--doc-*` e as HSL do tema dele) por um `<style id="tema-verao">`. Reenvia a cada `Luz.Mudou` SÓ se algo
+  mudou. O PAPEL do documento não é trocado (ele mostra o documento como vai sair). Variável nova do editor que destoar:
+  acrescente-a ao mapa em `verao.jsx` e rode `npm run build-verao`.
 - Os avisos de licença do editor ficam em `Assets/Licencas/editor-de-documentos/` e devem acompanhar o aplicativo.

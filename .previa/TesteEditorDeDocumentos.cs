@@ -64,6 +64,7 @@ public static class TesteEditorDeDocumentos
         public event Action? FoiAlterado;
         public event Action? PediuSalvar;
         public event Action<byte[]>? Rascunho;
+        public event Action<string>? AbriuOutroArquivo;
 
         public Task AbrirAsync(byte[] docx) { Atual = docx; Aberturas++; Alterado = false; return Task.CompletedTask; }
 
@@ -95,6 +96,7 @@ public static class TesteEditorDeDocumentos
 
         public void EnviarRascunho() => Rascunho?.Invoke(Atual);
         public void PedirParaSalvar() => PediuSalvar?.Invoke();
+        public void AbrirOutro(string nome) => AbriuOutroArquivo?.Invoke(nome);
     }
 
     private static void Foto(string pasta, string nome, Control conteudo, int largura, int altura)
@@ -256,6 +258,43 @@ public static class TesteEditorDeDocumentos
         comum.EscolherOndeSalvar = _ => Task.FromResult<string?>(destinoDaCopia = Path.Combine(Path.GetTempPath(), $"comum-{Guid.NewGuid():N}.docx"));
         await comum.ExportarCopiaCommand.ExecuteAsync(null);
         Confere("12d mas exporta uma cópia", File.Exists(destinoDaCopia!));
+
+        // 12e. o menu do próprio editor (imagem, tabela, caixa de texto...) e o que ele pode bagunçar
+        {
+            var modeloCtrl = repo.CriarModeloDeDocumento("Modelo do Ctrl+S", "Contrato", "", "ctrl.docx", Docx("Texto original do modelo"));
+            var admin = new EdicaoDeDocumentoViewModel(repo, administrador: true);
+            var pa = new PonteDeMentira();
+            admin.Ponte = pa;
+            var salvos = new List<Guid>();
+            admin.AoSalvarModelo = id => salvos.Add(id);
+            await admin.AbrirModeloAsync(modeloCtrl, "Modelo do Ctrl+S", "ctrl.docx");
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            await pa.InserirAsync("parágrafo novo, como uma tabela ou imagem seria", comoCampo: false);
+            pa.PedirParaSalvar();   // Ctrl+S ou Arquivo > Salvar dentro do editor
+            for (var i_ = 0; i_ < 30; i_++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(10); }
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Confere("12e Ctrl+S dentro do editor grava no modelo (antes não fazia nada)",
+                salvos.Contains(modeloCtrl) && TextoDe(repo.ObterConteudoDoModelo(modeloCtrl)!).Contains("parágrafo novo"));
+
+            var modeloDepois = repo.ObterConteudoDoModelo(modeloCtrl)!;
+            pa.AbrirOutro("outro-arquivo.docx");   // Arquivo > Abrir, de dentro do editor
+            Confere("12f abrir outro arquivo pelo menu do editor desliga o 'Salvar no modelo'",
+                admin.Origem == OrigemDoDocumento.Arquivo && admin.ModeloId is null && !admin.PodeSalvarNoModelo);
+            Confere("12g e passa a mostrar o nome do arquivo novo, com um aviso", admin.NomeDoArquivo == "outro-arquivo.docx" && admin.TemRecado);
+
+            pa.PedirParaSalvar();
+            for (var i_ = 0; i_ < 10; i_++) { Avalonia.Threading.Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(10); }
+            Confere("12h Ctrl+S depois disso NÃO sobrescreve o modelo, e orienta",
+                repo.ObterConteudoDoModelo(modeloCtrl)!.AsSpan().SequenceEqual(modeloDepois) && admin.Recado.Contains("Salvar como modelo"));
+
+            var comum2 = new EdicaoDeDocumentoViewModel(repo, administrador: false);
+            var pcomum = new PonteDeMentira();
+            comum2.Ponte = pcomum;
+            await comum2.AbrirArquivoAsync("x.docx", Docx("x"));
+            pcomum.PedirParaSalvar();
+            Confere("12i usuário comum: Ctrl+S orienta a exportar uma cópia", comum2.Recado.Contains("Exportar cópia"));
+        }
 
         // ======================================================= a tela mãe (Documentos)
         var docs = new DocumentosViewModel(repo, administrador: true);

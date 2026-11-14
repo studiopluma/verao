@@ -16,6 +16,12 @@ public interface IPonteDeEdicao
     event Action? PediuSalvar;
 
     /// <summary>
+    /// A pessoa abriu OUTRO arquivo pelo menu Arquivo do próprio editor (traz o nome do arquivo). O documento
+    /// na tela já não é o modelo de onde a edição começou.
+    /// </summary>
+    event Action<string>? AbriuOutroArquivo;
+
+    /// <summary>
     /// Uma cópia automática do documento, mandada pelo editor alguns segundos depois de cada
     /// alteração. Serve para as edições não se perderem se a janela do editor for refeita
     /// (a pessoa trocou de tela no menu e voltou).

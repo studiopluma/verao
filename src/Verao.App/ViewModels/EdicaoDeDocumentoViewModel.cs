@@ -80,6 +80,8 @@ public sealed partial class EdicaoDeDocumentoViewModel : ViewModelBase
             {
                 antiga.FoiAlterado -= AoAlterar;
                 antiga.Rascunho -= AoReceberRascunho;
+                antiga.PediuSalvar -= AoPedirSalvar;
+                antiga.AbriuOutroArquivo -= AoAbrirOutroArquivo;
             }
 
             _ponte = value;
@@ -87,12 +89,41 @@ public sealed partial class EdicaoDeDocumentoViewModel : ViewModelBase
             if (value is null) return;
             value.FoiAlterado += AoAlterar;
             value.Rascunho += AoReceberRascunho;
+            value.PediuSalvar += AoPedirSalvar;
+            value.AbriuOutroArquivo += AoAbrirOutroArquivo;
 
             if (Aberta) _ = AbrirNaPonteAsync();
         }
     }
 
     private void AoAlterar() => NaoSalvo = true;
+
+    /// <summary>Ctrl+S (ou Arquivo > Salvar) de dentro do editor: grava no modelo, se for um modelo; senão orienta.</summary>
+    private void AoPedirSalvar()
+    {
+        if (PodeSalvarNoModelo) _ = SalvarNoModeloAsync();
+        else Recado = EhAdministrador
+            ? "Para guardar, use “Salvar como modelo” ou “Exportar cópia (.docx)”."
+            : "Para guardar, use “Exportar cópia (.docx)”.";
+    }
+
+    /// <summary>
+    /// A pessoa abriu outro arquivo pelo menu do editor: o que está na tela deixa de ser o modelo. Sem isto,
+    /// "Salvar no modelo" gravaria um arquivo estranho em cima do modelo do escritório.
+    /// </summary>
+    private void AoAbrirOutroArquivo(string nome)
+    {
+        Origem = OrigemDoDocumento.Arquivo;
+        ModeloId = null;
+        if (nome.Length > 0)
+        {
+            NomeDoArquivo = nome;
+            Titulo = Path.GetFileNameWithoutExtension(nome);
+            NomeDoNovoModelo = Titulo;
+        }
+        NaoSalvo = false;
+        Recado = "Você abriu outro arquivo: ele não é mais o modelo de antes. Use “Salvar como modelo” para guardá-lo.";
+    }
 
     private void AoReceberRascunho(byte[] bytes)
     {

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Avalonia.Controls;
+using Verao.App.Tema;
 
 namespace Verao.App.Editor;
 
@@ -25,6 +26,50 @@ public sealed class PonteDoEditor : IPonteDeEdicao
     {
         _web = web;
         _web.WebMessageReceived += (_, e) => Tratar(e.Body);
+
+        // O editor acompanha o Verão: a paleta da hora vai para a página ao carregar e a cada mudança de cor.
+        // Sai da lista quando a janela do editor sai da tela (a tela é refeita ao trocar de seção do menu).
+        _web.AttachedToVisualTree += (_, _) => Luz.Mudou += AoMudarALuz;
+        _web.DetachedFromVisualTree += (_, _) => Luz.Mudou -= AoMudarALuz;
+    }
+
+    private string? _temaEnviado;
+
+    private void AoMudarALuz() => Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = AplicarTemaAsync());
+
+    /// <summary>
+    /// Manda para a página as cores de agora. O editor desenha com variáveis CSS próprias (fundo, bordas,
+    /// destaque), e a página as troca pelas do Verão: terracota no lugar do azul, e o fundo acompanha a hora
+    /// do dia. O PAPEL do documento não muda: ele mostra o documento como vai sair, e escurecer a folha
+    /// enganaria quem confere cor de texto.
+    /// </summary>
+    private async Task AplicarTemaAsync()
+    {
+        try
+        {
+            var app = Avalonia.Application.Current;
+            if (app is null) return;
+
+            var cores = new Dictionary<string, string>();
+            foreach (var chave in new[] { "Fundo", "Superficie", "SuperficieAlta", "Linha", "Realce", "Texto", "Texto2", "Texto3",
+                                          "LinhaForte", "Marca", "MarcaForte", "MarcaSuave", "SobreMarca", "Alerta", "AlertaSuave" })
+            {
+                if (app.Resources.TryGetResource(chave, app.ActualThemeVariant, out var r) && r is Avalonia.Media.ISolidColorBrush b)
+                    cores[chave] = $"#{b.Color.R:X2}{b.Color.G:X2}{b.Color.B:X2}";
+            }
+            cores["Noite"] = app.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark ? "1" : "0";
+
+            var json = JsonSerializer.Serialize(cores);
+            if (json == _temaEnviado) return;   // o relógio avisa todo minuto; só reenvia se algo mudou
+
+            await _carregada.Task;
+            await _web.InvokeScript($"window.verao.tema({json})");
+            _temaEnviado = json;
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("PonteDoEditor.Tema", ex_);
+        }
     }
 
     public bool Alterado { get; private set; }
@@ -32,6 +77,8 @@ public sealed class PonteDoEditor : IPonteDeEdicao
     public event Action? PediuSalvar;
 
     public event Action? FoiAlterado;
+
+    public event Action<string>? AbriuOutroArquivo;
 
     public event Action<byte[]>? Rascunho;
 
@@ -52,6 +99,8 @@ public sealed class PonteDoEditor : IPonteDeEdicao
             {
                 case "carregada":
                     _carregada.TrySetResult();
+                    _temaEnviado = null;
+                    _ = AplicarTemaAsync();
                     break;
 
                 case "pronto":
@@ -61,6 +110,10 @@ public sealed class PonteDoEditor : IPonteDeEdicao
                 case "alterado":
                     Alterado = true;
                     FoiAlterado?.Invoke();
+                    break;
+
+                case "abriuOutro":
+                    AbriuOutroArquivo?.Invoke(raiz.TryGetProperty("nome", out var nome) ? nome.GetString() ?? "" : "");
                     break;
 
                 case "pedidoSalvar":

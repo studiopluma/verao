@@ -55,6 +55,49 @@ function App() {
   }
 
   window.verao = {
+    /** Troca as cores do editor pelas do Verão (paleta da hora, vinda do C#). O papel do documento não muda. */
+    tema(c) {
+      const hsl = (hex) => {
+        const n = parseInt(hex.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+        let h = 0, s = 0;
+        if (d) {
+          s = d / (1 - Math.abs(2 * l - 1));
+          h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+          h = (h * 60 + 360) % 360;
+        }
+        return `${h.toFixed(1)} ${(s * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%`;
+      };
+      const v = {
+        '--doc-bg': c.Fundo, '--doc-bg-subtle': c.Realce, '--doc-bg-hover': c.Realce, '--doc-bg-input': c.SuperficieAlta,
+        '--doc-surface': c.Superficie, '--doc-card': c.Superficie,
+        '--doc-border': c.Linha, '--doc-border-light': c.Linha, '--doc-border-dark': c.LinhaForte, '--doc-border-input': c.LinhaForte,
+        '--doc-text': c.Texto, '--doc-text-muted': c.Texto3,
+        '--doc-primary': c.Marca, '--doc-primary-hover': c.MarcaForte, '--doc-primary-light': c.MarcaSuave,
+        '--doc-on-primary': c.SobreMarca, '--doc-accent': c.Marca, '--doc-accent-bg': c.MarcaSuave,
+        '--doc-link': c.MarcaForte, '--doc-error': c.Alerta, '--doc-error-bg': c.AlertaSuave,
+        '--doc-focus-ring': c.Marca + '66',
+        // as variáveis em HSL do tema do editor (menus, botões, caixas)
+        '--background': hsl(c.Superficie), '--foreground': hsl(c.Texto), '--card': hsl(c.Superficie), '--card-foreground': hsl(c.Texto),
+        '--popover': hsl(c.Superficie), '--popover-foreground': hsl(c.Texto),
+        '--primary': hsl(c.Marca), '--primary-foreground': hsl(c.SobreMarca),
+        '--secondary': hsl(c.Realce), '--secondary-foreground': hsl(c.Texto),
+        '--muted': hsl(c.Realce), '--muted-foreground': hsl(c.Texto3),
+        '--accent': hsl(c.MarcaSuave), '--accent-foreground': hsl(c.MarcaForte),
+        '--border': hsl(c.Linha), '--input': hsl(c.LinhaForte), '--ring': hsl(c.Marca),
+        '--destructive': hsl(c.Alerta),
+      };
+      let estilo = document.getElementById('tema-verao');
+      if (!estilo) { estilo = document.createElement('style'); estilo.id = 'tema-verao'; document.head.appendChild(estilo); }
+      // Seletor reforçado: o editor declara as variáveis na própria classe dele (e numa variante .dark).
+      const corpo = Object.entries(v).map(([k, x]) => `${k}:${x}`).join(';');
+      estilo.textContent =
+        `html,body{background:${c.Fundo}}` +
+        `.docx-editor.docx-editor.docx-editor,.docx-editor.dark.docx-editor.docx-editor,.docx-editor.docx-editor .docx-editor{${corpo}}`;
+      document.documentElement.style.colorScheme = c.Noite === '1' ? 'dark' : 'light';
+      return 'ok';
+    },
+
     /** Abre um .docx (base64) no editor. Quem chamou espera a mensagem {t:'pronto'}. */
     abrir(b64) {
       alterado.current = false;
@@ -139,7 +182,15 @@ function App() {
             ref={ref}
             document={documento}
             mode="edit"
-            menu={false}
+            menu={{
+              // Imagem, tabela, caixa de texto e gráfico vêm do menu Inserir do próprio editor.
+              reportIssue: false,   // o padrão abriria o suporte DO EDITOR, não o do Verão
+              onSave: () => enviar({ t: 'pedidoSalvar' }),
+              // Abrir outro arquivo por aqui trocaria o documento por baixo do aplicativo: avisamos o C#,
+              // para "Salvar no modelo" não gravar um arquivo estranho em cima do modelo.
+              onOpenFile: (arquivo) => enviar({ t: 'abriuOutro', nome: arquivo && arquivo.name ? arquivo.name : '' }),
+            }}
+
             i18n={ptBR}
             locale="pt-BR"
             onReady={() => { carregando.current = false; enviar({ t: 'pronto' }); }}
