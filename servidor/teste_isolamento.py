@@ -48,8 +48,9 @@ ok("quem cria vira integrante da equipe",
 ok("quem cria vira administrador",
    a.run(f"select admin from perfil where id = '{u1}'")[0][0] is True)
 
-erro = recusa(c1, "select criar_empresa('Segunda tentativa', 'Mayckon')")
-ok("não deixa criar um segundo escritório com a mesma conta", erro is not None, erro)
+# Até o SQL 55 uma conta não podia ter um segundo escritório e este teste conferia a recusa. Desde o 56
+# (uma conta em vários escritórios) isso é PERMITIDO, de propósito, e provado em teste_multi_escritorio.py.
+# Aqui a conta do escritório 1 continua com um escritório só: o resto do teste prova o isolamento básico.
 
 print("\n=== Dados de exemplo em cada escritório ===")
 c1.run("insert into contato (empresa_id, nome, documento) values (:e, 'Cliente do Mayckon', '11144477735')", e=e1)
