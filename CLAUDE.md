@@ -1246,15 +1246,29 @@ Quem criar outro método que grava ao abrir uma tela precisa de id fixo e de um 
 deixou, na tabela `recusa_copia` do banco (cifrado; nunca num arquivo solto ao lado). Ficam as
 últimas 200. Ainda não há tela para recuperar: por enquanto serve de rede de segurança.
 
-## Tutoriais: um cartão por tela, "já viu" no servidor (1.0)
+## Tutoriais: um guia passo a passo por tela, com o botão destacado (1.0)
 
-`src/Verao.App/Tutoriais/Catalogo.cs` tem o texto de cada tela, achada pelo **título da seção do
+`src/Verao.App/Tutoriais/Catalogo.cs` tem o guia de cada tela, achado pelo **título da seção do
 menu** (`NavSection.Title`): **tela nova no menu precisa de tutorial no catálogo** (a prova
-`dotnet run -c Release -- tutoriais` falha se faltar). `Tutorial.Chave` é o nome gravado no
-servidor (`tutorial_visto`, SQL 51): **nunca renomeie uma chave já publicada**. Para o cartão
-voltar a aparecer para todos depois de mudar o texto, suba a `Versao`. `ServicoTutorial` fica
-QUIETO se não conseguir saber o que a pessoa viu (rede, tabela ausente): mostrar tudo de novo a
-cada falha seria pior que não mostrar. O botão "?" do menu funciona sempre.
+`dotnet run -c Release -- tutoriais` falha se faltar). Cada tutorial é uma apresentação (o `Resumo`) e uma
+lista de passos `P(alvo, texto)`. O Verão escurece a área da tela, abre uma janela de luz em volta do controle do
+passo e põe um balão com Pular, Voltar e Próximo (no último, Concluir). `GuiaDoTutorial` (a camada) e
+`GuiaDeAlvos` (acha o controle) fazem isso; `MainViewModel` guarda o passo.
+
+- **O alvo é o que a pessoa VÊ**, não onde o controle mora: `botao:+ projeto` (botão, caixa de marcar ou aba com
+  esse texto), `campo:+ nova tarefa` (caixa de texto com esse texto de sugestão) ou `nome:CampoMetaSemana`
+  (um `Name`). Assim nenhuma tela carrega marcação própria. Vazio = só texto, no meio da tela.
+- **Controle fora de vista vira passo de só texto, nunca erro** (um botão que só aparece com algo escolhido).
+- **Renomear um botão quebra o destaque em silêncio**, por isso a prova confere que TODO alvo do catálogo existe
+  de verdade no código das telas (`Content="..."`, `PlaceholderText="..."`, `Name="..."`). Mudou o texto de um botão que o
+  guia cita? Mude no catálogo também.
+- A área escura engole os cliques: durante o guia a tela de trás não responde. O guia procura o controle só no
+  CONTEÚDO da tela, nunca no menu. A prova também tira fotos reais da janela em cada caso (`capturas/guia-*.png`).
+- `Tutorial.Chave` é o nome gravado no servidor (`tutorial_visto`, SQL 51): **nunca renomeie uma chave já
+  publicada**. Para o guia voltar a aparecer para todos depois de mudar o texto, suba a `Versao`.
+  `ServicoTutorial` fica QUIETO se não conseguir saber o que a pessoa viu (rede, tabela ausente): mostrar tudo de
+  novo a cada falha seria pior que não mostrar. "Pular" só esconde até o app reabrir; "Concluir" grava que viu. O
+  botão "? Como usar esta tela" do menu funciona sempre.
 
 ## Sons (1.0)
 

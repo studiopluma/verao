@@ -837,7 +837,7 @@ if (args.Contains("sons"))
 if (args.Contains("tutoriais"))
 {
     // Quando o cartão de tutorial aparece, some e volta (ver TesteTutoriais.cs).
-    Environment.ExitCode = await TesteTutoriais.RodarAsync() ? 0 : 1;
+    Environment.ExitCode = await TesteTutoriais.RodarAsync(pasta) ? 0 : 1;
     return;
 }
 

@@ -1,3 +1,6 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Media.Imaging;
 using Verao.App.Tutoriais;
 using Verao.App.ViewModels;
 using Verao.Data;
@@ -39,9 +42,16 @@ public static class TesteTutoriais
             });
     }
 
-    private static Tutorial Um(string chave, int versao) => new(chave, versao, "T", "R", ["p"]);
+    private static string ProcurarPasta(string relativa)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, relativa))) dir = dir.Parent;
+        return dir is null ? throw new DirectoryNotFoundException(relativa) : Path.Combine(dir.FullName, relativa);
+    }
 
-    public static async Task<bool> RodarAsync()
+    private static Tutorial Um(string chave, int versao) => new(chave, versao, "T", "R", [new PassoDoTutorial("", "p")]);
+
+    public static async Task<bool> RodarAsync(string pastaCapturas = "")
     {
         _falhas = 0;
 
@@ -149,6 +159,120 @@ public static class TesteTutoriais
             m.SelectedSection = m.Sections.First(s => s.Title == "Projetos");
             Confere("16 sem saber o que viu, a tela abre limpa (sem cartão)", !m.TutorialAberto);
             Confere("16b mas o '?' funciona", m.TemTutorialNaTela);
+        }
+
+        // ------------------------------------------------ o guia: passos e destaques
+        // Todo alvo citado no catálogo existe de verdade no código das telas: sem isto, renomear um botão
+        // faria o destaque sumir em silêncio e o passo virar só texto, sem ninguém notar.
+        {
+            var pastaViews = ProcurarPasta(Path.Combine("src", "Verao.App"));
+            var fontes = Directory.EnumerateFiles(pastaViews, "*.axaml", SearchOption.AllDirectories)
+                .Select(File.ReadAllText).ToList();
+
+            var invalidos = new List<string>();
+            var orfaos = new List<string>();
+            foreach (var passo in Catalogo.Todos.SelectMany(x => x.Passos).Where(p => p.Alvo.Length > 0))
+            {
+                if (GuiaDeAlvos.Ler(passo.Alvo) is not { } alvo) { invalidos.Add(passo.Alvo); continue; }
+
+                var padrao = alvo.Tipo switch
+                {
+                    GuiaDeAlvos.Botao => $"Content=\"{alvo.Valor}\"",
+                    GuiaDeAlvos.Campo => $"PlaceholderText=\"{alvo.Valor}\"",
+                    _ => $"Name=\"{alvo.Valor}\""
+                };
+                if (!fontes.Any(f => f.Contains(padrao))) orfaos.Add(passo.Alvo);
+            }
+            Confere("17 todo alvo do catálogo tem a forma certa", invalidos.Count == 0, string.Join(" | ", invalidos));
+            Confere("17b e existe de verdade em alguma tela (renomear o botão acusa aqui)", orfaos.Count == 0, string.Join(" | ", orfaos));
+            Confere("17c a maioria dos passos destaca um controle (é o que o dono pediu)",
+                Catalogo.Todos.SelectMany(x => x.Passos).Count(p => p.Alvo.Length > 0) >= 30);
+        }
+
+        {
+            var f = new Falso();
+            var m = new MainViewModel(repo);
+            await m.UsarServicoDeTutorialAsync(f.Servico());
+            m.SelectedSection = m.Sections.First(s => s.Title == "Projetos");
+
+            var catalogo = Catalogo.Da("Projetos")!;
+            Confere("18 o guia começa na apresentação da tela, sem destaque",
+                m.PassoIndice == 0 && m.PassoAlvo == "" && m.PassoTexto == catalogo.Resumo && m.PassoContagem == $"1 de {catalogo.Passos.Count + 1}");
+            Confere("18b no primeiro passo não há 'Voltar'", !m.PassoPodeVoltar && m.PassoNaoEhUltimo);
+
+            m.ProximoPassoTutorialCommand.Execute(null);
+            Confere("18c 'Próximo' leva ao primeiro passo do catálogo, com o destaque dele",
+                m.PassoIndice == 1 && m.PassoAlvo == catalogo.Passos[0].Alvo && m.PassoTexto == catalogo.Passos[0].Texto && m.PassoPodeVoltar);
+
+            m.PassoAnteriorTutorialCommand.Execute(null);
+            Confere("18d 'Voltar' volta", m.PassoIndice == 0);
+
+            for (var i = 0; i < 50; i++) m.ProximoPassoTutorialCommand.Execute(null);
+            Confere("18e 'Próximo' não passa do último; o último oferece 'Concluir'", m.PassoEhUltimo && m.PassoIndice == catalogo.Passos.Count);
+
+            await m.EntendiTutorialCommand.ExecuteAsync(null);
+            Confere("18f 'Concluir' fecha e grava que viu", !m.TutorialAberto && f.Gravacoes.Any(g => g.Tela == "projetos"));
+
+            m.AbrirTutorialCommand.Execute(null);
+            Confere("18g abrir de novo (o '?') recomeça do primeiro passo", m.TutorialAberto && m.PassoIndice == 0);
+
+            m.SelectedSection = m.Sections.First(s => s.Title == "Tarefas");
+            Confere("18h com o guia aberto, trocar de tela troca o guia e recomeça do primeiro passo",
+                m.TutorialAberto && m.PassoIndice == 0 && m.PassoContagem.EndsWith($"de {Catalogo.Da("Tarefas")!.Passos.Count + 1}"));
+        }
+
+        // ------------------------------------- o guia na tela de verdade (janela e imagens)
+        if (pastaCapturas.Length > 0)
+        {
+            Directory.CreateDirectory(pastaCapturas);
+            // O quadro precisa de colunas para existir a caixa "+ nova tarefa" (no aplicativo de verdade elas já existem).
+            repo.CriarColuna("A fazer");
+            repo.CriarColuna("Em andamento");
+            repo.CriarColuna("Concluído");
+
+            var f = new Falso();
+            var m = new MainViewModel(repo);
+            await m.UsarServicoDeTutorialAsync(f.Servico());
+
+            var janela = new Verao.App.Views.MainWindow { DataContext = m, Width = 1280, Height = 800 };
+            janela.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            // Abre o guia da tela, vai ao passo pedido e confere se a luz caiu no controle certo.
+            void Passo(string tela, int passo, string arquivo, bool esperaDestaque)
+            {
+                m.SelectedSection = m.Sections.First(s => s.Title == tela);
+                m.AbrirTutorialCommand.Execute(null);
+                m.PassoIndice = passo;
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+                var guia = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(janela)
+                    .OfType<Verao.App.Views.GuiaDoTutorial>().First();
+                guia.Reposicionar();
+                var luz = guia.FindControl<Border>("Destaque")!;
+                var balao = guia.FindControl<Border>("Balao")!;
+
+                Confere($"19 {tela}, passo {passo}: {(esperaDestaque ? "a luz está sobre o controle" : "sem controle, só texto no meio")}",
+                    luz.IsVisible == esperaDestaque, $"alvo '{m.PassoAlvo}'");
+                Confere($"19b {tela}, passo {passo}: o balão cabe dentro da área",
+                    balao.Margin.Left >= 0 && balao.Margin.Top >= 0
+                    && balao.Margin.Left + balao.Bounds.Width <= guia.Bounds.Width + 1
+                    && balao.Margin.Top + balao.Bounds.Height <= guia.Bounds.Height + 1,
+                    $"balão em ({balao.Margin.Left:0},{balao.Margin.Top:0}) {balao.Bounds.Width:0}x{balao.Bounds.Height:0}; área {guia.Bounds.Width:0}x{guia.Bounds.Height:0}");
+
+                janela.CaptureRenderedFrame()?.Save(Path.Combine(pastaCapturas, arquivo + ".png"), new PngBitmapEncoderOptions());
+            }
+
+            Passo("Projetos", 0, "guia-projetos-0-apresentacao", false);
+            Passo("Projetos", 1, "guia-projetos-1-novo", true);
+            Passo("Projetos", 2, "guia-projetos-2-filtros", true);
+            Passo("Tarefas", 1, "guia-tarefas-1-nova-tarefa", true);
+            Passo("Tarefas", 5, "guia-tarefas-5-coluna", true);
+            Passo("Contatos", 3, "guia-contatos-3-importar", true);
+            Passo("Projetos", 3, "guia-projetos-3-so-texto", false);
+
+            janela.Close();
         }
 
         Console.WriteLine(_falhas == 0 ? "TODOS OS CASOS PASSARAM" : $"{_falhas} CASO(S) FALHARAM");

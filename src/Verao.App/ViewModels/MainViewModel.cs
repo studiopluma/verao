@@ -332,9 +332,66 @@ public partial class MainViewModel : ViewModelBase
 
     public bool TemTutorialNaTela => TutorialDaTela is not null;
 
-    /// <summary>O cartão está na frente da tela agora.</summary>
+    /// <summary>O guia está na frente da tela agora.</summary>
     [ObservableProperty]
     public partial bool TutorialAberto { get; set; }
+
+    // ------------------------------------------------------------ o guia, passo a passo
+
+    /// <summary>Um passo mostrado: o título, o texto e qual controle destacar (vazio = só texto).</summary>
+    public sealed record PassoDoGuia(string Titulo, string Texto, string Alvo);
+
+    private IReadOnlyList<PassoDoGuia> _passosDoGuia = [];
+
+    [ObservableProperty]
+    public partial int PassoIndice { get; set; }
+
+    public string PassoTitulo => PassoAtual?.Titulo ?? "";
+    public string PassoTexto => PassoAtual?.Texto ?? "";
+    public string PassoAlvo => PassoAtual?.Alvo ?? "";
+    public string PassoContagem => _passosDoGuia.Count == 0 ? "" : $"{PassoIndice + 1} de {_passosDoGuia.Count}";
+    public bool PassoPodeVoltar => PassoIndice > 0;
+    public bool PassoEhUltimo => PassoIndice >= _passosDoGuia.Count - 1;
+    public bool PassoNaoEhUltimo => !PassoEhUltimo;
+
+    private PassoDoGuia? PassoAtual => PassoIndice >= 0 && PassoIndice < _passosDoGuia.Count ? _passosDoGuia[PassoIndice] : null;
+
+    /// <summary>A abertura do guia: o primeiro passo é a apresentação da tela, e os outros vêm do catálogo.</summary>
+    private void PrepararGuia()
+    {
+        _passosDoGuia = TutorialDaTela is { } t
+            ? [new PassoDoGuia(t.Titulo, t.Resumo, ""), .. t.Passos.Select(p => new PassoDoGuia(t.Titulo, p.Texto, p.Alvo))]
+            : [];
+        PassoIndice = 0;
+        AvisarPasso();
+    }
+
+    private void AvisarPasso()
+    {
+        OnPropertyChanged(nameof(PassoTitulo));
+        OnPropertyChanged(nameof(PassoTexto));
+        OnPropertyChanged(nameof(PassoAlvo));
+        OnPropertyChanged(nameof(PassoContagem));
+        OnPropertyChanged(nameof(PassoPodeVoltar));
+        OnPropertyChanged(nameof(PassoEhUltimo));
+        OnPropertyChanged(nameof(PassoNaoEhUltimo));
+    }
+
+    partial void OnPassoIndiceChanged(int value) => AvisarPasso();
+    partial void OnTutorialDaTelaChanged(Tutorial? value) { if (TutorialAberto) PrepararGuia(); }
+    partial void OnTutorialAbertoChanged(bool value) { if (value) PrepararGuia(); }
+
+    [RelayCommand]
+    private void ProximoPassoTutorial()
+    {
+        if (!PassoEhUltimo) PassoIndice++;
+    }
+
+    [RelayCommand]
+    private void PassoAnteriorTutorial()
+    {
+        if (PassoIndice > 0) PassoIndice--;
+    }
 
     /// <summary>
     /// Troca o serviço de tutorial (e carrega). Existe para a prévia e os testes, que não têm
