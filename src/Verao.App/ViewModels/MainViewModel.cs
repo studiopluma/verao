@@ -413,7 +413,7 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Ao abrir uma tela: guarda o tutorial dela e abre o cartão se for a hora.</summary>
     private void AvaliarTutorialDaTela()
     {
-        TutorialDaTela = SelectedSection is { EhCabecalho: false } s ? Catalogo.Da(s.Title) : null;
+        TutorialDaTela = Catalogo.Ligado && SelectedSection is { EhCabecalho: false } s ? Catalogo.Da(s.Title) : null;
         var abrir = TutorialDaTela is { } t && _tutoriais?.DeveMostrar(t) == true;
         if (abrir && !TutorialAberto) Sons.Tocar(Som.TutorialAbriu);
         TutorialAberto = abrir;

@@ -13,6 +13,14 @@ namespace Verao.App.Tutoriais;
 /// </summary>
 public static class Catalogo
 {
+    /// <summary>
+    /// Liga os tutoriais no aplicativo. DESLIGADO por decisão do dono (14/11/2026): os textos ainda precisam de
+    /// ajustes. Desligado, nenhuma tela abre guia sozinha e o botão "? Como usar esta tela" some; o código e o
+    /// catálogo ficam intactos. Para religar, basta trocar para <c>true</c> (e subir a <c>Versao</c> dos que mudarem).
+    /// A prova <c>-- tutoriais</c> liga por conta própria.
+    /// </summary>
+    public static bool Ligado { get; set; } = false;
+
     private static readonly Dictionary<string, Tutorial> PorTitulo = Montar();
 
     public static Tutorial? Da(string tituloDaSecao) =>

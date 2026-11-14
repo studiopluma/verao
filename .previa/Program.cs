@@ -837,6 +837,7 @@ if (args.Contains("sons"))
 if (args.Contains("tutoriais"))
 {
     // Quando o cartão de tutorial aparece, some e volta (ver TesteTutoriais.cs).
+    Verao.App.Tutoriais.Catalogo.Ligado = true;   // no aplicativo vem desligado
     Environment.ExitCode = await TesteTutoriais.RodarAsync(pasta) ? 0 : 1;
     return;
 }
@@ -844,6 +845,7 @@ if (args.Contains("tutoriais"))
 if (args.Contains("tutorial-cartao"))
 {
     // O cartão de tutorial na tela principal, em três telas, para conferir por imagem.
+    Verao.App.Tutoriais.Catalogo.Ligado = true;
     var bancoT = new Banco(Path.Combine(Path.GetTempPath(), $"gea-previa-{Guid.NewGuid():N}.db"));
     using (var conT = bancoT.Abrir()) EsquemaEspelho.Criar(conT);
     var repoT = new Repositorio(bancoT);

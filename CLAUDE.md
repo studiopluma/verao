@@ -1248,6 +1248,8 @@ deixou, na tabela `recusa_copia` do banco (cifrado; nunca num arquivo solto ao l
 
 ## Tutoriais: um guia passo a passo por tela, com o botão destacado (1.0)
 
+**DESLIGADOS por decisão do dono (14/11/2026)**: `Catalogo.Ligado = false`. Nenhuma tela abre guia e o botão "?" some; o código fica. As provas `-- tutoriais` e `-- tutorial-cartao` ligam a chave sozinhas. Para religar, mude o padrão em `Catalogo.cs`.
+
 `src/Verao.App/Tutoriais/Catalogo.cs` tem o guia de cada tela, achado pelo **título da seção do
 menu** (`NavSection.Title`): **tela nova no menu precisa de tutorial no catálogo** (a prova
 `dotnet run -c Release -- tutoriais` falha se faltar). Cada tutorial é uma apresentação (o `Resumo`) e uma
