@@ -1299,9 +1299,12 @@ Aba **Acompanhamento** da tela do projeto: reuniões, propostas de layout e e-ma
 - **O e-mail mensal é só texto para copiar** (o Verão não envia e-mail) e sai SÓ da ficha aberta; a tela mostra
   "para quem e de qual projeto" ao lado do texto. `EmailMensal.Montar` é rascunho: o dono revisa o texto.
 - **Política de acesso de tabela filha: conferir `empresa_id` NÃO basta.** O `WITH CHECK` também tem de exigir que o
-  PAI (`projeto`) seja do mesmo escritório; o teste de servidor pegou a falta disso no 52. As tabelas antigas
-  ainda têm o furo (ver `PLANO-1.0.md`, "ACHADO"); toda tabela nova com chave estrangeira leva esse caso no
-  `teste_recusa_e_decisao.py`.
+  PAI (`projeto`) seja do mesmo escritório; o teste de servidor pegou a falta disso no 52. **Corrigido para TODAS as
+  tabelas em `servidor/54_pais_do_mesmo_escritorio.sql`** (aplicado em 14/11/2026): um gatilho genérico, gerado das
+  chaves estrangeiras que existem, recusa com 23503 qualquer referência a registro de outro escritório. **Tabela
+  nova com chave estrangeira: rode `select instalar_conferencia_de_pais();` no fim da migração dela** (idempotente) —
+  senão ela nasce com o furo. Ficam de fora, de propósito, pai = `empresa`/`perfil` e `sugestao_voto`. Prova:
+  `servidor/teste_pais_do_escritorio.py` (mostra o furo ANTES e a recusa DEPOIS).
 - Excluir projeto apaga reuniões e propostas **do espelho local** também (o espelho não repete a cascata do servidor).
 
 
