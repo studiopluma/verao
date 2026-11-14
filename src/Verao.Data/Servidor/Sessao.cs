@@ -3,12 +3,28 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Verao.Data.Servidor;
 
 /// <summary>Quem está usando o aplicativo.</summary>
 public sealed record UsuarioLogado(Guid Id, string Email);
+
+/// <summary>
+/// Um colega do mesmo escritório, do jeito que o servidor conhece — inclui
+/// "admin", que não é mirrorado no espelho local porque nenhuma tela hoje
+/// mostra papel de outra pessoa fora da Equipe.
+/// </summary>
+/// <summary>Uma tela cujo tutorial a pessoa já viu, e em que versão dele (servidor/51).</summary>
+public sealed record TutorialVisto(
+    [property: JsonPropertyName("tela")] string Tela,
+    [property: JsonPropertyName("versao")] int Versao);
+
+public sealed record PerfilDoEscritorio(
+    [property: JsonPropertyName("id")] Guid Id,
+    [property: JsonPropertyName("nome")] string? Nome,
+    [property: JsonPropertyName("admin")] bool Admin);
 
 /// <summary>
 /// Autenticação e chamadas ao servidor.
@@ -129,6 +145,12 @@ public sealed class Sessao : IDisposable
         await CarregarPerfilAsync(ct);
     }
 
+    /// <summary>
+    /// Há um login guardado neste computador? Serve só para a janela de entrada decidir se
+    /// mostra "abrindo" ou o formulário; quem de fato retoma a sessão é <see cref="TentarRetomarAsync"/>.
+    /// </summary>
+    public bool TemSessaoGuardada => _guarda.Ler() is not null;
+
     public async Task<bool> TentarRetomarAsync(CancellationToken ct = default)
     {
         var guardado = _guarda.Ler();
@@ -203,6 +225,87 @@ public sealed class Sessao : IDisposable
     public Task<string> CriarConviteAsync(string email, CancellationToken ct = default) =>
         RpcAsync<string>("criar_convite", new { p_email = email }, ct);
 
+    /// <summary>
+    /// Quem é administrador hoje, para a Equipe decidir o que mostrar. A
+    /// política "perfil_ler" já deixa qualquer colega ver esta lista — só a
+    /// gravação de "admin" é travada.
+    /// </summary>
+    public async Task<List<PerfilDoEscritorio>> ListarPerfisAsync(CancellationToken ct = default) =>
+        await EnviarAsync<List<PerfilDoEscritorio>>(
+            HttpMethod.Get, "/perfil?select=id,nome,admin", null, ct) ?? [];
+
+    /// <summary>
+    /// Promove um colega a administrador. Passa pela RPC "tornar_administrador"
+    /// porque a coluna "perfil.admin" está travada para PATCH direto desde
+    /// 14_perfil_so_nome.sql — é o único caminho que o servidor aceita.
+    /// </summary>
+    public async Task TornarAdministradorAsync(Guid perfilId, CancellationToken ct = default) =>
+        await RpcAsync<object?>("tornar_administrador", new { p_perfil_id = perfilId }, ct);
+
+    /// <summary>Os tutoriais que esta pessoa já viu (só as próprias linhas, por regra do servidor).</summary>
+    public async Task<List<TutorialVisto>> ListarTutoriaisVistosAsync(CancellationToken ct = default) =>
+        await EnviarAsync<List<TutorialVisto>>(
+            HttpMethod.Get, "/tutorial_visto?select=tela,versao", null, ct) ?? [];
+
+    /// <summary>
+    /// Registra que a pessoa viu esta tela nesta versão do tutorial. Upsert por (usuario, tela);
+    /// o servidor só aceita em nome de quem está logado (servidor/51).
+    /// </summary>
+    public async Task MarcarTutorialVistoAsync(string tela, int versao, CancellationToken ct = default)
+    {
+        if (Usuario is not { } u) return;
+        await EnviarAsync<JsonArray>(
+            HttpMethod.Post, "/tutorial_visto?on_conflict=usuario_id,tela",
+            new { usuario_id = u.Id, tela, versao }, ct, mesclarExistente: true);
+    }
+
+    /// <summary>
+    /// Tira o acesso de administrador de um colega. Passa pela RPC
+    /// "remover_administrador" (servidor/50): o servidor recusa remover a si mesmo,
+    /// para o escritório nunca ficar sem administrador.
+    /// </summary>
+    public async Task RemoverAdministradorAsync(Guid perfilId, CancellationToken ct = default) =>
+        await RpcAsync<object?>("remover_administrador", new { p_perfil_id = perfilId }, ct);
+
+    /// <summary>
+    /// Confirma que o PIX foi enviado e reinicia a contagem de quanto falta
+    /// receber. Passa pela RPC "marcar_pagamento_feito" porque a coluna
+    /// "pagamento_membro.ultimo_pagamento_em" só é gravável por lá — ver
+    /// servidor/22_pagamento_pix.sql.
+    /// </summary>
+    public async Task MarcarPagamentoFeitoAsync(Guid membroId, CancellationToken ct = default) =>
+        await RpcAsync<object?>("marcar_pagamento_feito", new { p_membro_id = membroId }, ct);
+
+    /// <summary>
+    /// Soma uma parte ao que já foi pago desde o último pagamento completo, sem
+    /// reiniciar a contagem das horas. Também só por função, e só administrador
+    /// — ver servidor/42_cor_membro_pagamento_parcial.sql.
+    /// </summary>
+    /// <summary>
+    /// Os dados do escritório como o servidor os guarda (nome, cnpj, e-mail,
+    /// telefone, endereço): o que um documento escreve no cabeçalho e no rodapé.
+    /// A tabela <c>empresa</c> não é espelhada no banco local, então isto vai
+    /// ao servidor; sem ele, volta só o nome — o documento sai com os campos do
+    /// escritório em branco, e a tela avisa.
+    /// </summary>
+    public async Task<Dictionary<string, string>> LerDadosDoEscritorioAsync(CancellationToken ct = default)
+    {
+        var dados = new Dictionary<string, string> { ["nome"] = NomeEmpresa ?? "" };
+        if (EmpresaId is not { } id) return dados;
+
+        var linhas = await ObterAsync<System.Text.Json.Nodes.JsonArray>($"/empresa?select=*&id=eq.{id}", ct);
+        if (linhas?.FirstOrDefault() is System.Text.Json.Nodes.JsonObject linha)
+            foreach (var par in linha)
+                if (par.Value is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var texto))
+                    dados[par.Key] = texto;
+
+        return dados;
+    }
+
+    public async Task RegistrarPagamentoParcialAsync(Guid membroId, double valor, CancellationToken ct = default) =>
+        await RpcAsync<object?>("registrar_pagamento_parcial",
+            new { p_membro_id = membroId, p_valor = Math.Round(valor, 2) }, ct);
+
     // ------------------------------------------------------------ requisições
 
     public async Task<T?> ObterAsync<T>(string caminho, CancellationToken ct = default) =>
@@ -243,6 +346,108 @@ public sealed class Sessao : IDisposable
 
             var r = await ExecutarAsync<T>(req, ct);
             return r!;
+        }, ct);
+
+    /// <summary>
+    /// Envia um arquivo para o Supabase Storage, substituindo se já existir
+    /// no mesmo caminho ("x-upsert"). Usado pelas imagens de opção do
+    /// Briefing público (ver <c>servidor/19_briefing_imagens_storage.sql</c>):
+    /// um caminho de arquivo do computador de quem montou o formulário não
+    /// significa nada para o navegador de um cliente final em outro lugar,
+    /// então a imagem precisa de verdade estar num endereço alcançável pela
+    /// internet.
+    ///
+    /// Devolve a URL pública do arquivo — quem grava só precisa saber onde
+    /// mostrar a imagem depois, não o caminho dentro do bucket.
+    /// </summary>
+    public Task<string> EnviarArquivoAsync(string bucket, string caminhoNoBucket,
+        byte[] conteudo, string tipoConteudo, CancellationToken ct = default) =>
+        ComTokenValidoAsync(async () =>
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Put,
+                $"{_config.Url.TrimEnd('/')}/storage/v1/object/{bucket}/{caminhoNoBucket}")
+            {
+                Content = new ByteArrayContent(conteudo)
+            };
+            req.Content.Headers.ContentType = new MediaTypeHeaderValue(tipoConteudo);
+            req.Headers.Add("x-upsert", "true");
+
+            await ExecutarAsync<object>(req, ct);
+
+            return $"{_config.Url.TrimEnd('/')}/storage/v1/object/public/{bucket}/{caminhoNoBucket}";
+        }, ct);
+
+    /// <summary>
+    /// Baixa um arquivo do Supabase Storage, autenticado — usado para trazer
+    /// os arquivos que o cliente final enviou pelo Briefing público (bucket
+    /// "briefing-arquivos", privado; ver
+    /// <c>servidor/29_briefing_upload_arquivo.sql</c>) para a pasta do
+    /// projeto no Drive local. Diferente de <see cref="EnviarArquivoAsync"/>,
+    /// não pode reaproveitar <c>ExecutarAsync</c>: aquele método sempre tenta
+    /// interpretar a resposta como JSON, e aqui a resposta é o próprio
+    /// arquivo em bytes crus.
+    /// </summary>
+    public Task<byte[]> BaixarArquivoAsync(string bucket, string caminhoNoBucket, CancellationToken ct = default) =>
+        ComTokenValidoAsync(async () =>
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get,
+                $"{_config.Url.TrimEnd('/')}/storage/v1/object/{bucket}/{caminhoNoBucket}");
+            req.Headers.TryAddWithoutValidation("apikey", _config.ChavePublica);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _acesso ?? _config.ChavePublica);
+
+            HttpResponseMessage resp;
+            try
+            {
+                resp = await _http.SendAsync(req, ct);
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+            {
+                throw ErroServidor.DeRede(e);
+            }
+
+            using (resp)
+            {
+                if (!resp.IsSuccessStatusCode)
+                    throw Traduzir((int)resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
+
+                return await resp.Content.ReadAsByteArrayAsync(ct);
+            }
+        }, ct);
+
+    /// <summary>
+    /// Apaga um arquivo do Supabase Storage depois que a cópia local já foi
+    /// confirmada — usado para não deixar acumulando no bucket
+    /// "briefing-arquivos" (privado, 20 MB por arquivo) o que o escritório já
+    /// tem seguro na própria pasta local, com o próprio backup por conta
+    /// dele. A política que permite isto (só o escritório dono, autenticado)
+    /// já existia desde <c>servidor/29_briefing_upload_arquivo.sql</c> —
+    /// nenhuma migração nova precisou entrar para isto funcionar.
+    /// </summary>
+    public Task ApagarArquivoAsync(string bucket, string caminhoNoBucket, CancellationToken ct = default) =>
+        ComTokenValidoAsync(async () =>
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Delete,
+                $"{_config.Url.TrimEnd('/')}/storage/v1/object/{bucket}/{caminhoNoBucket}");
+            req.Headers.TryAddWithoutValidation("apikey", _config.ChavePublica);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _acesso ?? _config.ChavePublica);
+
+            HttpResponseMessage resp;
+            try
+            {
+                resp = await _http.SendAsync(req, ct);
+            }
+            catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+            {
+                throw ErroServidor.DeRede(e);
+            }
+
+            using (resp)
+            {
+                if (!resp.IsSuccessStatusCode)
+                    throw Traduzir((int)resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
+
+                return true;
+            }
         }, ct);
 
     /// <summary>
@@ -434,8 +639,9 @@ public sealed class Sessao : IDisposable
                 }
             }
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("Sessao", ex_);
             // Resposta que não é JSON: fica só o código de status.
         }
 

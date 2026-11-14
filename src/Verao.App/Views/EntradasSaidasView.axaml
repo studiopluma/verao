@@ -1,0 +1,370 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:local="using:Verao.App.Views"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="900"
+             x:Class="Verao.App.Views.EntradasSaidasView"
+             x:DataType="vm:EntradasSaidasViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- Cabeçalho: título à esquerda, três números à direita — mesmo
+             formato do Custo Fixo Inicial, só que com três colunas em vez
+             de uma, porque aqui as três contas (entrada, saída, saldo)
+             importam igual, não uma só no fim. Os três falam do período
+             escolhido logo abaixo, o mesmo do gráfico, e não mudam com a busca. -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Entradas/Saídas" Classes="tituloModulo" />
+                    <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource SobreMarcaFraca}"
+                               Text="O que entra de honorário e o que sai em despesa." />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,0,20,0" VerticalAlignment="Center">
+                    <TextBlock Text="Atualizando…" Classes="dica" IsVisible="{Binding Atualizando}"
+                               Foreground="{DynamicResource SobreMarcaFraca}" VerticalAlignment="Center" />
+                    <Button Classes="ghost" Content="Atualizar" VerticalAlignment="Center"
+                            ToolTip.Tip="Buscar lançamentos novos agora"
+                            Command="{Binding AtualizarCommand}" IsEnabled="{Binding !Atualizando}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,28,0">
+                    <TextBlock Classes="eyebrow" Text="ENTRADAS"
+                               Foreground="{DynamicResource SobreMarcaFraca}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding TotalEntradasTexto}" Classes="algarismo"
+                               FontSize="20" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding PrevistoEntradasTexto}" Classes="dica" HorizontalAlignment="Right"
+                               IsVisible="{Binding TemPrevisto}"
+                               Foreground="{DynamicResource SobreMarcaFraca}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,28,0">
+                    <TextBlock Classes="eyebrow" Text="SAÍDAS"
+                               Foreground="{DynamicResource SobreMarcaFraca}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding TotalSaidasTexto}" Classes="algarismo"
+                               FontSize="20" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding PrevistoSaidasTexto}" Classes="dica" HorizontalAlignment="Right"
+                               IsVisible="{Binding TemPrevisto}"
+                               Foreground="{DynamicResource SobreMarcaFraca}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Classes="eyebrow" Text="SALDO"
+                               Foreground="{DynamicResource SobreMarcaFraca}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding SaldoTexto}" Classes="algarismo"
+                               FontSize="34" FontWeight="Bold" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding SaldoDetalheTexto}" Classes="dica" HorizontalAlignment="Right"
+                               Foreground="{DynamicResource SobreMarcaFraca}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Período: semana, mês, ano ou um intervalo escolhido no calendário; e a
+             busca, que vale junto com qualquer um. O período decide o que o
+             gráfico, a pizza e os totais mostram; a busca decide a lista. -->
+        <Border Classes="bento" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="14,10">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <RadioButton Classes="nivel" Content="Semana" Width="76" GroupName="periodoFluxo"
+                                 IsChecked="{Binding ModoSemana, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="semana" />
+                    <RadioButton Classes="nivel" Content="Mês" Width="64" GroupName="periodoFluxo"
+                                 IsChecked="{Binding ModoMes, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="mes" />
+                    <RadioButton Classes="nivel" Content="Ano" Width="64" GroupName="periodoFluxo"
+                                 IsChecked="{Binding ModoAno, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="ano" />
+                    <RadioButton Classes="nivel" Content="Período" Width="76" GroupName="periodoFluxo"
+                                 IsChecked="{Binding ModoLivre, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="livre" />
+                </StackPanel>
+
+                <Panel Grid.Column="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModoNavegavel}">
+                        <Button Classes="secundario navegar" Content="‹" ToolTip.Tip="Anterior"
+                                Command="{Binding AnteriorCommand}" />
+                        <TextBlock Text="{Binding PeriodoTexto}" FontSize="13" FontWeight="Medium"
+                                   Width="170" TextAlignment="Center" VerticalAlignment="Center" />
+                        <Button Classes="secundario navegar" Content="›" ToolTip.Tip="Seguinte"
+                                Command="{Binding SeguinteCommand}" />
+                        <Button Classes="secundario navegar" Content="{Binding AtualTexto}"
+                                Command="{Binding AtualCommand}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModoLivre}">
+                        <TextBlock Classes="rotulo" Text="DE" VerticalAlignment="Center" />
+                        <CalendarDatePicker Classes="campo" Width="150" SelectedDateFormat="Short"
+                                            SelectedDate="{Binding De, Mode=TwoWay}" />
+                        <TextBlock Classes="rotulo" Text="ATÉ" VerticalAlignment="Center" />
+                        <CalendarDatePicker Classes="campo" Width="150" SelectedDateFormat="Short"
+                                            SelectedDate="{Binding Ate, Mode=TwoWay}" />
+                    </StackPanel>
+                </Panel>
+
+                <TextBox Grid.Column="2" Classes="linha" Width="290" VerticalAlignment="Center"
+                         PlaceholderText="Buscar nome, descrição, banco ou categoria"
+                         Text="{Binding Busca, Mode=TwoWay}" />
+            </Grid>
+        </Border>
+
+        <!-- O terço de cima é o gráfico de barras; os dois de baixo, a lista (tudo o
+             que sobra da largura) e as saídas por categoria (uma coluna fixa de 300). -->
+        <Grid RowDefinitions="*,2*">
+
+            <Border Grid.Row="0" Classes="bento" Padding="18,12" Margin="0,0,18,14">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                        <TextBlock Grid.Column="0" Text="Fluxo de caixa por dia" Classes="tituloSecao" />
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="3" VerticalAlignment="Center"
+                                        Background="{DynamicResource Bom}" />
+                                <TextBlock Classes="dica" Text="Entradas" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" CornerRadius="3" VerticalAlignment="Center"
+                                        Background="{DynamicResource Alerta}" />
+                                <TextBlock Classes="dica" Text="Saídas" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="16" Height="2" CornerRadius="1" VerticalAlignment="Center"
+                                        Background="{DynamicResource Texto2}" />
+                                <TextBlock Classes="dica" Text="Saldo acumulado (R$)" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <!-- Só quando o período tem lançamentos previstos. -->
+                            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding TemPrevisto}">
+                                <Border Width="10" Height="10" CornerRadius="3" VerticalAlignment="Center"
+                                        BorderBrush="{DynamicResource Texto2}" BorderThickness="1.2"
+                                        Background="Transparent" />
+                                <TextBlock Classes="dica" Text="Previsto" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding TemPrevisto}">
+                                <Path Data="M 0,1 H 4 M 6,1 H 10 M 12,1 H 16" Stroke="{DynamicResource Texto2}"
+                                      StrokeThickness="2" VerticalAlignment="Center" />
+                                <TextBlock Classes="dica" Text="Saldo projetado" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+
+                    <local:GraficoFluxo Grid.Row="1" Dias="{Binding Dias}" Destacar="{Binding BuscaAtiva}"
+                                        SaldoInicial="{Binding SaldoAnterior}"
+                                        SaldoInicialProjetado="{Binding SaldoAnteriorProjetado}"
+                                        MinHeight="110" />
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,300">
+
+                <!-- ===== Lista ===== -->
+                <Border Grid.Column="0" Classes="bento" Padding="14,14" Margin="0,0,14,18">
+                    <DockPanel>
+
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,2">
+                            <TextBlock Grid.Column="0" Text="Lançamentos" Classes="tituloSecao" />
+                            <Button Grid.Column="1" Classes="ghost" Content="+"
+                                    ToolTip.Tip="Novo lançamento"
+                                    Command="{Binding NovoLancamentoCommand}" />
+                        </Grid>
+
+                        <TextBlock DockPanel.Dock="Top" Classes="dica" Text="{Binding ContagemTexto}"
+                                   TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                        <!-- Se a janela for estreita demais para as colunas, a tabela rola
+                             para o lado em vez de espremer os campos até sumirem. -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                            <DockPanel MinWidth="682">
+
+                                <!-- Mesmas colunas de cada linha, para os rótulos ficarem em cima dos campos. -->
+                                <Grid DockPanel.Dock="Top" ColumnDefinitions="90,84,*,*,120,58,80,16,22" ColumnSpacing="4"
+                                      Margin="0,0,10,4">
+                                    <TextBlock Grid.Column="1" Classes="rotulo" Text="DATA" Margin="9,0,0,0" />
+                                    <TextBlock Grid.Column="2" Classes="rotulo" Text="DESCRIÇÃO" Margin="9,0,0,0" />
+                                    <TextBlock Grid.Column="3" Classes="rotulo" Text="NOME" Margin="9,0,0,0" />
+                                    <TextBlock Grid.Column="4" Classes="rotulo" Text="CATEGORIA" Margin="9,0,0,0" />
+                                    <TextBlock Grid.Column="5" Classes="rotulo" Text="BANCO" Margin="9,0,0,0" />
+                                    <TextBlock Grid.Column="6" Classes="rotulo" Text="VALOR" HorizontalAlignment="Right" Margin="0,0,9,0" />
+                                </Grid>
+
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Lancamentos}" Margin="0,0,10,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <!-- Virtualizado: cada linha tem seis caixas de texto e um seletor, e o
+                                                     ano inteiro passa de 2 mil linhas (medido: mais de um minuto para
+                                                     desenhar tudo de uma vez). -->
+                                                <VirtualizingStackPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LancamentoLinhaViewModel">
+                                                <Border BorderBrush="{DynamicResource Linha}" BorderThickness="0,1,0,0" Padding="0,3"
+                                                        Classes="linhaLanc" Classes.previsto="{Binding Previsto}">
+                                                    <Grid ColumnDefinitions="90,84,*,*,120,58,80,16,22" ColumnSpacing="4">
+                                                        <!-- Entrada, saída, ou uma delas prevista. Trocar uma
+                                                             prevista por "Entrada" ou "Saída" é marcá-la como
+                                                             realizada: o dinheiro entrou, ou saiu, de fato. -->
+                                                        <Button Grid.Column="0" Classes="tipoLanc"
+                                                                Classes.saida="{Binding EhSaida}"
+                                                                Classes.previsto="{Binding Previsto}"
+                                                                Content="{Binding TipoTexto}"
+                                                                ToolTip.Tip="Entrada, saída, ou uma delas prevista">
+                                                            <Button.Flyout>
+                                                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                                                    <MenuItem Header="Entrada" Command="{Binding DefinirTipoCommand}"
+                                                                              CommandParameter="entrada" />
+                                                                    <MenuItem Header="Saída" Command="{Binding DefinirTipoCommand}"
+                                                                              CommandParameter="saida" />
+                                                                    <MenuItem Header="Entrada prevista" Command="{Binding DefinirTipoCommand}"
+                                                                              CommandParameter="entrada_prevista" />
+                                                                    <MenuItem Header="Saída prevista" Command="{Binding DefinirTipoCommand}"
+                                                                              CommandParameter="saida_prevista" />
+                                                                </MenuFlyout>
+                                                            </Button.Flyout>
+                                                        </Button>
+                                                        <TextBox Grid.Column="1" Classes="linha compacta"
+                                                                 Text="{Binding DataTexto, Mode=TwoWay}"
+                                                                 LostFocus="Campo_LostFocus" KeyDown="Campo_KeyDown" />
+                                                        <TextBox Grid.Column="2" Classes="linha compacta"
+                                                                 Text="{Binding Descricao, Mode=TwoWay}"
+                                                                 LostFocus="Campo_LostFocus" KeyDown="Campo_KeyDown" />
+                                                        <TextBox Grid.Column="3" Classes="linha compacta"
+                                                                 Text="{Binding NomeContraparte, Mode=TwoWay}"
+                                                                 LostFocus="Campo_LostFocus" KeyDown="Campo_KeyDown" />
+                                                        <ComboBox Grid.Column="4" Classes="campo compacta" HorizontalAlignment="Stretch"
+                                                                  IsVisible="{Binding EhSaida}"
+                                                                  ItemsSource="{Binding Categorias}"
+                                                                  SelectedItem="{Binding Categoria, Mode=TwoWay}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:CategoriaItem">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                                                        <local:AmostraDeCategoria Cor="{Binding Cor}" Width="9" Height="9"
+                                                                                                  VerticalAlignment="Center" />
+                                                                        <TextBlock Text="{Binding Nome}" Classes="itemChave"
+                                                                                   TextTrimming="CharacterEllipsis" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                        <TextBox Grid.Column="5" Classes="linha compacta"
+                                                                 Text="{Binding BancoOrigem, Mode=TwoWay}"
+                                                                 LostFocus="Campo_LostFocus" KeyDown="Campo_KeyDown" />
+                                                        <TextBox Grid.Column="6" Classes="linha compacta" TextAlignment="Right"
+                                                                 Text="{Binding ValorTexto, Mode=TwoWay}"
+                                                                 LostFocus="Campo_LostFocus" KeyDown="Campo_KeyDown" />
+                                                        <TextBlock Grid.Column="7" Classes="dica" Text="WA"
+                                                                   ToolTip.Tip="Lido do WhatsApp"
+                                                                   IsVisible="{Binding VeioDoWhatsapp}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        <Button Grid.Column="8" Classes="apagarColuna"
+                                                                ToolTip.Tip="Excluir" Command="{Binding ExcluirCommand}">
+                                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                        </Button>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <!-- ===== Saídas por categoria ===== -->
+                <Border Grid.Column="1" Classes="bento" Padding="18,14" Margin="0,0,18,18">
+                    <Grid RowDefinitions="Auto,3*,2*">
+
+                        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                            <TextBlock Grid.Column="0" Text="Por categoria" Classes="tituloSecao"
+                                       VerticalAlignment="Center" />
+
+                            <Button Grid.Column="1" Classes="secundario navegar" Content="Categorias">
+                                <Button.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedRight">
+                                        <StackPanel Width="290" Spacing="8">
+                                            <TextBlock Text="Categorias" Classes="tituloSecao" />
+                                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                                       Text="Dê um nome a cada tipo de gasto. Apagar uma categoria não apaga os lançamentos: eles só ficam sem categoria." />
+
+                                            <ItemsControl ItemsSource="{Binding Categorias}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:CategoriaItem">
+                                                        <StackPanel Spacing="4" Margin="0,2" IsVisible="{Binding !EhNenhuma}">
+                                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                                <!-- O quadradinho de cor é um botão: abre a faixa de cores. -->
+                                                                <Button Grid.Column="0" Classes="amostraCor"
+                                                                        ToolTip.Tip="Mudar a cor"
+                                                                        Command="{Binding AlternarCoresCommand}">
+                                                                    <local:AmostraDeCategoria Cor="{Binding Cor}"
+                                                                                              Width="16" Height="16" />
+                                                                </Button>
+                                                                <TextBox Grid.Column="1" Classes="linha compacta"
+                                                                         Text="{Binding Nome, Mode=TwoWay}"
+                                                                         LostFocus="Categoria_LostFocus" KeyDown="Categoria_KeyDown" />
+                                                                <Button Grid.Column="2" Classes="apagarColuna"
+                                                                        ToolTip.Tip="Apagar categoria"
+                                                                        Command="{Binding ExcluirCommand}">
+                                                                    <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                                </Button>
+                                                            </Grid>
+
+                                                            <local:SeletorDeCor Margin="2,2,0,4"
+                                                                                Quantidade="10"
+                                                                                Cor="{Binding Cor}"
+                                                                                Escolher="{Binding DefinirCorCommand}"
+                                                                                IsVisible="{Binding EscolhendoCor}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4,0,0">
+                                                <TextBox Grid.Column="0" Classes="linha compacta"
+                                                         PlaceholderText="Nova categoria"
+                                                         Text="{Binding NovaCategoriaTexto, Mode=TwoWay}"
+                                                         KeyDown="NovaCategoria_KeyDown" />
+                                                <Button Grid.Column="1" Classes="ghost compacto" Content="Adicionar"
+                                                        Command="{Binding AdicionarCategoriaCommand}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+
+                        <local:GraficoPizza Grid.Row="1" Fatias="{Binding Fatias}" TotalTexto="{Binding TotalPizzaTexto}"
+                                            MinHeight="120" />
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                      Margin="0,8,0,0">
+                            <ItemsControl ItemsSource="{Binding Legenda}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LegendaLinha">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,44" ColumnSpacing="6" Margin="0,3">
+                                            <local:AmostraDeCategoria Grid.Column="0" Cor="{Binding Cor}"
+                                                                      Width="10" Height="10" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Nome}" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" FontSize="11"
+                                                       Classes="algarismo" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding PercentualTexto}" FontSize="11.5"
+                                                       Foreground="{DynamicResource Texto3}" TextAlignment="Right"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</UserControl>

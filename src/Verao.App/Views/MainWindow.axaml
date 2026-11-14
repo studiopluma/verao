@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Verao.App.ViewModels"
         xmlns:tema="using:Verao.App.Tema"
+        xmlns:tut="using:Verao.App.Tutoriais"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="760"
@@ -84,14 +85,20 @@
                          inteira lia como torta. -->
                     <Border DockPanel.Dock="Top" Classes="identidade" Margin="12,6,6,14">
                         <StackPanel VerticalAlignment="Center" Spacing="5">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Border Width="8" Height="8" CornerRadius="2.5"
-                                        VerticalAlignment="Center"
+                            <!-- Grid, não StackPanel horizontal: um StackPanel
+                                 dá largura ilimitada ao filho na direção dele,
+                                 e o texto nunca quebraria. A coluna "Auto" da
+                                 bolinha mais a "*" do nome são o que sobra da
+                                 coluna fixa de 228px da barra — é aí que o
+                                 TextWrapping abaixo passa a valer. -->
+                            <Grid ColumnDefinitions="Auto,8,*">
+                                <Border Grid.Column="0" Width="8" Height="8" CornerRadius="2.5"
+                                        VerticalAlignment="Top" Margin="0,4,0,0"
                                         Background="{DynamicResource Marca}" />
-                                <TextBlock Text="{Binding Escritorio}"
+                                <TextBlock Grid.Column="2" Text="{Binding Escritorio}"
                                            FontSize="14" FontWeight="Bold"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
+                                           TextWrapping="Wrap" />
+                            </Grid>
                             <Grid ColumnDefinitions="*,Auto" Margin="16,0,0,0">
                                 <TextBlock Grid.Column="0" Text="{Binding Usuario}"
                                            FontSize="11"
@@ -121,6 +128,32 @@
                                    Foreground="{DynamicResource MarcaForte}" />
                     </Border>
 
+                    <!-- Atualização é escolha da pessoa: o botão procura, baixa e
+                         reinicia. O texto abaixo diz o que está acontecendo, ou
+                         que já há versão pronta esperando o clique. -->
+                    <Button DockPanel.Dock="Bottom" Classes="secundario"
+                            Margin="12,0,6,8" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Content="? Como usar esta tela"
+                            IsVisible="{Binding TemTutorialNaTela}"
+                            ToolTip.Tip="Rever a explicação desta tela"
+                            Command="{Binding AbrirTutorialCommand}" />
+
+                    <StackPanel DockPanel.Dock="Bottom" Margin="12,0,6,10" Spacing="4">
+                        <Button Content="Atualizar app" Classes="primario"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center"
+                                IsEnabled="{Binding !AtualizandoApp}"
+                                ToolTip.Tip="Procura versão nova, instala e reabre o Verão"
+                                Command="{Binding AtualizarAgoraCommand}" />
+                        <TextBlock Text="{Binding TextoAtualizacao}"
+                                   IsVisible="{Binding TemTextoAtualizacao}"
+                                   TextWrapping="Wrap" FontSize="11"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center"
+                                   Foreground="{DynamicResource Texto2}" />
+                    </StackPanel>
+
                     <TextBlock DockPanel.Dock="Bottom"
                                Margin="26,16,26,20"
                                FontSize="10"
@@ -130,23 +163,70 @@
                     <!-- Fica por último e sem Dock de propósito: é assim que ele
                          ocupa o que sobra. Qualquer filho acrescentado depois
                          daqui espreme a lista de módulos contra a esquerda. -->
-                    <Border Classes="navegacao" Margin="12,0,6,0">
-                        <ListBox Classes="nav"
-                                 ItemsSource="{Binding Sections}"
-                                 SelectedItem="{Binding SelectedSection}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate x:DataType="vm:NavSection">
-                                    <TextBlock Text="{Binding Title}" FontSize="12.5" />
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Border>
+                    <ListBox Classes="nav" Margin="12,0,6,0"
+                             ItemsSource="{Binding Sections}"
+                             SelectedItem="{Binding SelectedSection}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:NavSection">
+                                <!-- Fora: o pedaço do cartão do grupo (cada grupo é um
+                                     cartão, como o de identidade). Dentro: o item em si,
+                                     que é quem recebe o destaque de seleção e de mouse. -->
+                                <Border Classes="blocoNav"
+                                        Classes.topo="{Binding GrupoTopo}"
+                                        Classes.meio="{Binding GrupoMeio}"
+                                        Classes.fim="{Binding GrupoFim}"
+                                        Classes.separado="{Binding SeparadoAcima}">
+                                    <Border Classes="itemNav"
+                                            Classes.rotuloGrupo="{Binding EhCabecalho}">
+                                        <TextBlock Text="{Binding Title}" FontSize="12.5"
+                                                   Classes.cabecalhoNav="{Binding EhCabecalho}"
+                                                   Classes.indentado="{Binding Indentado}" />
+                                    </Border>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
 
                 </DockPanel>
 
                 <!-- Conteúdo do módulo selecionado -->
-                <ContentControl Grid.Column="1"
-                                Content="{Binding SelectedSection.Conteudo}" />
+                <Panel Grid.Column="1">
+                    <ContentControl Content="{Binding SelectedSection.Conteudo}" />
+
+                    <!-- Tutorial da tela (servidor/51). Cobre só a área de conteúdo, não o menu:
+                         quem quiser ir para outra tela vai, e o cartão acompanha a tela. -->
+                    <Panel IsVisible="{Binding TutorialAberto}" Background="#8C1F1B18">
+                        <Border Classes="bento" Width="460" Padding="22"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                DataContext="{Binding TutorialDaTela}"
+                                x:DataType="tut:Tutorial">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="{Binding Titulo}" FontSize="17" FontWeight="Bold" />
+                                <TextBlock Text="{Binding Resumo}" TextWrapping="Wrap" FontSize="12.5"
+                                           LineHeight="19" Foreground="{DynamicResource Texto2}" />
+                                <ItemsControl ItemsSource="{Binding Passos}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Grid ColumnDefinitions="18,*" Margin="0,3">
+                                                <TextBlock Grid.Column="0" Text="•" FontSize="12.5"
+                                                           Foreground="{DynamicResource Marca}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap"
+                                                           FontSize="12.5" LineHeight="19" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Spacing="8"
+                                            HorizontalAlignment="Right" Margin="0,6,0,0">
+                                    <Button Classes="secundario" Content="Agora não"
+                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).AgoraNaoTutorialCommand}" />
+                                    <Button Classes="primario" Content="Entendi, não mostrar de novo"
+                                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).EntendiTutorialCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Panel>
+                </Panel>
 
             </Grid>
         </DockPanel>

@@ -18,7 +18,7 @@ namespace Verao.Data.Servidor;
 public sealed class Espelho(Banco banco, Sessao sessao)
 {
     /// <summary>Como cada coluna deve ser convertida ao subir para o servidor.</summary>
-    private enum Tipo { Texto, Numero, Booleano, Identificador }
+    private enum Tipo { Texto, Numero, Booleano, Identificador, Decimal, Json }
 
     private sealed record Coluna(string Nome, Tipo Tipo);
 
@@ -32,6 +32,9 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("numero", Tipo.Texto), new("complemento", Tipo.Texto), new("bairro", Tipo.Texto),
             new("cidade", Tipo.Texto), new("uf", Tipo.Texto), new("observacoes", Tipo.Texto),
             new("ativo", Tipo.Booleano), new("usuario_id", Tipo.Identificador),
+
+            // A cor da pessoa (servidor/42_cor_membro_pagamento_parcial.sql).
+            new("cor", Tipo.Numero),
             new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
         ],
         ["contato"] =
@@ -48,6 +51,17 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("id", Tipo.Identificador), new("nome", Tipo.Texto), new("codigo", Tipo.Texto),
             new("cliente", Tipo.Texto), new("contato_id", Tipo.Identificador),
             new("situacao", Tipo.Numero), new("inicio", Tipo.Texto), new("entrega", Tipo.Texto),
+            new("tipo_projeto_id", Tipo.Identificador), new("area_construida", Tipo.Decimal),
+
+            // Texto, não Identificador: o id de uma pasta do Google Drive é
+            // uma string qualquer, sensível a maiúscula/minúscula — o
+            // caminho de Identificador coloca tudo em maiúsculas (certo para
+            // um Guid, errado aqui, e apagaria a pasta de vista sem erro).
+            new("pasta_drive_id", Tipo.Texto),
+
+            // A cor da etiqueta do projeto (servidor/41_cor_tarefa_projeto.sql).
+            new("cor", Tipo.Numero),
+
             new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
         ],
         ["coluna"] =
@@ -65,7 +79,11 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("prazo", Tipo.Texto), new("inicio", Tipo.Texto), new("duracao_dias", Tipo.Numero),
             new("depende_de", Tipo.Identificador), new("folga_dias", Tipo.Numero),
             new("ordem", Tipo.Numero), new("concluida_em", Tipo.Texto),
-            new("criada_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
+            new("criada_em", Tipo.Texto), new("modelo_origem_id", Tipo.Identificador),
+
+            // A cor da etiqueta da tarefa (servidor/41_cor_tarefa_projeto.sql).
+            new("cor", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
         ],
         ["checklist_item"] =
         [
@@ -79,6 +97,8 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("usuario_id", Tipo.Identificador),
             new("inicio", Tipo.Texto), new("fim", Tipo.Texto),
             new("descricao", Tipo.Texto), new("criado_em", Tipo.Texto),
+            new("presencial", Tipo.Booleano),
+            new("para_semana", Tipo.Booleano),
             new("atualizado_em", Tipo.Texto)
         ],
         ["dia_sem_trabalho"] =
@@ -95,7 +115,21 @@ public sealed class Espelho(Banco banco, Sessao sessao)
         [
             new("id", Tipo.Identificador), new("nome", Tipo.Texto),
             new("descricao", Tipo.Texto), new("criado_em", Tipo.Texto),
+            new("grupo_id", Tipo.Identificador),
             new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Fases: grupos de templates, e as fases que cada projeto contratou
+        // (servidor/53_fases_grupos_de_templates.sql).
+        ["modelo_grupo"] =
+        [
+            new("id", Tipo.Identificador), new("nome", Tipo.Texto), new("ordem", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["projeto_fase"] =
+        [
+            new("id", Tipo.Identificador), new("projeto_id", Tipo.Identificador),
+            new("grupo_id", Tipo.Identificador), new("atualizado_em", Tipo.Texto)
         ],
         ["modelo_tarefa"] =
         [
@@ -111,6 +145,191 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("id", Tipo.Identificador), new("modelo_tarefa_id", Tipo.Identificador),
             new("texto", Tipo.Texto), new("ordem", Tipo.Numero),
             new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Financeiro: catálogo de tipos de projeto e a base de cálculo da
+        // precificação (ver claude/verao-financeiro-precificacao-base.md).
+        ["tipo_projeto"] =
+        [
+            new("id", Tipo.Identificador), new("nome", Tipo.Texto),
+            new("fator_m2_hora", Tipo.Decimal), new("fator_sugerido", Tipo.Decimal),
+            new("fator_sugerido_amostra", Tipo.Numero), new("fator_sugerido_calculado_em", Tipo.Texto),
+            new("ativo", Tipo.Booleano), new("criado_em", Tipo.Texto),
+            new("estrategia_precificacao", Tipo.Texto), new("preco_por_m2", Tipo.Decimal),
+            new("area_direta", Tipo.Decimal), new("area_slider", Tipo.Decimal),
+            new("multiplas_tipologias", Tipo.Booleano), new("quantidade_tipologias", Tipo.Numero),
+            new("ambientes_json", Tipo.Texto), new("atualizado_em", Tipo.Texto)
+        ],
+        ["tipo_projeto_fator_historico"] =
+        [
+            new("id", Tipo.Identificador), new("tipo_projeto_id", Tipo.Identificador),
+            new("fator_anterior", Tipo.Decimal), new("fator_novo", Tipo.Decimal),
+            new("aplicado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
+        ],
+        ["custo_fixo_item"] =
+        [
+            new("id", Tipo.Identificador), new("descricao", Tipo.Texto),
+            new("valor_mensal", Tipo.Decimal), new("ordem", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["linha_produtividade"] =
+        [
+            new("id", Tipo.Identificador), new("membro_id", Tipo.Identificador),
+            new("nome", Tipo.Texto), new("jornada_horas_dia", Tipo.Decimal),
+            new("dias_semana", Tipo.Numero), new("produtividade_pct", Tipo.Decimal),
+            new("ordem", Tipo.Numero), new("remuneracao_por_hora", Tipo.Booleano),
+            new("valor_remuneracao", Tipo.Decimal),
+            new("valor_hora_remoto", Tipo.Decimal), new("valor_hora_presencial", Tipo.Decimal),
+            new("multiplicador_hora_extra", Tipo.Decimal),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["pedagio_item"] =
+        [
+            new("id", Tipo.Identificador), new("nome", Tipo.Texto),
+            new("horas", Tipo.Decimal), new("ordem", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["precificacao_config"] =
+        [
+            new("id", Tipo.Identificador), new("markup", Tipo.Decimal),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["chave_pix_membro"] =
+        [
+            new("id", Tipo.Identificador), new("membro_id", Tipo.Identificador),
+            new("chave_pix", Tipo.Texto), new("tipo_chave", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Só desce: quem grava "ultimo_pagamento_em" é a função
+        // "marcar_pagamento_feito" no servidor, nunca este aplicativo direto
+        // — ver servidor/22_pagamento_pix.sql. Fica na lista mesmo assim
+        // porque o download genérico precisa saber que a tabela existe.
+        ["pagamento_membro"] =
+        [
+            new("id", Tipo.Identificador), new("membro_id", Tipo.Identificador),
+            new("ultimo_pagamento_em", Tipo.Texto),
+
+            // Quanto já foi pago em partes desde o último pagamento completo
+            // (servidor/42_cor_membro_pagamento_parcial.sql).
+            new("parcial_pago", Tipo.Decimal),
+            new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Acompanhamento (CRM) — servidor/25_acompanhamento_crm.sql.
+        ["coluna_crm"] =
+        [
+            new("id", Tipo.Identificador), new("nome", Tipo.Texto), new("ordem", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["lead_crm"] =
+        [
+            new("id", Tipo.Identificador), new("briefing_resposta_id", Tipo.Identificador),
+            new("coluna_id", Tipo.Identificador), new("ordem", Tipo.Numero),
+            new("temperatura_manual", Tipo.Numero), new("projeto_id", Tipo.Identificador),
+            new("pasta_local", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Leads do formulário público (servidor/18_briefing_publicacao.sql).
+        // Só desce: quem grava é a função "enviar_resposta_briefing", chamada
+        // pelo visitante anônimo no site público, nunca este aplicativo.
+        // "respostas" é jsonb lá — desce como objeto, não como texto pronto —
+        // por isso é Tipo.Json, e não Tipo.Texto como "ambientes_json" (esse
+        // já é text dos dois lados).
+        ["briefing_resposta"] =
+        [
+            new("id", Tipo.Identificador), new("nome", Tipo.Texto), new("email", Tipo.Texto),
+            new("telefone", Tipo.Texto), new("endereco", Tipo.Texto),
+            new("respostas", Tipo.Json), new("criado_em", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Entradas/Saídas: fluxo de caixa do escritório. Sobe o que é
+        // digitado à mão na tela (origem "manual") e desce também o que o
+        // robô de WhatsApp grava direto no servidor (origem "whatsapp") —
+        // essa segunda parte nunca é criada por este aplicativo, só lida.
+        ["entradas_saidas"] =
+        [
+            new("id", Tipo.Identificador), new("tipo", Tipo.Texto), new("valor", Tipo.Decimal),
+            new("descricao", Tipo.Texto), new("nome_contraparte", Tipo.Texto),
+            new("banco_origem", Tipo.Texto), new("data_transacao", Tipo.Texto),
+            new("origem", Tipo.Texto), new("texto_ocr", Tipo.Texto),
+            new("criado_em", Tipo.Texto), new("categoria_id", Tipo.Identificador),
+            new("previsto", Tipo.Booleano),
+            new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Documentos (servidor/43_documentos.sql): os modelos .docx do escritório
+        // (o arquivo viaja em base64, como texto) e o que já foi gerado.
+        ["documento_modelo"] =
+        [
+            new("id", Tipo.Identificador), new("nome", Tipo.Texto), new("categoria", Tipo.Texto),
+            new("descricao", Tipo.Texto), new("nome_arquivo", Tipo.Texto),
+            new("conteudo_base64", Tipo.Texto), new("criado_em", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["documento_gerado"] =
+        [
+            new("id", Tipo.Identificador), new("modelo_id", Tipo.Identificador),
+            new("modelo_nome", Tipo.Texto), new("projeto_id", Tipo.Identificador),
+            new("contato_id", Tipo.Identificador), new("nome_arquivo", Tipo.Texto),
+            new("gerado_por", Tipo.Identificador), new("gerado_em", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Sugestões para o aplicativo e os votos delas (servidor/45_sugestoes.sql).
+        // São lidas por TODOS os escritórios, e nada é apagado de verdade: apagar
+        // marca `apagada` e tirar o voto grava 0 (o aviso de remoção do sincronismo é
+        // por escritório, e uma linha removida ficaria para sempre nos outros).
+        ["sugestao"] =
+        [
+            new("id", Tipo.Identificador), new("autor_id", Tipo.Identificador),
+            new("texto", Tipo.Texto), new("apagada", Tipo.Booleano), new("criado_em", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["sugestao_voto"] =
+        [
+            new("id", Tipo.Identificador), new("sugestao_id", Tipo.Identificador),
+            new("usuario_id", Tipo.Identificador), new("valor", Tipo.Numero),
+            new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Pedidos de correção de horário de quem não é administrador, e a decisão
+        // do administrador (servidor/48_solicitacao_correcao_tempo.sql).
+        ["solicitacao_tempo"] =
+        [
+            new("id", Tipo.Identificador), new("registro_id", Tipo.Identificador),
+            new("solicitante_id", Tipo.Identificador),
+            new("inicio_anterior", Tipo.Texto), new("fim_anterior", Tipo.Texto),
+            new("novo_inicio", Tipo.Texto), new("novo_fim", Tipo.Texto),
+            new("motivo", Tipo.Texto), new("situacao", Tipo.Texto),
+            new("decidido_por", Tipo.Identificador), new("decidido_em", Tipo.Texto),
+            new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Acompanhamento por projeto (servidor/52_acompanhamento_projeto.sql). A linha de
+        // "acompanhamento_projeto" tem como id o próprio id do projeto.
+        ["reuniao"] =
+        [
+            new("id", Tipo.Identificador), new("projeto_id", Tipo.Identificador),
+            new("tipo", Tipo.Texto), new("realizada_em", Tipo.Texto), new("resumo", Tipo.Texto),
+            new("criado_por", Tipo.Identificador),
+            new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
+        ],
+        ["acompanhamento_projeto"] =
+        [
+            new("id", Tipo.Identificador),
+            new("propostas_enviadas", Tipo.Numero), new("propostas_contratadas", Tipo.Numero),
+            new("atualizado_em", Tipo.Texto)
+        ],
+
+        // Categorias dos lançamentos: o gráfico de pizza da tela separa as
+        // saídas por elas.
+        ["categoria_lancamento"] =
+        [
+            new("id", Tipo.Identificador), new("nome", Tipo.Texto), new("cor", Tipo.Numero),
+            new("criado_em", Tipo.Texto), new("atualizado_em", Tipo.Texto)
         ]
     };
 
@@ -121,7 +340,9 @@ public sealed class Espelho(Banco banco, Sessao sessao)
     /// </summary>
     private static readonly string[] Ordem =
     [
-        "coluna", "membro", "contato", "projeto", "tarefa", "checklist_item",
+        // Tipo de Projeto antes de projeto: projeto.tipo_projeto_id aponta
+        // para lá.
+        "coluna", "membro", "tipo_projeto", "contato", "projeto", "tarefa", "checklist_item",
 
         // Registro de tempo aponta para tarefa, então vem depois dela.
         "registro_tempo",
@@ -130,8 +351,88 @@ public sealed class Espelho(Banco banco, Sessao sessao)
 
         // Modelo antes das tarefas dele, que vêm antes dos itens: a mesma
         // regra de dependência que vale para projeto e tarefa.
-        "modelo", "modelo_tarefa", "modelo_item"
+        // A fase (grupo) antes do modelo que aponta para ela.
+        "modelo_grupo", "modelo", "modelo_tarefa", "modelo_item",
+
+        // Financeiro: histórico depende de tipo_projeto (já veio antes);
+        // os quatro passos da calculadora e o lead do formulário público não
+        // dependem de nada nesta lista.
+        "tipo_projeto_fator_historico", "custo_fixo_item", "linha_produtividade",
+        "pedagio_item", "precificacao_config",
+
+        // Apontam para membro, então vêm depois dele na lista acima.
+        "chave_pix_membro", "pagamento_membro",
+
+        "briefing_resposta",
+
+        // Acompanhamento (CRM): coluna_crm não depende de nada; lead_crm
+        // aponta para ela e para briefing_resposta, que já vieram antes.
+        "coluna_crm", "lead_crm",
+
+        // A categoria antes do lançamento que aponta para ela: subir fora de
+        // ordem quebra a chave estrangeira.
+        "categoria_lancamento", "entradas_saidas",
+
+        // O modelo antes do que foi gerado a partir dele (e depois de projeto e
+        // contato, a que o documento gerado também aponta).
+        "documento_modelo", "documento_gerado",
+
+        // A sugestão antes dos votos, que apontam para ela.
+        "sugestao", "sugestao_voto",
+
+        // O pedido depois da hora que ele quer corrigir (e do perfil de quem pediu).
+        "solicitacao_tempo",
+
+        // Reuniões e propostas depois do projeto a que pertencem.
+        "reuniao", "acompanhamento_projeto",
+
+        // A fase contratada depois do projeto e da fase.
+        "projeto_fase"
     ];
+
+    /// <summary>
+    /// Confere, na primeira vez que esta classe é tocada — ou seja, na
+    /// abertura do aplicativo — que <see cref="Mapa"/>, <see cref="Ordem"/> e
+    /// <see cref="EsquemaEspelho.Tabelas"/> falam da mesma lista de tabelas.
+    ///
+    /// Existe por causa de um jeito específico de perder dado: uma tabela
+    /// nasce em <c>EsquemaEspelho.cs</c> (schema local, fila de pendências) e
+    /// alguém esquece de repeti-la aqui. O gatilho local segue anotando
+    /// "isto precisa subir" numa fila que ninguém nunca esvazia — sem erro
+    /// nenhum, porque o item simplesmente nunca é tentado. Foi exatamente
+    /// isso que aconteceu com o Financeiro inteiro (tipo_projeto e as tabelas
+    /// da calculadora): meses sem sincronizar, descoberto só quando um site
+    /// público tentou ler um dado que nunca tinha saído da máquina de quem
+    /// cadastrou. Esta conferência transforma o mesmo erro, da próxima vez
+    /// que acontecer, num aplicativo que recusa abrir — não num dado que
+    /// some em silêncio.
+    /// </summary>
+    static Espelho()
+    {
+        var doMapa = Mapa.Keys.ToHashSet();
+        var doOrdem = Ordem.ToHashSet();
+        var doEspelho = EsquemaEspelho.Tabelas.ToHashSet();
+
+        if (doOrdem.Count != Ordem.Length)
+            throw new InvalidOperationException(
+                "Espelho.Ordem tem alguma tabela repetida.");
+
+        if (!doMapa.SetEquals(doOrdem))
+            throw new InvalidOperationException(
+                "Espelho: Mapa e Ordem precisam ter exatamente as mesmas tabelas. "
+                + $"Só em Mapa: [{string.Join(", ", doMapa.Except(doOrdem))}]. "
+                + $"Só em Ordem: [{string.Join(", ", doOrdem.Except(doMapa))}].");
+
+        if (!doMapa.SetEquals(doEspelho))
+            throw new InvalidOperationException(
+                "Espelho: a lista de tabelas sincronizadas aqui (Mapa/Ordem) "
+                + "não bate com EsquemaEspelho.Tabelas (o schema do espelho local). "
+                + $"Só no espelho local: [{string.Join(", ", doEspelho.Except(doMapa))}]. "
+                + $"Só aqui: [{string.Join(", ", doMapa.Except(doEspelho))}]. "
+                + "Uma tabela nova precisa entrar nos três lugares — schema local, "
+                + "Mapa e Ordem — ou fica presa na fila de pendências para sempre, "
+                + "sem aviso nenhum.");
+    }
 
     /// <summary>
     /// O que o servidor recusou na última tentativa. A tela precisa disto:
@@ -140,8 +441,75 @@ public sealed class Espelho(Banco banco, Sessao sessao)
     public IReadOnlyList<string> Falhas => _falhas;
     private readonly List<string> _falhas = [];
 
+    /// <summary>
+    /// Uma alteração que o servidor recusou DE VEZ (sem permissão, regra do
+    /// banco violada) e que foi desfeita aqui: a linha voltou ao que o servidor
+    /// tem. Existe para a tela dizer à pessoa, na hora, que aquilo não foi salvo
+    /// — sem isto o app desfaria o que ela fez sem explicar.
+    /// </summary>
+    public sealed record Recusa(string Tabela, string Operacao, string Motivo);
+
+    /// <summary>Disparado, a cada recusa definitiva, depois de ela ser desfeita.</summary>
+    public event Action<Recusa>? Recusou;
+
+    /// <summary>As recusas definitivas da última tentativa de envio.</summary>
+    public IReadOnlyList<Recusa> Recusadas => _recusadas;
+    private readonly List<Recusa> _recusadas = [];
+
+    // ------------------------------------------------------ sobras de antes
+
+    /// <summary>
+    /// O que já estava na fila quando o aplicativo abriu. Fica retido, sem
+    /// subir, até a pessoa decidir: uma alteração feita há dias, numa máquina
+    /// que ficou sem internet, subiria por cima do que os colegas fizeram desde
+    /// então, e quem perde é quem trabalhou depois. A decisão é dela, não nossa.
+    /// </summary>
+    private HashSet<(string Tabela, string LinhaId, string Operacao)>? _sobras;
+
+    private bool Retida(ItemFila i) =>
+        _sobras is not null && _sobras.Contains((i.Tabela, i.LinhaId, i.Operacao));
+
+    /// <summary>Quantas alterações de antes esperam a decisão da pessoa.</summary>
+    public int SobrasParaDecidir => _sobras?.Count ?? 0;
+
+    /// <summary>
+    /// Retém o que está na fila agora. Chamada uma vez, na abertura, ANTES de
+    /// qualquer envio. O que a pessoa fizer depois disso sobe normalmente.
+    /// </summary>
+    public int SegurarSobras()
+    {
+        var itens = LerFila().Select(i => (i.Tabela, i.LinhaId, i.Operacao)).ToHashSet();
+        _sobras = itens.Count == 0 ? null : itens;
+        return itens.Count;
+    }
+
+    /// <summary>"Enviar": as alterações de antes passam a subir como qualquer outra.</summary>
+    public void LiberarSobras() => _sobras = null;
+
+    /// <summary>
+    /// "Descartar": cada linha volta ao que o servidor tem e sai da fila. Linha
+    /// que o servidor não conhece (foi criada só aqui) deixa de existir aqui.
+    /// </summary>
+    public async Task DescartarSobrasAsync(CancellationToken ct = default)
+    {
+        foreach (var item in LerFila().Where(Retida).ToList())
+        {
+            await ReverterAsync(item.Tabela, item.LinhaId, ct);
+            TirarDaFila(item);
+        }
+        _sobras = null;
+    }
+
+    /// <summary>Já existe um marco de leitura: este espelho não é novo.</summary>
+    public bool TemMarco => LerMarco() is not null;
+
     public int Pendentes()
     {
+        // Retido não conta: o vigia pediria uma subida a cada instante por algo
+        // que, de propósito, não sobe.
+        if (_sobras is { Count: > 0 })
+            return LerFila().Count(i => !Retida(i));
+
         using var con = banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = "select count(*) from pendente;";
@@ -157,8 +525,32 @@ public sealed class Espelho(Banco banco, Sessao sessao)
     /// </summary>
     public async Task BaixarTudoAsync(CancellationToken ct = default)
     {
+        // Apagar o local com sobras esperando decisão apagaria o que a pessoa
+        // ainda nem escolheu enviar ou descartar. Quem chama decide antes.
+        if (SobrasParaDecidir > 0)
+            throw new InvalidOperationException(
+                "Há alterações de antes à espera de uma decisão (enviar ou descartar); "
+                + "recarregar tudo agora as apagaria.");
+
         if (Pendentes() > 0)
             await EnviarPendentesAsync(ct);
+
+        // Isto é o que falhou em silêncio da primeira vez: apagar o espelho
+        // local e recarregar do servidor só é seguro quando o servidor já
+        // tem tudo que a máquina tinha. Se alguma gravação ainda está presa
+        // na fila depois de tentar mandar — servidor recusou, política de
+        // acesso bloqueou, coluna não bate — o servidor NÃO tem essa
+        // alteração. Apagar aqui mesmo assim seria apagar o único lugar onde
+        // ela ainda existe. Melhor parar e avisar do que "recarregar tudo"
+        // por cima de um dado que nunca chegou lá.
+        if (Pendentes() > 0)
+            throw new InvalidOperationException(
+                "Não é seguro recarregar tudo do servidor agora: há "
+                + $"{Pendentes()} alteração(ões) local(is) que não conseguiram "
+                + "subir, então o servidor ainda não tem esse dado. Recarregar "
+                + "apagaria a única cópia que resta. Motivo(s) da recusa: "
+                + (_falhas.Count > 0 ? string.Join("; ", _falhas) : "sem detalhe registrado.")
+                + " Resolva o motivo (permissão, conexão, dado inválido) e tente de novo.");
 
         // O relógio é lido antes da consulta, não depois: assim o intervalo se
         // sobrepõe em vez de deixar buraco. Baixar duas vezes a mesma linha não
@@ -172,6 +564,18 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             var linhas = await sessao.ObterAsync<JsonArray>($"/{tabela}?select=*", ct);
             baixado[tabela] = linhas ?? [];
         }
+
+        // Seguro de vida barato antes da parte destrutiva: uma cópia crua do
+        // arquivo, do lado dele mesmo. Isto não substitui a conferência
+        // acima — é para qualquer outro motivo de perda que ainda não
+        // imaginamos. Falhar aqui não pode impedir a sincronização normal.
+        try
+        {
+            var backup = $"{banco.Caminho}.antes-de-baixar-tudo-{DateTime.Now:yyyyMMdd-HHmmss}.bak";
+            if (File.Exists(banco.Caminho))
+                File.Copy(banco.Caminho, backup, overwrite: false);
+        }
+        catch { /* melhor seguir a sincronizar do que travar por causa do backup */ }
 
         using var con = banco.Abrir();
         EsquemaEspelho.Baixando(con, true);
@@ -198,10 +602,13 @@ public sealed class Espelho(Banco banco, Sessao sessao)
     }
 
     /// <summary>O que aconteceu num ciclo de sincronismo.</summary>
-    public readonly record struct Resultado(int Enviados, int Baixados, int Removidos)
+    public readonly record struct Resultado(int Enviados, int Baixados, int Removidos, int Desfeitos = 0)
     {
-        /// <summary>Se nada veio de fora, a tela não precisa ser refeita.</summary>
-        public bool MudouAlgo => Baixados > 0 || Removidos > 0;
+        /// <summary>
+        /// Se nada veio de fora e nada foi desfeito aqui, a tela não precisa ser refeita.
+        /// Desfazer uma recusa muda o banco local, e a tela ainda mostra a alteração.
+        /// </summary>
+        public bool MudouAlgo => Baixados > 0 || Removidos > 0 || Desfeitos > 0;
     }
 
     /// <summary>
@@ -224,19 +631,36 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             return new Resultado(enviados, -1, 0);
         }
 
+        // A hora do servidor é lida ANTES de perguntar o que mudou: uma
+        // alteração que caia entre a pergunta e a leitura fica com hora
+        // posterior a este marco, e a próxima volta a pega.
         var inicio = sessao.HoraDoServidor;
         var desde = Momento(marco);
+
+        var plano = await PlanejarBuscaAsync(marco, ct);
 
         var baixado = new Dictionary<string, JsonArray>();
         foreach (var tabela in Ordem)
         {
+            if (!plano.Tabelas.Contains(tabela))
+            {
+                baixado[tabela] = [];
+                continue;
+            }
+
             var linhas = await sessao.ObterAsync<JsonArray>(
                 $"/{tabela}?select=*&atualizado_em=gte.{desde}", ct);
             baixado[tabela] = linhas ?? [];
         }
 
-        var apagadas = await sessao.ObterAsync<JsonArray>(
-            $"/removido?select=tabela,linha_id&em=gte.{desde}", ct) ?? [];
+        var apagadas = plano.Removidos
+            ? await sessao.ObterAsync<JsonArray>(
+                $"/removido?select=tabela,linha_id&em=gte.{desde}", ct) ?? []
+            : [];
+
+        // Só conta como passada completa depois de ter dado certo: se a
+        // leitura acima falhou, o seguro continua vencido na próxima volta.
+        if (plano.Completa) _ultimaPassadaCompleta = Environment.TickCount64;
 
         using var con = banco.Abrir();
 
@@ -293,7 +717,76 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             EsquemaEspelho.Baixando(con, false);
         }
 
-        return new Resultado(enviados, baixados, removidos);
+        return new Resultado(enviados, baixados, removidos, _recusadas.Count);
+    }
+
+    // ----------------------------------------------- uma pergunta, não vinte e seis
+
+    /// <summary>
+    /// Quando foi a última passada completa por todas as tabelas (marcador de
+    /// relógio do sistema, imune a mudança de hora). Nunca feita nesta
+    /// execução: a primeira volta é sempre completa.
+    /// </summary>
+    private long _ultimaPassadaCompleta = long.MinValue;
+
+    /// <summary>Até quando não adianta perguntar (houve falha há pouco).</summary>
+    private long _semPerguntaAte;
+
+    private bool PassadaCompletaVencida() =>
+        _ultimaPassadaCompleta == long.MinValue
+        || Environment.TickCount64 - _ultimaPassadaCompleta
+           >= (long)PlanoDeBusca.PassadaCompletaACada.TotalMilliseconds;
+
+    /// <summary>
+    /// Pergunta ao servidor quais tabelas mudaram desde o marco e decide o que
+    /// buscar. Qualquer falha na pergunta (função ainda não instalada no
+    /// servidor, erro de rede, resposta fora do formato) cai no jeito antigo:
+    /// buscar tudo. Perguntar é só uma economia, e economia nunca pode custar
+    /// uma alteração perdida.
+    /// </summary>
+    private async Task<PlanoDeBusca> PlanejarBuscaAsync(DateTimeOffset marco, CancellationToken ct)
+    {
+        var completa = PassadaCompletaVencida();
+
+        // Passada completa de qualquer jeito: nem vale gastar a pergunta.
+        if (completa)
+            return PlanoDeBusca.Decidir(Ordem, null, passadaCompleta: true);
+
+        // Depois de uma falha, descansa a pergunta por um tempo. Sem isso, um
+        // servidor que ainda não tem a função (404) receberia, a cada volta,
+        // um pedido que sabidamente falha — somado aos 26 do jeito antigo.
+        if (Environment.TickCount64 < _semPerguntaAte)
+            return PlanoDeBusca.Decidir(Ordem, null, passadaCompleta: false);
+
+        Dictionary<string, bool>? resposta = null;
+        try
+        {
+            var linhas = await sessao.RpcAsync<JsonArray>(
+                "tabelas_com_mudanca",
+                new { p_desde = marco.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'") },
+                ct);
+
+            resposta = [];
+            foreach (var l in linhas.OfType<JsonObject>())
+            {
+                if (l["tabela"]?.GetValue<string>() is { } nome && l["mudou"] is { } m)
+                    resposta[nome] = m.GetValue<bool>();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("Espelho", ex_);
+            // Função ausente (404), erro do servidor ou formato inesperado:
+            // resposta fica nula e o plano vira "buscar tudo".
+            resposta = null;
+            _semPerguntaAte = Environment.TickCount64 + (long)TimeSpan.FromMinutes(10).TotalMilliseconds;
+        }
+
+        return PlanoDeBusca.Decidir(Ordem, resposta, passadaCompleta: false);
     }
 
     // ------------------------------------------------------- marco de leitura
@@ -398,12 +891,18 @@ public sealed class Espelho(Banco banco, Sessao sessao)
                 {
                     Tipo.Booleano => valor.GetValue<bool>() ? 1 : 0,
                     Tipo.Numero => valor.GetValue<int>(),
+                    Tipo.Decimal => valor.GetValue<double>(),
 
                     // O servidor devolve identificador em minúsculas; o driver
                     // do banco local grava Guid em maiúsculas. Sem igualar aqui,
                     // toda linha baixada fica invisível para qualquer busca por
                     // identificador — some sem erro nenhum.
                     Tipo.Identificador => valor.GetValue<string>().ToUpperInvariant(),
+
+                    // jsonb do servidor desce como objeto/array, não como
+                    // texto pronto — precisa virar string para caber na
+                    // coluna text do espelho local.
+                    Tipo.Json => valor.ToJsonString(),
 
                     _ => valor.GetValue<string>()
                 };
@@ -428,8 +927,10 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             return 0;
 
         _falhas.Clear();
+        _recusadas.Clear();
 
-        var fila = LerFila();
+        // O que veio de antes e espera decisão não sobe daqui.
+        var fila = LerFila().Where(i => !Retida(i)).ToList();
         if (fila.Count == 0)
             return 0;
 
@@ -484,6 +985,14 @@ public sealed class Espelho(Banco banco, Sessao sessao)
         if (linha is null)
             return true;
 
+        // Item de checklist cuja tarefa já não existe aqui é resto de tarefa
+        // apagada (o apagar local não leva os itens junto): o servidor recusa
+        // por chave estrangeira, o item nunca sai da fila e a abertura do app
+        // trava com "Não é seguro recarregar tudo". Sai da fila; a linha fica.
+        if (tabela == "checklist_item" && linha["tarefa_id"]?.GetValue<string>() is { } tarefaDoItem
+            && !ExisteLocal("tarefa", tarefaDoItem))
+            return true;
+
         linha["empresa_id"] = empresa.ToString();
 
         // Quem escreve a marca de tempo é o servidor, pelo relógio dele. Mandar
@@ -502,10 +1011,117 @@ public sealed class Espelho(Banco banco, Sessao sessao)
         {
             throw;   // sem internet, não adianta insistir nos próximos
         }
+        catch (ErroServidor e) when (e.Definitiva)
+        {
+            // O servidor disse "não" e vai dizer "não" de novo. Deixar na fila
+            // trava a abertura do app para sempre; o certo é desfazer aqui e avisar.
+            return await DesfazerRecusaAsync(tabela, id, "gravar", e, ct);
+        }
         catch (ErroServidor e)
         {
             _falhas.Add($"{tabela}: {e.Message}");
             return false;   // fica na fila para a próxima tentativa
+        }
+    }
+
+    /// <summary>
+    /// Devolve a linha ao que o servidor tem e registra a recusa. Devolve verdadeiro
+    /// se o item pode sair da fila; falso se não deu para desfazer agora (então ele
+    /// fica, e a próxima volta tenta de novo).
+    /// </summary>
+    private async Task<bool> DesfazerRecusaAsync(string tabela, string id, string operacao,
+                                                 ErroServidor motivo, CancellationToken ct)
+    {
+        // O que a pessoa tinha, antes de a tela voltar ao que o servidor tem. Lido ANTES de
+        // reverter; guardado só depois de reverter, para não ficar cópia de um desfazer que
+        // não aconteceu (a volta seguinte tenta de novo e guardaria outra).
+        JsonObject? antes = null;
+        try { antes = ExisteLocal(tabela, id) ? LerLinha(tabela, id) : null; }
+        catch (Exception ex_) { global::Verao.Data.Registro.Erro("espelho", ex_); }
+
+        try
+        {
+            await ReverterAsync(tabela, id, ct);
+        }
+        catch (ErroServidor e) when (e.SemConexao)
+        {
+            throw;
+        }
+        catch (ErroServidor e)
+        {
+            _falhas.Add($"{tabela}: {motivo.Message} (e não consegui desfazer: {e.Message})");
+            return false;
+        }
+
+        GuardarCopiaDaRecusa(tabela, id, operacao, motivo.Message, antes);
+
+        var recusa = new Recusa(tabela, operacao, motivo.Message);
+        _recusadas.Add(recusa);
+        global::Verao.Data.Registro.Aviso("espelho",
+            $"servidor recusou e a alteração foi desfeita: {tabela} ({operacao}): {motivo.Message}");
+        Recusou?.Invoke(recusa);
+        return true;
+    }
+
+    /// <summary>Quantas cópias de recusa o banco guarda (as mais antigas saem).</summary>
+    private const int CopiasDeRecusaGuardadas = 200;
+
+    /// <summary>
+    /// Guarda, no banco cifrado, a linha como a pessoa a deixou antes do desfazer. Falha aqui
+    /// nunca pode impedir o desfazer: a cópia é rede de segurança, não parte do caminho.
+    /// </summary>
+    private void GuardarCopiaDaRecusa(string tabela, string id, string operacao, string motivo, JsonObject? antes)
+    {
+        try
+        {
+            using var con = banco.Abrir();
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = "insert into recusa_copia (tabela, linha_id, operacao, motivo, linha_json) " +
+                                  "values ($t, $i, $o, $m, $j);";
+                cmd.Parameters.AddWithValue("$t", tabela);
+                cmd.Parameters.AddWithValue("$i", id);
+                cmd.Parameters.AddWithValue("$o", operacao);
+                cmd.Parameters.AddWithValue("$m", motivo);
+                cmd.Parameters.AddWithValue("$j", (object?)antes?.ToJsonString() ?? DBNull.Value);
+                cmd.ExecuteNonQuery();
+            }
+
+            using var poda = con.CreateCommand();
+            poda.CommandText = "delete from recusa_copia where n <= (select max(n) from recusa_copia) - $max;";
+            poda.Parameters.AddWithValue("$max", CopiasDeRecusaGuardadas);
+            poda.ExecuteNonQuery();
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("espelho", ex_);
+        }
+    }
+
+    /// <summary>
+    /// Faz a linha local igual à do servidor: se ela existe lá, copia; se não existe
+    /// (foi criada só aqui e o servidor recusou), apaga daqui. Os gatilhos ficam
+    /// desligados durante a escrita, senão o próprio desfazer entraria na fila.
+    /// </summary>
+    private async Task ReverterAsync(string tabela, string id, CancellationToken ct)
+    {
+        var achadas = await sessao.ObterAsync<JsonArray>($"/{tabela}?id=eq.{id}&select=*", ct);
+        var doServidor = achadas?.OfType<JsonObject>().FirstOrDefault();
+
+        using var con = banco.Abrir();
+        EsquemaEspelho.Baixando(con, true);
+        try
+        {
+            using var tx = con.BeginTransaction();
+            if (doServidor is not null)
+                Inserir(con, tx, tabela, doServidor);
+            else
+                Apagar(con, tx, tabela, id.ToUpperInvariant());
+            tx.Commit();
+        }
+        finally
+        {
+            EsquemaEspelho.Baixando(con, false);
         }
     }
 
@@ -521,11 +1137,25 @@ public sealed class Espelho(Banco banco, Sessao sessao)
         {
             throw;
         }
+        catch (ErroServidor e) when (e.Definitiva)
+        {
+            // Apagar foi recusado: a linha volta a existir aqui, como no servidor.
+            return await DesfazerRecusaAsync(tabela, id, "apagar", e, ct);
+        }
         catch (ErroServidor e)
         {
             _falhas.Add($"{tabela}: {e.Message}");
             return false;
         }
+    }
+
+    private bool ExisteLocal(string tabela, string id)
+    {
+        using var con = banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = $"select 1 from {tabela} where id = $id;";
+        cmd.Parameters.AddWithValue("$id", id);
+        return cmd.ExecuteScalar() is not null;
     }
 
     private JsonObject? LerLinha(string tabela, string id)
@@ -558,6 +1188,7 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             {
                 Tipo.Booleano => JsonValue.Create(r.GetInt32(i) == 1),
                 Tipo.Numero => JsonValue.Create(r.GetInt32(i)),
+                Tipo.Decimal => JsonValue.Create(r.GetDouble(i)),
 
                 // Vazio numa coluna de identificador é ausência de vínculo, e
                 // vira nulo. Vazio numa coluna de texto é texto vazio mesmo —
@@ -566,6 +1197,10 @@ public sealed class Espelho(Banco banco, Sessao sessao)
                 Tipo.Identificador => string.IsNullOrEmpty(r.GetString(i))
                     ? null
                     : JsonValue.Create(r.GetString(i)),
+
+                // Vai como objeto/array de verdade, não como texto — a coluna
+                // lá é jsonb, e texto encaixado dobraria a codificação.
+                Tipo.Json => JsonNode.Parse(r.GetString(i)),
 
                 _ => JsonValue.Create(r.GetString(i))
             };

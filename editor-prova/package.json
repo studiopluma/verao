@@ -1,0 +1,25 @@
+{
+  "name": "editor-prova",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Prova isolada: abrir, editar e salvar .docx reais. Nada daqui entra no Verao.",
+  "dependencies": {
+    "@docx-editor.dev/core": "^2.37.0",
+    "@docx-editor.dev/react": "^2.37.0",
+    "esbuild": "^0.28.2",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-dropcursor": "^1.8.4",
+    "prosemirror-history": "^1.5.1",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-tables": "^1.8.5",
+    "prosemirror-transform": "^1.12.5",
+    "prosemirror-view": "^1.42.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "scripts": {
+    "build-verao": "esbuild pagina/verao.jsx --bundle --outfile=dist-verao/editor.js --format=esm --target=es2022 --jsx=automatic --minify --loader:.woff=dataurl --loader:.woff2=dataurl --loader:.ttf=dataurl --loader:.svg=dataurl --loader:.png=dataurl --define:process.env.NODE_ENV=\\\"production\\\" && node -e \"const f=require('fs');f.copyFileSync('pagina/index-verao.html','dist-verao/index.html');for(const a of ['index.html','editor.js','editor.css'])f.copyFileSync('dist-verao/'+a,'../src/Verao.App/Editor/Pagina/'+a);console.log('pagina copiada para o Verao')\""
+  }
+}

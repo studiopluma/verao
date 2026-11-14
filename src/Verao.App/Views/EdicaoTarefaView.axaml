@@ -10,8 +10,12 @@
 
     <!-- Painel de edição da tarefa. Vive aqui, num componente só, porque é
          usado tanto pelo quadro quanto pelo cronograma. -->
-    <Border Classes="painel" HorizontalAlignment="Right">
-            
+    <!-- Três vezes a largura de antes (392 → 1176): a ficha da tarefa ganhou
+         espaço para o checklist e os textos longos. Em janela menor ela encolhe,
+         com uma folga dos lados, em vez de passar da borda. -->
+    <Border Classes="painel" Width="NaN" MaxWidth="1176"
+            HorizontalAlignment="Stretch" Margin="28,0">
+
                 <DockPanel>
 
                     <!-- Cabeçalho -->
@@ -168,14 +172,16 @@
                             <StackPanel Spacing="6">
                                 <TextBlock Classes="rotulo" Text="COMEÇA DEPOIS DE" />
 
-                                <AutoCompleteBox Classes="campo"
-                                                 FilterMode="ContainsOrdinal"
-                                                 MinimumPrefixLength="0"
-                                                 MaxDropDownHeight="220"
-                                                 PlaceholderText="nenhuma tarefa anterior"
-                                                 ItemsSource="{Binding Anteriores}"
-                                                 ValueMemberBinding="{Binding Titulo}"
-                                                 SelectedItem="{Binding Anterior, Mode=TwoWay}" />
+                                <ComboBox Classes="campo" HorizontalAlignment="Stretch"
+                                          PlaceholderText="nenhuma tarefa anterior"
+                                          ItemsSource="{Binding Anteriores}"
+                                          SelectedItem="{Binding Anterior, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="modelos:Tarefa">
+                                            <TextBlock Text="{Binding Titulo}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
 
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBlock Grid.Column="0" Classes="dica"

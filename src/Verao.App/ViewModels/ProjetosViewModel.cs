@@ -11,6 +11,7 @@ namespace Verao.App.ViewModels;
 public partial class ProjetosViewModel : ViewModelBase
 {
     private readonly Repositorio _repo;
+    private readonly Sessao? _sessao;
 
     /// <summary>Avisa o quadro de tarefas quando a lista de projetos muda.</summary>
     private readonly Action? _aoMudarProjetos;
@@ -38,11 +39,11 @@ public partial class ProjetosViewModel : ViewModelBase
     /// <summary>Quem está com cada ficha. Sem servidor, ninguém trava nada.</summary>
     public TravaDeFicha Trava { get; }
 
-    public ProjetosViewModel(Repositorio repo, Action? aoMudarProjetos = null,
-                             Sessao? sessao = null)
+    public ProjetosViewModel(Repositorio repo, Action? aoMudarProjetos = null, Sessao? sessao = null)
     {
         Trava = new TravaDeFicha("projeto", sessao);
         _repo = repo;
+        _sessao = sessao;
         _aoMudarProjetos = aoMudarProjetos;
         Carregar();
     }
@@ -51,8 +52,18 @@ public partial class ProjetosViewModel : ViewModelBase
     {
         Projetos.Clear();
 
+        var cores = _repo.CoresDosProjetos();
+
+        // Uma leitura só para todos os cartões (não uma por projeto).
+        var acompanhamentos = _repo.ListarAcompanhamentos();
+        var reunioes = _repo.ContarReunioesPorProjeto();
+
         foreach (var p in _repo.ListarProjetosDoPainel().Where(p => Visivel(p.Projeto.Situacao)))
-            Projetos.Add(new ProjetoCardViewModel(p));
+            Projetos.Add(new ProjetoCardViewModel(p, cores.GetValueOrDefault(p.Projeto.Id), _repo.AlterarCorDoProjeto)
+            {
+                Acompanhamento = acompanhamentos.GetValueOrDefault(p.Projeto.Id),
+                Reunioes = reunioes.GetValueOrDefault(p.Projeto.Id),
+            });
 
         Total = Projetos.Count;
     }
@@ -79,7 +90,7 @@ public partial class ProjetosViewModel : ViewModelBase
 
         var criado = _repo.ObterProjeto(id);
         if (criado is not null)
-            Edicao = new EdicaoProjetoViewModel(criado, _repo, RecarregarMantendoPainel);
+            Edicao = new EdicaoProjetoViewModel(criado, _repo, RecarregarMantendoPainel, _sessao);
     }
 
     public void Abrir(ProjetoCardViewModel cartao)
@@ -93,7 +104,7 @@ public partial class ProjetosViewModel : ViewModelBase
             return;
         }
 
-        Edicao = new EdicaoProjetoViewModel(projeto, _repo, RecarregarMantendoPainel);
+        Edicao = new EdicaoProjetoViewModel(projeto, _repo, RecarregarMantendoPainel, _sessao);
         _ = Trava.AbrirAsync(cartao.Id);
     }
 

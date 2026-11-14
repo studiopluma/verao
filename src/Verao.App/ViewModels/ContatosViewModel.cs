@@ -35,7 +35,8 @@ public partial class ContatosViewModel : ViewModelBase
     public partial PapelContato? PapelFiltrado { get; set; }
 
     public bool EstaEditando => Editando is not null;
-    public bool MostrandoLista => Editando is null;
+    // Durante a conferência da planilha a lista dá lugar ao painel de importação.
+    public bool MostrandoLista => Editando is null && !ImportacaoAberta;
 
     public bool TemContatos => Total > 0;
     public string Resumo => Total == 1 ? "1 contato" : $"{Total} contatos";

@@ -1,8 +1,10 @@
+using System.Collections.ObjectModel;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Verao.App.Tema;
+using Verao.Data;
 using Verao.Data.Servidor;
 
 namespace Verao.App.ViewModels;
@@ -15,6 +17,7 @@ namespace Verao.App.ViewModels;
 public partial class ConfiguracoesViewModel : ViewModelBase
 {
     private readonly Sessao? _sessao;
+    private readonly Repositorio? _repo;
     private readonly Action? _aoSair;
 
     /// <summary>Enquanto carrega, não se grava — senão o vazio inicial iria junto.</summary>
@@ -22,10 +25,13 @@ public partial class ConfiguracoesViewModel : ViewModelBase
 
     public ConfiguracoesViewModel() { }
 
-    public ConfiguracoesViewModel(Sessao sessao, Action? aoSair = null)
+    public ConfiguracoesViewModel(Sessao sessao, Repositorio repo, Action? aoSair = null)
     {
         _sessao = sessao;
+        _repo = repo;
         _aoSair = aoSair;
+
+        NumerosPermitidos.CollectionChanged += (_, _) => OnPropertyChanged(nameof(SemNumerosPermitidos));
 
         // Quem dispara a carga é a tela, ao aparecer. Carregar no construtor
         // deixava uma leitura em voo desde a abertura do aplicativo, que podia
@@ -97,8 +103,106 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     public bool PodeEditarEscritorio => _sessao?.EhAdministrador ?? true;
     public bool NaoPodeEditarEscritorio => !PodeEditarEscritorio;
 
+    // ------------------------------------------------- contador de dinheiro
+
+    /// <summary>
+    /// Liga ou desliga, para o escritório inteiro, o contador de dinheiro que
+    /// acompanha o cronômetro (Tempo e a revoada de quem administra). Fica em
+    /// "config", como o resto das preferências do escritório — ver
+    /// servidor/21_valor_hora_membro.sql para a razão do valor em si ser
+    /// separado e mais protegido do que este interruptor.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ContadorDeDinheiroLigado { get; set; }
+
+    partial void OnContadorDeDinheiroLigadoChanged(bool value)
+    {
+        if (_carregando || _repo is null) return;
+        _repo.DefinirContadorDeDinheiro(value);
+    }
+
+    /// <summary>Sons do aplicativo, só neste computador (como a aparência).</summary>
+    [ObservableProperty]
+    public partial bool SonsLigados { get; set; } = Verao.App.Tema.Sons.Ligado;
+
+    partial void OnSonsLigadosChanged(bool value) => Verao.App.Tema.Sons.Ligado = value;
+
     public bool TemRecado => !string.IsNullOrEmpty(Recado);
     partial void OnRecadoChanged(string value) => OnPropertyChanged(nameof(TemRecado));
+
+    // ------------------------------------------- robô de leitura de comprovante
+
+    /// <summary>Existe uma linha em whatsapp_escritorio_config para este
+    /// escritório? Sem ela, o robô ainda não está ligado a nenhum grupo de
+    /// WhatsApp — mas nomes e números já podem ser preenchidos aqui, prontos
+    /// para quando alguém ligar o grupo.</summary>
+    private bool _temConfigWhatsapp;
+
+    public ObservableCollection<string> NomesVerificacao { get; } = [];
+    public ObservableCollection<string> NumerosPermitidos { get; } = [];
+
+    [ObservableProperty] public partial string NovoNomeVerificacao { get; set; } = "";
+    [ObservableProperty] public partial string NovoNumeroPermitido { get; set; } = "";
+    [ObservableProperty] public partial string RecadoWhatsapp { get; set; } = "";
+
+    public bool TemRecadoWhatsapp => !string.IsNullOrEmpty(RecadoWhatsapp);
+    partial void OnRecadoWhatsappChanged(string value) => OnPropertyChanged(nameof(TemRecadoWhatsapp));
+
+    public bool SemNumerosPermitidos => NumerosPermitidos.Count == 0;
+
+    [RelayCommand]
+    private void AdicionarNomeVerificacao()
+    {
+        var nome = NovoNomeVerificacao.Trim();
+        if (nome.Length == 0 || NomesVerificacao.Contains(nome)) return;
+        NomesVerificacao.Add(nome);
+        NovoNomeVerificacao = "";
+    }
+
+    [RelayCommand]
+    private void RemoverNomeVerificacao(string nome) => NomesVerificacao.Remove(nome);
+
+    [RelayCommand]
+    private void AdicionarNumeroPermitido()
+    {
+        var numero = new string(NovoNumeroPermitido.Where(char.IsDigit).ToArray());
+        if (numero.Length == 0 || NumerosPermitidos.Contains(numero)) return;
+        NumerosPermitidos.Add(numero);
+        NovoNumeroPermitido = "";
+    }
+
+    [RelayCommand]
+    private void RemoverNumeroPermitido(string numero) => NumerosPermitidos.Remove(numero);
+
+    public async Task SalvarWhatsappAsync()
+    {
+        if (_sessao?.EmpresaId is not { } id) return;
+        RecadoWhatsapp = "";
+
+        try
+        {
+            var corpo = new
+            {
+                empresa_id = id,
+                nomes_verificacao = NomesVerificacao.ToArray(),
+                numeros_permitidos = NumerosPermitidos.ToArray()
+            };
+
+            if (_temConfigWhatsapp)
+                await _sessao.EnviarAsync<JsonArray>(
+                    HttpMethod.Patch, $"/whatsapp_escritorio_config?empresa_id=eq.{id}", corpo);
+            else
+                await _sessao.EnviarAsync<JsonArray>(
+                    HttpMethod.Post, "/whatsapp_escritorio_config", corpo);
+
+            _temConfigWhatsapp = true;
+            RecadoWhatsapp = "Salvo.";
+        }
+        catch (Exception erro)
+        {
+            RecadoWhatsapp = Recadinho(erro);
+        }
+    }
 
     // ------------------------------------------------------------------ ações
 
@@ -139,6 +243,25 @@ public partial class ConfiguracoesViewModel : ViewModelBase
 
             NomeUsuario = _sessao.NomeUsuario ?? "";
             OnPropertyChanged(nameof(EmailUsuario));
+
+            ContadorDeDinheiroLigado = _repo?.ContadorDeDinheiroLigado ?? false;
+
+            NomesVerificacao.Clear();
+            NumerosPermitidos.Clear();
+            var linhasWhatsapp = await _sessao.ObterAsync<JsonArray>(
+                $"/whatsapp_escritorio_config?select=*&empresa_id=eq.{id}");
+            if (linhasWhatsapp is [JsonObject w, ..])
+            {
+                _temConfigWhatsapp = true;
+                foreach (var n in w["nomes_verificacao"]?.AsArray() ?? [])
+                    if (n?.GetValue<string>() is { Length: > 0 } nome) NomesVerificacao.Add(nome);
+                foreach (var n in w["numeros_permitidos"]?.AsArray() ?? [])
+                    if (n?.GetValue<string>() is { Length: > 0 } numero) NumerosPermitidos.Add(numero);
+            }
+            else
+            {
+                _temConfigWhatsapp = false;
+            }
         }
         catch (Exception erro)
         {

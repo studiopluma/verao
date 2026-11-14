@@ -15,11 +15,19 @@ namespace Verao.App.Tema;
 /// lendo uma lista de tarefas não vê nada se mover; quem levanta os olhos vê
 /// que horas são sem precisar procurar um relógio.
 /// </summary>
+
+/// <summary>
+/// Uma pessoa trabalhando agora, como o céu a enxerga: <see cref="Chave"/> diz quem
+/// é (e é o que mantém a mesma ave de pé), <see cref="Rotulo"/> é o que aparece ao
+/// apontar o mouse (nome e tarefa de agora).
+/// </summary>
+public sealed record PessoaNoCeu(string Chave, string Rotulo);
+
 public sealed class Ceu : Control
 {
     /// <summary>Quem está com o cronômetro correndo. Uma andorinha por pessoa.</summary>
-    public static readonly StyledProperty<IReadOnlyList<string>?> PessoasProperty =
-        AvaloniaProperty.Register<Ceu, IReadOnlyList<string>?>(nameof(Pessoas));
+    public static readonly StyledProperty<IReadOnlyList<PessoaNoCeu>?> PessoasProperty =
+        AvaloniaProperty.Register<Ceu, IReadOnlyList<PessoaNoCeu>?>(nameof(Pessoas));
 
     /// <summary>
     /// Altura da faixa de voo, no topo. As aves não passeiam pela tela toda:
@@ -33,7 +41,7 @@ public sealed class Ceu : Control
     public static readonly StyledProperty<double> HoraProperty =
         AvaloniaProperty.Register<Ceu, double>(nameof(Hora), -1.0);
 
-    public IReadOnlyList<string>? Pessoas
+    public IReadOnlyList<PessoaNoCeu>? Pessoas
     {
         get => GetValue(PessoasProperty);
         set => SetValue(PessoasProperty, value);
@@ -106,7 +114,12 @@ public sealed class Ceu : Control
     {
         public double X, Y, V, Escala, Fase, Onda, Giro;
         public int Direcao;
-        public string Nome = "";
+
+        /// <summary>Quem é a ave: a pessoa. Não muda enquanto ela trabalha.</summary>
+        public string Chave = "";
+
+        /// <summary>O texto ao apontar o mouse. Muda quando a pessoa troca de tarefa.</summary>
+        public string Rotulo = "";
     }
 
     private readonly List<Ave> _bando = [];
@@ -115,7 +128,7 @@ public sealed class Ceu : Control
     private DateTime _ultimo = DateTime.Now;
     private double _t;
 
-    private Ave Nova(double L, string nome, bool jaEmCena)
+    private Ave Nova(double L, PessoaNoCeu pessoa, bool jaEmCena)
     {
         var dir = _sorte.Next(2) == 0 ? 1 : -1;
         var faixa = Math.Max(24, Faixa);
@@ -127,7 +140,8 @@ public sealed class Ceu : Control
 
         return new Ave
         {
-            Nome = nome,
+            Chave = pessoa.Chave,
+            Rotulo = pessoa.Rotulo,
             X = jaEmCena ? _sorte.NextDouble() * L
                          : dir > 0 ? -espera
                                    : L + espera,
@@ -192,9 +206,17 @@ public sealed class Ceu : Control
         // Cada ave é uma pessoa, e continua sendo a mesma pessoa enquanto
         // estiver voando. Quem entrou na lista ganha uma; quem saiu perde a
         // dela — mas só quando ela chega na borda, nunca no meio da tela.
-        foreach (var nome in gente)
-            if (!_bando.Any(a => a.Nome == nome))
-                _bando.Add(Nova(L, nome, jaEmCena: _bando.Count == 0));
+        //
+        // A ave é identificada pela PESSOA, e não pelo texto que aparece ao apontar.
+        // Quem troca de tarefa continua com a mesma ave: só o rótulo muda. Antes a
+        // identidade era "nome · tarefa", e a troca criava uma ave nova enquanto a
+        // antiga só saía ao chegar na borda — duas andorinhas da mesma pessoa.
+        foreach (var q in gente)
+        {
+            var ave = _bando.FirstOrDefault(a => a.Chave == q.Chave);
+            if (ave is null) _bando.Add(Nova(L, q, jaEmCena: _bando.Count == 0));
+            else ave.Rotulo = q.Rotulo;
+        }
 
         for (var i = _bando.Count - 1; i >= 0; i--)
         {
@@ -205,7 +227,8 @@ public sealed class Ceu : Control
             var saiu = p.Direcao > 0 ? p.X > L + 80 : p.X < -80;
             if (!saiu) continue;
 
-            if (gente.Contains(p.Nome)) _bando[i] = Nova(L, p.Nome, jaEmCena: false);
+            var ainda = gente.FirstOrDefault(g => g.Chave == p.Chave);
+            if (ainda is not null) _bando[i] = Nova(L, ainda, jaEmCena: false);
             else _bando.RemoveAt(i);
         }
 
@@ -358,7 +381,7 @@ public sealed class Ceu : Control
         if (_sobre is null) return;
 
         var texto = new FormattedText(
-            _sobre.Nome, System.Globalization.CultureInfo.CurrentCulture,
+            _sobre.Rotulo, System.Globalization.CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
             new Typeface(FontFamily.Parse("avares://Verao/Assets/Fonts#Lexend")),
             11.5, RecursoOu("Texto", Color.FromRgb(31, 27, 24)));

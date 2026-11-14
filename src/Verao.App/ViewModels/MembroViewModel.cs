@@ -1,7 +1,10 @@
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Verao.Core;
 using Verao.Core.Modelos;
 using Verao.Data;
+using Verao.Data.Servidor;
 
 namespace Verao.App.ViewModels;
 
@@ -10,6 +13,19 @@ public partial class MembroViewModel : ViewModelBase
 {
     private readonly Repositorio _repo;
     private readonly Membro _membro;
+
+    /// <summary>Só existe quando há servidor: é dele que sai a promoção a administrador.</summary>
+    private readonly Sessao? _sessao;
+
+    /// <summary>
+    /// Avisa a Equipe quando "Ativo" muda — é o campo que decide se esta
+    /// pessoa continua na Produtividade do Custo Fixo e no Salário
+    /// (ver Repositorio.SincronizarProdutividadeComEquipe). Sem isto, quem
+    /// desliga alguém e sai da ficha sem clicar em "voltar" via outra tela
+    /// (o sidebar, por exemplo) ainda a via lá: o "Ativo" já tinha sido
+    /// gravado na hora, mas só "voltar" avisava as outras telas.
+    /// </summary>
+    private readonly Action? _aoAtivoMudar;
 
     private bool _silencioso = true;
 
@@ -45,10 +61,88 @@ public partial class MembroViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool DocumentoOk { get; set; } = true;
 
-    public MembroViewModel(Membro membro, Repositorio repo)
+    // -------------------------------------------------------- administrador
+
+    /// <summary>Tem conta neste escritório — sem ela não há perfil para promover.</summary>
+    public bool TemConta => _membro.UsuarioId is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeTornarAdmin), nameof(PodeRemoverAdmin), nameof(MostrarAcesso))]
+    public partial bool EhAdministrador { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeTornarAdmin), nameof(PodeRemoverAdmin), nameof(MostrarAcesso), nameof(PodeVerValorHora))]
+    public partial bool ViewerPodeAdministrar { get; set; }
+
+    /// <summary>Quem está olhando a tela: ninguém remove a si mesmo (o servidor também recusa).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeRemoverAdmin), nameof(MostrarAcesso))]
+    public partial bool EhOProprioViewer { get; set; }
+
+    /// <summary>Botão "Remover administrador": só para quem administra, sobre OUTRO administrador.</summary>
+    public bool PodeRemoverAdmin => TemConta && ViewerPodeAdministrar && EhAdministrador && !EhOProprioViewer;
+
+    /// <summary>Mostra o botão só para quem já administra, sobre quem já tem conta e ainda não é admin.</summary>
+    public bool PodeTornarAdmin => TemConta && ViewerPodeAdministrar && !EhAdministrador;
+
+    /// <summary>
+    /// A coluna "ACESSO" só aparece quando tem algo para mostrar — selo ou
+    /// botão. Sem isto, quem não administra via um rótulo sem nada embaixo
+    /// para cada colega com conta.
+    /// </summary>
+    public bool MostrarAcesso => EhAdministrador || PodeTornarAdmin;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemRecadoAdmin))]
+    public partial string RecadoAdmin { get; set; } = "";
+
+    public bool TemRecadoAdmin => RecadoAdmin.Length > 0;
+
+    // -------------------------------------------------------- valor por hora
+
+    /// <summary>Mesma regra da promoção a admin: quem não administra não vê o campo.</summary>
+    public bool PodeVerValorHora => ViewerPodeAdministrar;
+
+    /// <summary>
+    /// Só leitura — não é um campo desta ficha. O valor vem do Passo 2 da
+    /// Calculadora de Custo Fixo Inicial (Financeiro), que já converte
+    /// pró-labore fixo em valor por hora; duplicar o campo aqui garantiria os
+    /// dois desencontrarem na próxima troca de salário.
+    /// </summary>
+    public string ValorHoraTexto { get; }
+
+    /// <summary>
+    /// A cor da pessoa (as dez primeiras da lista, ou uma personalizada): a das
+    /// linhas do gráfico comparativo do Tempo e a do cartão da tarefa que ela
+    /// está contando. A escolhida, ou a automática do identificador.
+    /// </summary>
+    [ObservableProperty]
+    public partial int Cor { get; set; }
+
+    [RelayCommand]
+    private void DefinirCor(int cor)
+    {
+        if (cor == Cor) return;
+        Cor = cor;
+        _repo.AlterarCorDoMembro(Id, cor);
+        _aoCorMudar?.Invoke();
+    }
+
+    private readonly Action? _aoCorMudar;
+
+    public MembroViewModel(Membro membro, Repositorio repo, Sessao? sessao = null,
+                           Action? aoAtivoMudar = null, Action? aoCorMudar = null)
     {
         _membro = membro;
         _repo = repo;
+        _sessao = sessao;
+        _aoAtivoMudar = aoAtivoMudar;
+        _aoCorMudar = aoCorMudar;
+        Cor = CoresDoAplicativo.Valer(repo.ObterCorDoMembro(membro.Id), membro.Id, CoresDoAplicativo.ParaCategorias);
+
+        ValorHoraTexto = repo.ObterValorHora(membro.Id) is { } v
+            ? $"{Numeros.FormatarMoeda(v)} / hora"
+            : "sem valor cadastrado no Financeiro";
 
         Nome = membro.Nome;
         Cargo = membro.Cargo;
@@ -74,7 +168,11 @@ public partial class MembroViewModel : ViewModelBase
     public string CargoNaLista => string.IsNullOrWhiteSpace(Cargo) ? "—" : Cargo;
     public string SituacaoTexto => Ativo ? "Ativo" : "Desligado";
 
-    partial void OnAtivoChanged(bool value) => Gravar();
+    partial void OnAtivoChanged(bool value)
+    {
+        Gravar();
+        if (!_silencioso) _aoAtivoMudar?.Invoke();
+    }
 
     // -------------------------------------------- campos, ao sair do foco
 
@@ -133,6 +231,58 @@ public partial class MembroViewModel : ViewModelBase
         ConfirmarCep();
         ConfirmarUf();
         ConfirmarTexto();
+    }
+
+    /// <summary>Chamado pela Equipe depois de buscar os perfis do escritório no servidor.</summary>
+    public void AplicarPerfil(IReadOnlyDictionary<Guid, PerfilDoEscritorio> perfis, bool viewerPodeAdministrar,
+                              Guid? viewerId = null)
+    {
+        ViewerPodeAdministrar = viewerPodeAdministrar;
+        EhOProprioViewer = viewerId is { } v && _membro.UsuarioId == v;
+        if (_membro.UsuarioId is { } id && perfis.TryGetValue(id, out var perfil))
+            EhAdministrador = perfil.Admin;
+    }
+
+    public async Task TornarAdministradorAsync()
+    {
+        if (_sessao is null || _membro.UsuarioId is not { } perfilId) return;
+
+        RecadoAdmin = "";
+        try
+        {
+            await _sessao.TornarAdministradorAsync(perfilId);
+            EhAdministrador = true;
+        }
+        catch (ErroServidor e)
+        {
+            RecadoAdmin = e.Message;
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("MembroViewModel", ex_);
+            RecadoAdmin = "Não consegui falar com o servidor. Verifique a conexão.";
+        }
+    }
+
+    public async Task RemoverAdministradorAsync()
+    {
+        if (_sessao is null || _membro.UsuarioId is not { } perfilId) return;
+
+        RecadoAdmin = "";
+        try
+        {
+            await _sessao.RemoverAdministradorAsync(perfilId);
+            EhAdministrador = false;
+        }
+        catch (ErroServidor e)
+        {
+            RecadoAdmin = e.Message;
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("MembroViewModel", ex_);
+            RecadoAdmin = "Não consegui falar com o servidor. Verifique a conexão.";
+        }
     }
 
     /// <summary>Só CPF: um integrante é sempre pessoa física.</summary>

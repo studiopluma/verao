@@ -38,6 +38,8 @@ public partial class TarefasView : UserControl
     public TarefasView()
     {
         InitializeComponent();
+        DataContextChanged += (_, _) => LigarConfirmacao();
+
         // Sem DragLeave de propósito: ele dispara assim que o ponteiro deixa o
         // cartão de origem, ou seja, no primeiro movimento do arrasto. Quem
         // esconde o fantasma é o fim do arrasto, no finally lá embaixo.
@@ -59,6 +61,14 @@ public partial class TarefasView : UserControl
     private TarefasViewModel? Modelo => DataContext as TarefasViewModel;
 
     private Window? Janela => TopLevel.GetTopLevel(this) as Window;
+
+    /// <summary>O play pergunta antes de trocar uma contagem em andamento; a caixa é daqui.</summary>
+    private void LigarConfirmacao()
+    {
+        if (Modelo is not { } m) return;
+        m.Confirmar = (titulo, mensagem, confirmar) =>
+            Janela is { } j ? AvisoDialog.Perguntar(j, titulo, mensagem, confirmar) : Task.FromResult(true);
+    }
 
     // ------------------------------------------------- largura mínima da janela
 
@@ -141,7 +151,7 @@ public partial class TarefasView : UserControl
 
         var confirmou = await AvisoDialog.Perguntar(Janela,
             $"Excluir “{tarefa.Titulo}”?",
-            "A tarefa e todos os itens do checklist dela serão removidos. Esta ação não pode ser desfeita.",
+            Modelo.AvisoDeExclusaoDe([tarefa.Id]),
             "Excluir");
 
         if (confirmou)
@@ -166,8 +176,7 @@ public partial class TarefasView : UserControl
             : $"Excluir {marcadas.Count} tarefas?";
 
         var confirmou = await AvisoDialog.Perguntar(Janela, titulo,
-            "As tarefas e todos os itens do checklist delas serão removidos. "
-            + "Esta ação não pode ser desfeita.",
+            Modelo.AvisoDeExclusaoDe(marcadas.Select(t => t.Id).ToList()),
             "Excluir");
 
         if (confirmou)

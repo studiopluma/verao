@@ -42,10 +42,20 @@
                                  PlaceholderText="buscar nome, documento, cidade"
                                  ToolTip.Tip="Busca por nome, e-mail, cidade, bairro, documento ou telefone"
                                  Text="{Binding Busca, Mode=TwoWay}" />
+                        <Button Classes="ghost" Content="Importar planilha"
+                                ToolTip.Tip="Cadastra vários contatos de uma planilha do Excel (.xlsx), com conferência antes de gravar"
+                                Command="{Binding ImportarPlanilhaCommand}" />
                         <Button Classes="ghost" Content="+ contato"
                                 Command="{Binding NovoContatoCommand}" />
                     </StackPanel>
                 </StackPanel>
+
+                <!-- Na conferência da planilha, o cabeçalho também vira a saída -->
+                <Button Grid.Column="1" Classes="ghost"
+                        Content="Cancelar importação"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding ImportacaoAberta}"
+                        Command="{Binding CancelarImportacaoCommand}" />
 
                 <!-- Na ficha, o cabeçalho vira a saída -->
                 <Button Grid.Column="1" Classes="ghost"
@@ -86,9 +96,83 @@
             </StackPanel>
         </ScrollViewer>
 
-        <!-- ===== Lista ===== -->
-        <Panel IsVisible="{Binding MostrandoLista}">
+        <!-- ===== Conferência da planilha ===== -->
+        <DockPanel IsVisible="{Binding ImportacaoAberta}" Margin="0,0,18,18">
+            <Border Classes="bento" DockPanel.Dock="Top" Margin="0,0,0,10" Padding="18,14">
+                <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding ArquivoDaImportacao}" Classes="tituloSecao" />
+                    <TextBlock Text="{Binding ResumoDaImportacao}" FontSize="12.5" />
+                    <TextBlock Text="{Binding ColunasDaImportacao}" FontSize="12"
+                               TextWrapping="Wrap" Foreground="{DynamicResource Texto2}" />
+                    <TextBlock Text="{Binding AvisosGeraisDaImportacao}" FontSize="12"
+                               TextWrapping="Wrap" Foreground="{DynamicResource Alerta}"
+                               IsVisible="{Binding TemAvisosGerais}" />
+                    <TextBlock FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Texto2}"
+                               Text="Nada foi gravado ainda. Desmarque quem não quiser importar; “Conferir” e “Revisar” entram com o que a planilha tinha, e o que não coube em campo próprio vai para as observações do contato." />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                        <Button Classes="ghost" Content="Marcar todas"
+                                Command="{Binding MarcarTodasAsDaImportacaoCommand}" />
+                        <Button Classes="ghost" Content="Desmarcar todas"
+                                Command="{Binding DesmarcarTodasAsDaImportacaoCommand}" />
+                        <Button Classes="primario" Content="{Binding TextoDoBotaoImportar}"
+                                IsEnabled="{Binding PodeImportar}"
+                                Command="{Binding ConfirmarImportacaoCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
 
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding LinhasDaImportacao}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.Styles>
+                        <Style Selector="ItemsControl > ContentPresenter">
+                            <Setter Property="Margin" Value="0,0,0,8" />
+                        </Style>
+                    </ItemsControl.Styles>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LinhaDaImportacaoItem">
+                            <Border Classes="linhaLista">
+                                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14">
+                                    <CheckBox Grid.Column="0" IsChecked="{Binding Marcada, Mode=TwoWay}"
+                                              VerticalAlignment="Top" />
+                                    <TextBlock Grid.Column="1" Text="{Binding NumeroNaPlanilha}"
+                                               FontSize="11.5" VerticalAlignment="Top" Margin="0,4,0,0"
+                                               ToolTip.Tip="Número da linha na planilha"
+                                               Foreground="{DynamicResource Texto2}" />
+                                    <StackPanel Grid.Column="2" Spacing="3">
+                                        <TextBlock Text="{Binding Nome}" FontSize="13.5" FontWeight="Medium"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detalhe}" FontSize="12"
+                                                   Foreground="{DynamicResource Texto2}" />
+                                        <TextBlock Text="{Binding AvisosTexto}" FontSize="12"
+                                                   TextWrapping="Wrap" IsVisible="{Binding TemAvisos}"
+                                                   Foreground="{DynamicResource Texto2}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="3" Classes="selo" VerticalAlignment="Top">
+                                        <TextBlock Classes="seloTexto" Text="{Binding SituacaoTexto}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ===== Lista ===== -->
+        <DockPanel IsVisible="{Binding MostrandoLista}">
+
+            <!-- Resultado da última importação -->
+            <Border Classes="bento" DockPanel.Dock="Top" Margin="0,0,18,10" Padding="16,12"
+                    IsVisible="{Binding TemRecadoDaImportacao}">
+                <TextBlock Text="{Binding RecadoDaImportacao}" TextWrapping="Wrap" FontSize="12.5" />
+            </Border>
+
+            <Panel>
             <Border Classes="bento" Margin="0,0,18,18" Padding="40"
                     IsVisible="{Binding !TemContatos}" VerticalAlignment="Top">
                 <StackPanel Spacing="8" HorizontalAlignment="Center">
@@ -149,7 +233,8 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
-        </Panel>
+            </Panel>
+        </DockPanel>
 
         </Panel>
     </DockPanel>

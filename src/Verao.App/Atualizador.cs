@@ -14,9 +14,44 @@ namespace Verao.App;
 /// **A atualização não interrompe ninguém.** Ela é baixada em segundo plano e
 /// só entra em vigor na próxima abertura. Trocar o programa embaixo de quem
 /// está trabalhando seria o oposto do que o Verão promete.
+///
+/// **Na Microsoft Store quem atualiza é a Store.** O pacote MSIX fica numa
+/// pasta que só o Windows pode alterar, então o Velopack não tem como trocar os
+/// arquivos dali — e tentar seria falhar em silêncio. Nesse caso este arquivo
+/// não procura nada e o botão apenas abre a página de atualizações da Store.
 /// </summary>
+public enum ResultadoAtualizacao { Pronta, JaAtualizado, NaoInstalado, Falhou, AbriuLoja }
+
 public static class Atualizador
 {
+    /// <summary>
+    /// Verdadeiro quando o programa foi instalado pela Microsoft Store (pacote
+    /// MSIX). A pergunta ao Windows é "este processo tem identidade de
+    /// pacote?": fora da Store a resposta é o erro 15700, "sem pacote".
+    /// </summary>
+    public static bool EmPacoteDaLoja { get; } = DetectarPacote();
+
+    private static bool DetectarPacote()
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+
+        try
+        {
+            var tamanho = 0;
+            return GetCurrentPackageFullName(ref tamanho, null) != ErroSemPacote;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // Windows anterior ao 8: não existe pacote, e portanto não é da Loja.
+            return false;
+        }
+    }
+
+    private const int ErroSemPacote = 15700;
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int GetCurrentPackageFullName(ref int tamanho, System.Text.StringBuilder? nome);
+
     /// <summary>
     /// Onde moram as versões.
     ///
@@ -38,7 +73,14 @@ public static class Atualizador
     /// sem nunca chegar na tela. Por isso é a PRIMEIRA linha do Main: qualquer
     /// coisa antes dela roda nessas horas invisíveis, à toa.
     /// </summary>
-    public static void Preparar() => VelopackApp.Build().Run();
+    public static void Preparar()
+    {
+        // Instalado pela Store não há Update.exe nem os momentos "logo depois
+        // de instalar" que o Velopack trata: não há o que preparar.
+        if (EmPacoteDaLoja) return;
+
+        VelopackApp.Build().Run();
+    }
 
     /// <summary>
     /// Procura versão nova e deixa pronta para a próxima abertura. Falhar aqui
@@ -47,27 +89,118 @@ public static class Atualizador
     /// </summary>
     public static async Task ProcurarAsync()
     {
+        if (EmPacoteDaLoja) return;
+
         try
         {
-            var gerente = new UpdateManager(new SimpleWebSource(Endereco));
+            _gerente ??= new UpdateManager(new SimpleWebSource(Endereco));
 
             // Rodando de "dotnet run", não há instalação para atualizar.
-            if (!gerente.IsInstalled) return;
+            if (!_gerente.IsInstalled) return;
 
-            var nova = await gerente.CheckForUpdatesAsync();
+            var nova = await _gerente.CheckForUpdatesAsync();
             if (nova is null) return;
 
-            await gerente.DownloadUpdatesAsync(nova);
+            await _gerente.DownloadUpdatesAsync(nova);
 
             // Sem ApplyUpdatesAndRestart de propósito: reiniciar o aplicativo
             // no meio do dia de alguém, sem avisar, é pior do que ficar um dia
             // atrás. O Velopack aplica o que já está baixado na próxima vez
-            // que o programa abrir.
+            // que o programa abrir — ou agora, se a pessoa clicar no aviso.
+            _pronta = nova;
+            VersaoPronta?.Invoke(nova.TargetFullRelease.Version.ToString());
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("Atualizador", ex_);
             // Sem internet, servidor fora, disco cheio: nada disso justifica
             // atrapalhar quem só quer trabalhar.
         }
     }
+
+    /// <summary>
+    /// Procura uma vez ao abrir e depois de tempos em tempos. Sem isso, quem
+    /// deixa o Verão aberto a semana toda (o normal num escritório) nunca
+    /// descobriria a versão nova — só procuraria ao abrir.
+    /// </summary>
+    public static async Task VigiarAsync()
+    {
+        while (_pronta is null)
+        {
+            await ProcurarAsync();
+            if (_pronta is not null) return;
+            await Task.Delay(TimeSpan.FromHours(4));
+        }
+    }
+
+    /// <summary>
+    /// Avisa que há versão baixada e pronta (número da versão). Chega de fora
+    /// da linha da tela: quem escuta precisa postar para ela.
+    /// </summary>
+    public static event Action<string>? VersaoPronta;
+
+    /// <summary>
+    /// O botão "Atualizar app": procura (se ainda não achou), baixa e deixa
+    /// agendada a troca. Se devolver Pronta, quem chamou precisa fechar a
+    /// janela em seguida, pelo caminho normal — o Velopack espera o processo
+    /// terminar, e é o fechamento normal que despede o servidor e grava o que
+    /// estiver pendente antes de trocar o programa.
+    /// </summary>
+    public static async Task<ResultadoAtualizacao> AtualizarAgoraAsync(Action? baixando = null)
+    {
+        if (EmPacoteDaLoja)
+        {
+            AbrirAtualizacoesDaLoja();
+            return ResultadoAtualizacao.AbriuLoja;
+        }
+
+        try
+        {
+            _gerente ??= new UpdateManager(new SimpleWebSource(Endereco));
+            if (!_gerente.IsInstalled) return ResultadoAtualizacao.NaoInstalado;
+
+            if (_pronta is null)
+            {
+                var nova = await _gerente.CheckForUpdatesAsync();
+                if (nova is null) return ResultadoAtualizacao.JaAtualizado;
+
+                baixando?.Invoke();
+                await _gerente.DownloadUpdatesAsync(nova);
+                _pronta = nova;
+            }
+
+            _gerente.WaitExitThenApplyUpdates(_pronta.TargetFullRelease, silent: false, restart: true);
+            return ResultadoAtualizacao.Pronta;
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("Atualizador", ex_);
+            return ResultadoAtualizacao.Falhou;
+        }
+    }
+
+    /// <summary>
+    /// Abre, na própria Store, a lista de atualizações pendentes. A Store já
+    /// atualiza sozinha em segundo plano; isto é só para quem quer apressar.
+    /// </summary>
+    private static void AbrirAtualizacoesDaLoja()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "ms-windows-store://downloadsandupdates",
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("Atualizador", ex_);
+            // Sem a Store disponível não há o que abrir; a atualização
+            // automática dela continua valendo.
+        }
+    }
+
+    private static UpdateManager? _gerente;
+    private static UpdateInfo? _pronta;
 }

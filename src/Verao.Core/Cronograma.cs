@@ -150,4 +150,41 @@ public static class Cronograma
             .OrderBy(t => t.Titulo)
             .ToList();
     }
+
+    /// <summary>
+    /// Mesma regra de <see cref="PodeDependerDe(IReadOnlyDictionary{Guid,Tarefa},Guid,Guid)"/>,
+    /// para tarefas de um template — sem projeto para comparar, porque a
+    /// lista já vem inteira de um modelo só.
+    /// </summary>
+    public static bool PodeDependerDe(
+        IReadOnlyDictionary<Guid, ModeloTarefa> porId, Guid tarefaId, Guid candidataId)
+    {
+        if (tarefaId == candidataId)
+            return false;
+
+        if (!porId.ContainsKey(tarefaId) || !porId.TryGetValue(candidataId, out var candidata))
+            return false;
+
+        var atual = candidata.DependeDe;
+        var passos = 0;
+
+        while (atual is { } id && passos++ < porId.Count + 1)
+        {
+            if (id == tarefaId)
+                return false;
+
+            atual = porId.TryGetValue(id, out var anterior) ? anterior.DependeDe : null;
+        }
+
+        return true;
+    }
+
+    public static List<ModeloTarefa> CandidatasA(IEnumerable<ModeloTarefa> tarefas, Guid tarefaId)
+    {
+        var porId = tarefas.ToDictionary(t => t.Id);
+        return porId.Values
+            .Where(t => PodeDependerDe(porId, tarefaId, t.Id))
+            .OrderBy(t => t.Titulo)
+            .ToList();
+    }
 }

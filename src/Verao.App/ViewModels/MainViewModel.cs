@@ -2,6 +2,8 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Verao.App.Tema;
+using Verao.App.Tutoriais;
 using Verao.Data;
 using Verao.Data.Servidor;
 
@@ -26,14 +28,20 @@ public partial class MainViewModel : ViewModelBase
         {
             var gente = _repo?.ListarTrabalhando() ?? [];
 
-            // Duas pessoas com o mesmo nome viram duas andorinhas iguais, e
-            // uma delas some. O nome ganha a tarefa junto: além de resolver o
-            // empate, é o que se quer saber ao apontar para a ave.
-            Revoada = [.. gente.Select(q =>
-                q.Tarefa.Length > 0 ? $"{q.Nome} · {q.Tarefa}" : q.Nome)];
+            // A ave é a PESSOA (o id dela), e o texto ao apontar é "nome · tarefa".
+            // Duas pessoas com o mesmo nome continuam sendo duas aves, e quem troca de
+            // tarefa continua com a mesma. Uma pessoa com dois cronômetros abertos ao
+            // mesmo tempo (a troca ainda não chegou ao fim) vira uma ave só.
+            Revoada = [.. gente
+                .Select(q => new PessoaNoCeu(
+                    q.UsuarioId.Length > 0 ? q.UsuarioId : q.Nome,
+                    q.Tarefa.Length > 0 ? $"{q.Nome} · {q.Tarefa}" : q.Nome))
+                .GroupBy(q => q.Chave)
+                .Select(g => g.First())];
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("MainViewModel", ex_);
             Revoada = [];   // céu vazio é melhor que tela quebrada
         }
     }
@@ -102,11 +110,11 @@ public partial class MainViewModel : ViewModelBase
     /// escritório inteiro de uma vez, sem abrir nada. Escritório parado, céu
     /// vazio.
     /// </summary>
-    [ObservableProperty] public partial IReadOnlyList<string> Revoada { get; set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<PessoaNoCeu> Revoada { get; set; } = [];
 
     public MainViewModel() : this(NovoRepositorioPadrao()) { }
 
-    public MainViewModel(Repositorio repo, Sessao? sessao = null, Action? aoSair = null)
+    public MainViewModel(Repositorio repo, Sessao? sessao = null, Action? aoSair = null, Espelho? espelho = null)
     {
         // O nome do escritório e o de quem está usando vêm do servidor, que é
         // quem sabe a resposta. O banco local só responde no pré-visualizador
@@ -126,74 +134,294 @@ public partial class MainViewModel : ViewModelBase
         // Os dois módulos conversam: mexer num projeto atualiza o filtro do
         // quadro, e o quadro alimenta a contagem no cartão do projeto.
         var tarefas = new TarefasViewModel(repo, sessao);
+
+        // O play do cartão começa ou para um cronômetro: o céu e a tela de Tempo
+        // acompanham na hora, sem esperar o sincronismo.
+        tarefas.CronometroMudou = () =>
+        {
+            ContarRevoada();
+            _tempo?.Carregar();
+        };
         var projetos = new ProjetosViewModel(repo, () =>
         {
             tarefas.RecarregarProjetos();
             AtualizarCronograma();
         }, sessao);
 
-        Sections.Add(new NavSection { Title = "Projetos", Conteudo = projetos });
-
-        var equipe = new EquipeViewModel(repo, tarefas.RecarregarEquipe, sessao);
-        Sections.Add(new NavSection { Title = "Equipe", Conteudo = equipe });
-
-        Sections.Add(new NavSection { Title = "Tarefas", Conteudo = tarefas });
-
         _cronograma = new CronogramaViewModel(repo);
         _tarefas = tarefas;
         _projetos = projetos;
-        _equipe = equipe;
-
-        Sections.Add(new NavSection { Title = "Cronograma", Conteudo = _cronograma });
 
         _modelos = new ModelosViewModel(repo);
+
+        // Gestão de Projetos — um grupo só para as quatro telas que giram em
+        // torno do projeto em si: o cadastro, o quadro de tarefas, a linha do
+        // tempo e os modelos que os dois primeiros reaproveitam.
+        var grupoProjetos = new NavSection { Title = "Gestão de Projetos" };
+        Sections.Add(grupoProjetos);
+        Sections.Add(new NavSection { Title = "Projetos", Conteudo = projetos, Indentado = true, Grupo = grupoProjetos });
+        Sections.Add(new NavSection { Title = "Tarefas", Conteudo = tarefas, Indentado = true, Grupo = grupoProjetos });
+        Sections.Add(new NavSection { Title = "Cronograma", Conteudo = _cronograma, Indentado = true, Grupo = grupoProjetos });
         // "Templates" na tela, "modelo" no código e no banco: a palavra que o
         // escritório usa é essa, e trocar os identificadores obrigaria a mexer
         // no espelho e no servidor por causa de um rótulo.
-        Sections.Add(new NavSection { Title = "Templates", Conteudo = _modelos });
+        Sections.Add(new NavSection { Title = "Templates", Conteudo = _modelos, Indentado = true, Grupo = grupoProjetos });
+
+        // Gestão de Equipe — quem trabalha no escritório e quanto tempo cada
+        // um dedica a cada tarefa.
+        var grupoEquipe = new NavSection { Title = "Gestão de Equipe" };
+        Sections.Add(grupoEquipe);
+
+        var equipe = new EquipeViewModel(repo, AoMudarEquipe, sessao);
+        _equipe = equipe;
+        Sections.Add(new NavSection { Title = "Equipe", Conteudo = equipe, Indentado = true, Grupo = grupoEquipe });
 
         _tempo = new TempoViewModel(repo, sessao);
         _tempo.CronometroMudou = ContarRevoada;
-        Sections.Add(new NavSection { Title = "Tempo", Conteudo = _tempo });
+        Sections.Add(new NavSection { Title = "Tempo", Conteudo = _tempo, Indentado = true, Grupo = grupoEquipe });
 
+        // Os pedidos de correção de horário: quem não é administrador acompanha os seus,
+        // o administrador decide. Aprovar muda uma hora, então a tela de Tempo se refaz.
+        _solicitacoes = new SolicitacoesViewModel(repo, sessao);
+        _solicitacoes.AoDecidir = () => { _tempo.Carregar(); };
+        _tempo.AbrirSolicitacoes = () => SelectedSection = Sections.First(s => s.Title == "Solicitações");
+        Sections.Add(new NavSection { Title = "Solicitações", Conteudo = _solicitacoes, Indentado = true, Grupo = grupoEquipe });
+
+        // O cadastro de contatos nasce aqui, mas só entra na barra mais abaixo,
+        // dentro de Gestão de Dados (ver lá).
         var contatos = new ContatosViewModel(repo, sessao);
-        Sections.Add(new NavSection { Title = "Contatos", Conteudo = contatos });
 
-        Adicionar("Documentos", "Geração de documentos a partir dos dados cadastrados.",
-        [
-            "Modelos .docx com campos substituíveis",
-            "Preenchimento automático com dados de contato e projeto",
-            "Contratos, propostas, memoriais e recibos",
-            "Exportação em .docx e .pdf"
-        ]);
+        // Clientes — o relacionamento com quem contrata: o briefing que vira
+        // proposta antes de virar projeto, e o acompanhamento de quem já
+        // está com projeto ou proposta em andamento.
+        var briefing = new BriefingViewModel(repo, sessao);
+        _briefing = briefing;
+        var grupoClientes = new NavSection { Title = "Clientes" };
+        Sections.Add(grupoClientes);
+        Sections.Add(new NavSection { Title = "Briefing", Conteudo = briefing, Indentado = true, Grupo = grupoClientes });
 
-        Adicionar("Financeiro", "Entradas e saídas a partir de notas e cobranças.",
-        [
-            "Importação de notas fiscais em XML",
-            "Geração de links de pagamento e assinaturas",
-            "Baixa automática via webhook do gateway",
-            "Fluxo de caixa por projeto"
-        ]);
+        // Acompanhamento — os leads que o formulário público já recebeu, com
+        // o valor estimado do projeto (ver AcompanhamentoBriefingViewModel).
+        // Criar o projeto a partir de um lead troca de tela sozinho e já
+        // abre a ficha dele — a mesma sensação de quem clicasse no cartão
+        // depois de criado à mão.
+        _acompanhamentoBriefing = new AcompanhamentoBriefingViewModel(repo, projetoId =>
+        {
+            projetos.Carregar();
+            SelectedSection = Sections.First(s => s.Title == "Projetos");
+            var cartao = projetos.Projetos.FirstOrDefault(p => p.Id == projetoId);
+            if (cartao is not null) projetos.Abrir(cartao);
+        });
+        Sections.Add(new NavSection
+        {
+            Title = "Acompanhamento",
+            Indentado = true,
+            Grupo = grupoClientes,
+            Conteudo = _acompanhamentoBriefing
+        });
 
-        Adicionar("Arquivos", "Um hub único sobre as nuvens já utilizadas.",
-        [
-            "Conexão com Google Drive, OneDrive e Dropbox",
-            "Navegação unificada por projeto",
-            "Busca sobre as três nuvens ao mesmo tempo",
-            "Vínculo de arquivos a tarefas e documentos"
-        ]);
+        // Financeiro — outro grupo, desta vez em torno do dinheiro do
+        // escritório: o piso de venda (Custo Fixo + Precificação), a folha
+        // de pagamento e o fluxo de caixa. Notas e links de pagamento
+        // continuam fora, listados em verao-plano-de-acao.md.
+        //
+        // O catálogo de tipos de projeto avisa o Briefing quando um tipo é
+        // criado ou excluído, para o bloco "Selecionar tipo de projeto" de
+        // lá ficar com a lista certa.
+        _financeiro = new FinanceiroViewModel(repo, sessao, () => briefing.Formulario.Carregar());
+        var grupoFinanceiro = new NavSection { Title = "Financeiro" };
+        Sections.Add(grupoFinanceiro);
+
+        // Custo Fixo é dado sensível: some da lista por inteiro para quem
+        // não administra, em vez de aparecer e recusar depois.
+        if (_financeiro.PodeVerCustoFixo)
+            Sections.Add(new NavSection { Title = "Custos Fixo", Conteudo = _financeiro.CustoFixo!, Indentado = true, Grupo = grupoFinanceiro });
+
+        // Diferente do Custo Fixo, "Salário" nunca some da lista: quem não
+        // administra ainda vê a própria linha (quanto tem a receber, quando
+        // foi pago por último). Só a lista da equipe inteira, o QR e o botão
+        // de confirmar são de administrador — e isso já é decidido dentro do
+        // SalarioViewModel, não aqui.
+        Sections.Add(new NavSection { Title = "Salário", Conteudo = _financeiro.Salario, Indentado = true, Grupo = grupoFinanceiro });
+
+        // Precificação e Entradas/Saídas são do administrador: para os demais a tela
+        // nem aparece na lista (como o Custo Fixo). É a tela que some; os dados
+        // continuam no espelho de todos, porque o servidor deixa o escritório ler.
+        // Sem sessão só existe o pré-visualizador, que não tem quem esconder: mostra tudo.
+        var ehAdministrador = sessao is null || sessao.EhAdministrador;
+        if (ehAdministrador)
+            Sections.Add(new NavSection { Title = "Precificação", Conteudo = _financeiro.TiposDeProjeto, Indentado = true, Grupo = grupoFinanceiro });
+
+        _entradasSaidas = new EntradasSaidasViewModel(repo, espelho);
+
+        // Pagar salário (inteiro ou em partes) vira uma saída aqui: a tela de
+        // Entradas/Saídas se refaz na hora, sem esperar o sincronismo.
+        _financeiro.Salario.AoLancarPagamento = () => _entradasSaidas?.Carregar();
+        if (ehAdministrador)
+            Sections.Add(new NavSection
+            {
+                Title = "Entradas/Saídas",
+                Conteudo = _entradasSaidas,
+                Indentado = true,
+                Grupo = grupoFinanceiro
+            });
+
+        // Gestão de Dados — o que o escritório guarda além dos projetos: quem
+        // são as pessoas, os documentos gerados a partir delas e os arquivos
+        // de cada projeto.
+        var grupoDados = new NavSection { Title = "Gestão de Dados" };
+        Sections.Add(grupoDados);
+        Sections.Add(new NavSection { Title = "Contatos", Conteudo = contatos, Indentado = true, Grupo = grupoDados });
+
+        // Documentos — os modelos .docx do escritório (contrato, proposta, recibo...)
+        // preenchidos com os dados do cliente e do projeto.
+        _documentos = new DocumentosViewModel(repo, sessao);
+        Sections.Add(new NavSection { Title = "Documentos", Conteudo = _documentos, Indentado = true, Grupo = grupoDados });
+
+        // Arquivos — a pasta de cada projeto no Google Drive do escritório.
+        _arquivos = new ArquivosViewModel(repo, sessao);
+        Sections.Add(new NavSection { Title = "Arquivos", Conteudo = _arquivos, Indentado = true, Grupo = grupoDados });
 
         // Fica por último: é para onde se vai de vez em quando, não todo dia.
         if (sessao is not null)
             Sections.Add(new NavSection
             {
                 Title = "Configurações",
-                Conteudo = new ConfiguracoesViewModel(sessao, aoSair)
+                Conteudo = new ConfiguracoesViewModel(sessao, repo, aoSair)
             });
+
+        // Logo abaixo de Configurações: o escritório escreve o que quer do Verão e
+        // vota nas ideias dos colegas.
+        if (sessao is not null)
+        {
+            _sugestoes = new SugestoesViewModel(repo, sessao);
+            Sections.Add(new NavSection { Title = "Sugestões", Conteudo = _sugestoes });
+        }
 
         _contatos = contatos;
 
+        MarcarFormaDosGrupos();
+
+        // Tutoriais: o que a pessoa já viu vem do servidor, em segundo plano. Até chegar,
+        // nada aparece sozinho (ver ServicoTutorial).
+        if (sessao is not null)
+        {
+            _tutoriais = ServicoTutorial.Da(sessao);
+            _ = CarregarTutoriaisAsync();
+        }
+
         SelectedSection = Sections.First(s => s.Title == "Tarefas");
+    }
+
+    // ------------------------------------------------------------ tutoriais
+
+    private ServicoTutorial? _tutoriais;
+
+    /// <summary>O tutorial da tela que está aberta (nulo se a tela não tem).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemTutorialNaTela))]
+    public partial Tutorial? TutorialDaTela { get; set; }
+
+    public bool TemTutorialNaTela => TutorialDaTela is not null;
+
+    /// <summary>O cartão está na frente da tela agora.</summary>
+    [ObservableProperty]
+    public partial bool TutorialAberto { get; set; }
+
+    /// <summary>
+    /// Troca o serviço de tutorial (e carrega). Existe para a prévia e os testes, que não têm
+    /// sessão; o aplicativo de verdade monta o dele sozinho no construtor.
+    /// </summary>
+    public async Task UsarServicoDeTutorialAsync(ServicoTutorial servico)
+    {
+        _tutoriais = servico;
+        await CarregarTutoriaisAsync();
+    }
+
+    private async Task CarregarTutoriaisAsync()
+    {
+        if (_tutoriais is null) return;
+        await _tutoriais.CarregarAsync();
+        AvaliarTutorialDaTela();
+    }
+
+    /// <summary>Ao abrir uma tela: guarda o tutorial dela e abre o cartão se for a hora.</summary>
+    private void AvaliarTutorialDaTela()
+    {
+        TutorialDaTela = SelectedSection is { EhCabecalho: false } s ? Catalogo.Da(s.Title) : null;
+        var abrir = TutorialDaTela is { } t && _tutoriais?.DeveMostrar(t) == true;
+        if (abrir && !TutorialAberto) Sons.Tocar(Som.TutorialAbriu);
+        TutorialAberto = abrir;
+    }
+
+    /// <summary>O "?": a pessoa pede para rever, mesmo já tendo visto.</summary>
+    [RelayCommand]
+    private void AbrirTutorial()
+    {
+        if (TutorialDaTela is null) return;
+        if (!TutorialAberto) Sons.Tocar(Som.TutorialAbriu);
+        TutorialAberto = true;
+    }
+
+    /// <summary>"Entendi, não mostrar de novo": fecha e grava que viu esta versão.</summary>
+    [RelayCommand]
+    private async Task EntendiTutorialAsync()
+    {
+        var t = TutorialDaTela;
+        TutorialAberto = false;
+        Sons.Tocar(Som.TutorialConcluido);
+        if (t is not null && _tutoriais is not null)
+            await _tutoriais.MarcarVistoAsync(t);
+    }
+
+    /// <summary>"Agora não": fecha, e o cartão volta quando o aplicativo for aberto de novo.</summary>
+    [RelayCommand]
+    private void AgoraNaoTutorial()
+    {
+        if (TutorialDaTela is { } t) _tutoriais?.Adiar(t);
+        TutorialAberto = false;
+    }
+
+    /// <summary>
+    /// A lista da barra é plana, então o cartão de cada grupo é desenhado linha
+    /// a linha: o cabeçalho abre, a última folha fecha, as do meio só
+    /// continuam. Item solto é um cartão de uma linha só (abre e fecha ao
+    /// mesmo tempo), e quem abre um cartão depois do primeiro da lista leva o
+    /// afastamento do cartão anterior.
+    /// </summary>
+    private void MarcarFormaDosGrupos()
+    {
+        for (var i = 0; i < Sections.Count; i++)
+        {
+            var s = Sections[i];
+
+            if (i > 0 && (s.EhCabecalho || s.Grupo is null))
+                s.SeparadoAcima = true;
+
+            if (!s.EhCabecalho && s.Grupo is null)
+                s.GrupoTopo = s.GrupoFim = true;
+        }
+
+        foreach (var cabecalho in Sections.Where(s => s.EhCabecalho))
+        {
+            var folhas = Sections.Where(s => s.Grupo == cabecalho).ToList();
+
+            cabecalho.GrupoTopo = true;
+
+            foreach (var folha in folhas)
+                folha.GrupoMeio = true;
+
+            // Grupo sem folha nenhuma fecha no próprio cabeçalho.
+            if (folhas.Count > 0)
+            {
+                folhas[^1].GrupoMeio = false;
+                folhas[^1].GrupoFim = true;
+            }
+            else
+            {
+                cabecalho.GrupoFim = true;
+            }
+        }
     }
 
     private void AtualizarCronograma() => _cronograma?.RecarregarProjetos();
@@ -205,6 +433,14 @@ public partial class MainViewModel : ViewModelBase
     private EquipeViewModel? _equipe;
     private ModelosViewModel? _modelos;
     private TempoViewModel? _tempo;
+    private FinanceiroViewModel? _financeiro;
+    private EntradasSaidasViewModel? _entradasSaidas;
+    private BriefingViewModel? _briefing;
+    private AcompanhamentoBriefingViewModel? _acompanhamentoBriefing;
+    private ArquivosViewModel? _arquivos;
+    private DocumentosViewModel? _documentos;
+    private SugestoesViewModel? _sugestoes;
+    private SolicitacoesViewModel? _solicitacoes;
 
     /// <summary>
     /// Alguém está com uma ficha aberta e o cursor dentro dela. Refazer a tela
@@ -213,32 +449,176 @@ public partial class MainViewModel : ViewModelBase
     /// está no banco local; espera o próximo ciclo para aparecer.
     /// </summary>
     public bool AlguemEditando =>
-        _tarefas?.PainelAberto == true
+        CampoDeTextoComCursor?.Invoke() == true
+        || _tarefas?.PainelAberto == true
         || _contatos?.EstaEditando == true
         || _equipe?.EstaEditando == true
         || _tempo?.EstaEditando == true;
 
     /// <summary>
+    /// A janela responde se há um campo de texto com o cursor dentro. Vale
+    /// para qualquer tela, inclusive as que ainda nem existem: a lista acima
+    /// só conhece fichas, e as telas de lista editável (Financeiro,
+    /// Entradas/Saídas, Templates) tinham o campo apagado e recriado no meio
+    /// da digitação — a alteração do campo anterior volta do servidor como
+    /// "novidade" segundos depois, justo quando a pessoa já digita no próximo.
+    /// </summary>
+    public Func<bool>? CampoDeTextoComCursor { get; set; }
+
+    private bool _recarregarAdiado;
+
+    /// <summary>
+    /// Aplica a atualização que ficou esperando a pessoa sair do campo. O que
+    /// veio do servidor já estava no banco local: só a tela esperou.
+    /// </summary>
+    public void RecarregarSeAdiado()
+    {
+        if (_recarregarAdiado) RecarregarTudo();
+    }
+
+    // ------------------------------------------------------ recarga das telas
+
+    /// <summary>
+    /// O sincronismo trouxe novidade. Em vez de refazer na hora, espera um
+    /// instante: quando alguém edita muita coisa, os avisos chegam em rajada,
+    /// e refazer as telas a cada um delas era o que travava a interface. Cada
+    /// novo aviso reinicia a espera, mas ela nunca passa de
+    /// <see cref="EsperaMaxima"/> — senão uma rajada longa nunca atualizaria nada.
+    /// </summary>
+    public void SolicitarRecarga()
+    {
+        _recarga ??= CriarRelogioDaRecarga();
+        _primeiroPedido ??= DateTime.UtcNow;
+
+        // Passou do limite de espera: atualiza agora, sem esperar a calmaria.
+        if (DateTime.UtcNow - _primeiroPedido.Value >= EsperaMaxima)
+        {
+            _recarga.Stop();
+            ExecutarRecarga();
+            return;
+        }
+
+        _recarga.Stop();
+        _recarga.Start();
+    }
+
+    private static readonly TimeSpan EsperaMinima = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan EsperaMaxima = TimeSpan.FromSeconds(8);
+
+    private DispatcherTimer? _recarga;
+    private DateTime? _primeiroPedido;
+
+    private DispatcherTimer CriarRelogioDaRecarga()
+    {
+        var relogio = new DispatcherTimer { Interval = EsperaMinima };
+        relogio.Tick += (_, _) =>
+        {
+            relogio.Stop();
+            ExecutarRecarga();
+        };
+        return relogio;
+    }
+
+    private void ExecutarRecarga()
+    {
+        _primeiroPedido = null;
+        RecarregarTudo();
+    }
+
+    /// <summary>
+    /// As telas que não estão à vista, com a alteração que ficou por fazer. Só a
+    /// tela aberta é refeita na hora: as outras se refazem quando a pessoa
+    /// chegar nelas (ver <see cref="OnSelectedSectionChanged"/>). Quem nunca abre
+    /// o Financeiro não paga por refazê-lo a cada sincronismo.
+    /// </summary>
+    private readonly Dictionary<ViewModelBase, Action> _atrasadas = [];
+
+    /// <summary>
     /// Refaz as listas a partir do banco local, depois de o sincronismo ter
     /// trazido novidade. Não fala com o servidor: quem faz isso é o Espelho.
+    /// Só a tela aberta é refeita agora; as outras ficam marcadas.
     /// </summary>
     public void RecarregarTudo()
     {
-        if (AlguemEditando) return;
+        if (AlguemEditando)
+        {
+            _recarregarAdiado = true;
+            return;
+        }
 
-        _projetos?.Carregar();
-        _contatos?.Carregar();
-        _equipe?.Carregar();
+        _recarregarAdiado = false;
+        using var _ = Registro.Fazendo("recarregar as telas depois do sincronismo");
 
-        _tarefas?.RecarregarProjetos();
-        _tarefas?.RecarregarEquipe();
-        _tarefas?.Carregar();
+        var aberta = SelectedSection?.Conteudo;
 
-        _cronograma?.RecarregarProjetos();
-        _modelos?.Carregar();
-        _tempo?.Carregar();
+        void Atualizar(ViewModelBase? tela, string nome, Action recarregar)
+        {
+            if (tela is null) return;
+
+            if (ReferenceEquals(tela, aberta))
+            {
+                using (Registro.Fazendo("recarregar " + nome)) recarregar();
+                _atrasadas.Remove(tela);
+            }
+            else
+            {
+                _atrasadas[tela] = recarregar;
+            }
+        }
+
+        Atualizar(_projetos, "Projetos", () => _projetos!.Carregar());
+        Atualizar(_contatos, "Contatos", () => _contatos!.Carregar());
+        Atualizar(_equipe, "Equipe", () => _equipe!.Carregar());
+
+        // As três chamadas antigas (projetos, equipe, quadro) refaziam o quadro
+        // inteiro três vezes; agora é uma.
+        Atualizar(_tarefas, "Tarefas", () => _tarefas!.RecarregarTudo());
+
+        Atualizar(_cronograma, "Cronograma", () => _cronograma!.RecarregarProjetos());
+        Atualizar(_modelos, "Templates", () => _modelos!.Carregar());
+        Atualizar(_tempo, "Tempo", () => _tempo!.Carregar());
+        Atualizar(_financeiro?.TiposDeProjeto, "Precificação", () => _financeiro!.TiposDeProjeto.Carregar());
+        Atualizar(_financeiro?.CustoFixo, "Custo Fixo", () => _financeiro!.CustoFixo!.Carregar());
+        Atualizar(_financeiro?.Salario, "Salário", () => _financeiro!.Salario.Carregar());
+        Atualizar(_briefing, "Briefing", () => _briefing!.Formulario.Carregar());
+        Atualizar(_acompanhamentoBriefing, "Acompanhamento", () => _acompanhamentoBriefing!.Carregar());
+        Atualizar(_entradasSaidas, "Entradas/Saídas", () => _entradasSaidas!.Carregar());
+        Atualizar(_documentos, "Documentos", () => _documentos!.Carregar());
+        Atualizar(_sugestoes, "Sugestões", () => _sugestoes!.Carregar());
+        Atualizar(_solicitacoes, "Solicitações", () => _solicitacoes!.Carregar());
 
         ContarRevoada();
+    }
+
+    /// <summary>Quem chega numa tela que ficou para trás a atualiza agora.</summary>
+    private void AtualizarSeAtrasada(ViewModelBase? tela)
+    {
+        if (tela is null || !_atrasadas.Remove(tela, out var recarregar)) return;
+
+        using (Registro.Fazendo("recarregar ao abrir a tela"))
+            recarregar();
+    }
+
+    /// <summary>
+    /// Alguém entrou, saiu, ou foi desligado da Equipe agora mesmo, na
+    /// própria máquina — sem esperar o próximo sincronismo. Sem isto, quem
+    /// exclui um integrante e olha direto para o Custo Fixo ou o Salário
+    /// ainda o via lá: as duas telas já tinham sido montadas antes, e só se
+    /// atualizam sozinhas quando o Espelho avisa de novidade — o que uma
+    /// exclusão local, por si só, nunca faz.
+    /// </summary>
+    private void AoMudarEquipe()
+    {
+        _tarefas?.RecarregarEquipe();
+        _financeiro?.CustoFixo?.Carregar();
+        _financeiro?.Salario.Carregar();
+
+        // A cor da pessoa aparece no Tempo e no cartão da tarefa que ela está
+        // contando: sem refazer as duas, a troca só valia depois do próximo
+        // sincronismo. Quem está digitando num formulário não é interrompido.
+        if (AlguemEditando) return;
+        _tempo?.Carregar();
+        _tarefas?.Carregar();
     }
 
     [ObservableProperty]
@@ -275,20 +655,93 @@ public partial class MainViewModel : ViewModelBase
         _tempo?.CancelarCommand.Execute(null);
     }
 
-    public void MostrarConexao(bool ligado, int pendentes) => SemConexao = !ligado;
+    public void MostrarConexao(bool ligado, int pendentes)
+    {
+        // Só no momento em que a conexão cai, não a cada volta enquanto ela segue fora.
+        if (!ligado && !SemConexao) Sons.Tocar(Som.NaoSalvou);
+        SemConexao = !ligado;
+    }
+
+    /// <summary>Frase sob o botão "Atualizar app": o andamento ou o resultado.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemTextoAtualizacao))]
+    public partial string TextoAtualizacao { get; set; } = "";
+
+    public bool TemTextoAtualizacao => TextoAtualizacao.Length > 0;
+
+    /// <summary>Verdadeiro enquanto procura/baixa; impede clique duplo.</summary>
+    [ObservableProperty]
+    public partial bool AtualizandoApp { get; set; }
+
+    /// <summary>Quem chama fecha a janela em seguida; ver Atualizador.</summary>
+    public Action? FecharParaAtualizar { get; set; }
+
+    [RelayCommand]
+    private async Task AtualizarAgoraAsync()
+    {
+        AtualizandoApp = true;
+        TextoAtualizacao = "Procurando versão nova…";
+
+        var resultado = await Atualizador.AtualizarAgoraAsync(
+            baixando: () => Dispatcher.UIThread.Post(
+                () => TextoAtualizacao = "Baixando a versão nova…"));
+
+        AtualizandoApp = false;
+
+        switch (resultado)
+        {
+            case ResultadoAtualizacao.Pronta:
+                TextoAtualizacao = "Reiniciando…";
+                FecharParaAtualizar?.Invoke();
+                break;
+            case ResultadoAtualizacao.AbriuLoja:
+                TextoAtualizacao = "Abri a Microsoft Store. Clique em “Obter atualizações”.";
+                break;
+            case ResultadoAtualizacao.JaAtualizado:
+                TextoAtualizacao = "Você já está na versão mais recente.";
+                break;
+            case ResultadoAtualizacao.NaoInstalado:
+                TextoAtualizacao = "Este Verão não foi instalado pelo Setup, então não se atualiza sozinho.";
+                break;
+            default:
+                TextoAtualizacao = "Não consegui falar com o site. Confira a internet e tente de novo.";
+                break;
+        }
+    }
+
+    /// <summary>A última folha de verdade aberta — para onde se volta quando
+    /// alguém clica num cabeçalho de grupo, que não tem tela.</summary>
+    private NavSection? _ultimaFolhaSelecionada;
 
     partial void OnSelectedSectionChanged(NavSection? value)
     {
+        // Cabeçalho de grupo é só um rótulo: clicar nele não leva a lugar
+        // nenhum, e a tela de antes continua na frente.
+        if (value is not null && value.EhCabecalho)
+        {
+            SelectedSection = _ultimaFolhaSelecionada;
+            return;
+        }
+
+        _ultimaFolhaSelecionada = value;
+        AvaliarTutorialDaTela();
+
+        // Uma tela que ficou para trás num sincronismo se atualiza ao ser aberta.
+        AtualizarSeAtrasada(value?.Conteudo);
+
         // O cronograma lê tudo de novo ao ser aberto: as datas mudam no painel
         // de tarefas, e recalcular na entrada é mais simples que sincronizar.
         if (value?.Conteudo is CronogramaViewModel c)
             c.RecarregarProjetos();
     }
 
-    private void Adicionar(string titulo, string subtitulo, string[] previsto) =>
+    private void Adicionar(string titulo, string subtitulo, string[] previsto,
+        bool indentado = false, NavSection? grupo = null) =>
         Sections.Add(new NavSection
         {
             Title = titulo,
+            Indentado = indentado,
+            Grupo = grupo,
             Conteudo = new PlaceholderViewModel
             {
                 Titulo = titulo,

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Verao.App.ViewModels"
              xmlns:views="using:Verao.App.Views"
+             xmlns:core="using:Verao.Core.Modelos"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
@@ -63,7 +64,48 @@
         <Panel>
 
             <!-- ===================== Lista de modelos ===================== -->
-            <Panel IsVisible="{Binding MostrandoLista}">
+            <DockPanel IsVisible="{Binding MostrandoLista}">
+
+                <!-- Fases: grupos de templates. Um projeto contrata fases; quem contratou só
+                     a Fase 1 não recebe os templates da Fase 3. -->
+                <Border DockPanel.Dock="Top" Classes="bento" Margin="0,0,18,14" Padding="18,14">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Classes="rotulo" Text="FASES" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="Agrupe templates em fases (Estudo, Anteprojeto, Executivo). No projeto, você marca quais fases o cliente contratou. A fase de cada template se escolhe ao abri-lo." />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="secundario" Content="+ fase"
+                                    VerticalAlignment="Top"
+                                    Command="{Binding NovaFaseCommand}" />
+                        </Grid>
+
+                        <ItemsControl ItemsSource="{Binding Fases}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FaseDoTemplateViewModel">
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                        <TextBox Grid.Column="0" Classes="campo"
+                                                 Text="{Binding Nome, Mode=TwoWay}"
+                                                 LostFocus="NomeFase_LostFocus" KeyDown="NomeFase_KeyDown" />
+                                        <TextBlock Grid.Column="1" Classes="dica" Text="{Binding Resumo}"
+                                                   VerticalAlignment="Center" />
+                                        <Button Grid.Column="2" Classes="apagarColuna"
+                                                ToolTip.Tip="Apagar a fase (os templates não são apagados)"
+                                                Command="{Binding ExcluirCommand}">
+                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <Panel>
 
                 <Border Classes="bento" Margin="0,0,18,18" Padding="40"
                         IsVisible="{Binding !TemModelos}" VerticalAlignment="Top">
@@ -109,7 +151,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ScrollViewer>
-            </Panel>
+
+                </Panel>
+            </DockPanel>
 
             <!-- ===================== Modelo aberto ===================== -->
             <DockPanel IsVisible="{Binding EstaAberto}">
@@ -134,10 +178,24 @@
                                          Click="VerCronograma_Click" />
                         </StackPanel>
 
-                        <TextBlock Grid.Column="1" Classes="dica" VerticalAlignment="Center"
-                                   TextWrapping="Wrap"
-                                   Text="{Binding Recado}"
-                                   IsVisible="{Binding TemRecado}" />
+                        <Grid Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" Classes="dica" VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Text="{Binding Recado}"
+                                       IsVisible="{Binding TemRecado}" />
+
+                            <ComboBox Grid.Column="1" Classes="campo" MinWidth="170"
+                                      VerticalAlignment="Center"
+                                      ToolTip.Tip="A fase a que este template pertence"
+                                      ItemsSource="{Binding OpcoesDeFase}"
+                                      SelectedItem="{Binding FaseDoAberto, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ModelosViewModel+OpcaoDeFase">
+                                        <TextBlock Text="{Binding Nome}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
                                     IsVisible="{Binding MostrandoTarefas}">
@@ -270,10 +328,24 @@
                                                 </Button>
                                             </Grid>
 
-                                            <TextBlock Classes="dica" Margin="4,0,0,0"
-                                                       IsVisible="{Binding TemAnterior}"
-                                                       Text="{Binding NomeDoAnterior,
-                                                              StringFormat='depois de: {0}'}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="8"
+                                                        Margin="4,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Classes="dica" Text="depois de:"
+                                                           VerticalAlignment="Center" />
+                                                <ComboBox Classes="campo" Width="240"
+                                                          PlaceholderText="nenhuma tarefa anterior"
+                                                          ItemsSource="{Binding Anteriores}"
+                                                          SelectedItem="{Binding Anterior, Mode=TwoWay}">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="core:ModeloTarefa">
+                                                            <TextBlock Text="{Binding Titulo}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                                <Button Classes="secundario compacto" Content="remover"
+                                                        IsVisible="{Binding TemAnterior}"
+                                                        Command="{Binding LimparAnteriorCommand}" />
+                                            </StackPanel>
 
                                             <ItemsControl ItemsSource="{Binding Checklist}"
                                                           Margin="16,2,0,0"

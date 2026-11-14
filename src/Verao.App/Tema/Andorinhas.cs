@@ -46,8 +46,9 @@ internal static class Andorinhas
                     g[a, b] = Geometry.Parse(linha[b].GetString()!);
             }
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("Andorinhas", ex_);
             // Sem as silhuetas o céu continua: fica sem revoada, não sem app.
             var vazio = new PathGeometry();
             for (var a = 0; a < Atitudes; a++)

@@ -35,20 +35,23 @@ public partial class AvisoDialog : Window
 
     /// <summary>Define o texto da caixa. Público para permitir pré-visualização.</summary>
     public void Configurar(string titulo, string mensagem,
-                           string textoConfirmar = "Apagar", bool comCancelar = true)
+                           string textoConfirmar = "Apagar", bool comCancelar = true,
+                           string textoCancelar = "Cancelar")
     {
         Titulo.Text = titulo;
         Mensagem.Text = mensagem;
         BotaoConfirmar.Content = textoConfirmar;
         BotaoCancelar.IsVisible = comCancelar;
+        BotaoCancelar.Content = textoCancelar;
     }
 
     /// <summary>Pergunta e devolve verdadeiro se o usuário confirmou.</summary>
     public static async Task<bool> Perguntar(
-        Window dono, string titulo, string mensagem, string textoConfirmar = "Apagar")
+        Window dono, string titulo, string mensagem, string textoConfirmar = "Apagar",
+        string textoCancelar = "Cancelar")
     {
         var d = new AvisoDialog();
-        d.Configurar(titulo, mensagem, textoConfirmar);
+        d.Configurar(titulo, mensagem, textoConfirmar, textoCancelar: textoCancelar);
         return await d.ShowDialog<bool>(dono);
     }
 

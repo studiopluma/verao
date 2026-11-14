@@ -150,7 +150,8 @@ public sealed partial class Repositorio(Banco banco)
     public sealed record ProjetoNoPainel(Projeto Projeto, int TarefasAbertas, int TarefasConcluidas);
 
     private const string CamposProjeto =
-        "id, nome, codigo, cliente, situacao, inicio, entrega, criado_em, contato_id";
+        "id, nome, codigo, cliente, situacao, inicio, entrega, criado_em, contato_id, " +
+        "tipo_projeto_id, area_construida, pasta_drive_id";
 
     private static Projeto LerProjeto(SqliteDataReader r) => new()
     {
@@ -162,7 +163,10 @@ public sealed partial class Repositorio(Banco banco)
         Inicio = LerDataOuNulo(r, 5),
         Entrega = LerDataOuNulo(r, 6),
         CriadoEm = LerDataHora(r, 7),
-        ContatoId = r.IsDBNull(8) ? null : Guid.Parse(r.GetString(8))
+        ContatoId = r.IsDBNull(8) ? null : Guid.Parse(r.GetString(8)),
+        TipoProjetoId = r.IsDBNull(9) ? null : Guid.Parse(r.GetString(9)),
+        AreaConstruida = r.IsDBNull(10) ? null : r.GetDouble(10),
+        PastaDriveId = r.IsDBNull(11) ? null : r.GetString(11)
     };
 
     /// <summary>
@@ -216,7 +220,7 @@ public sealed partial class Repositorio(Banco banco)
         var lista = new List<ProjetoNoPainel>();
         using var r = cmd.ExecuteReader();
         while (r.Read())
-            lista.Add(new ProjetoNoPainel(LerProjeto(r), r.GetInt32(9), r.GetInt32(10)));
+            lista.Add(new ProjetoNoPainel(LerProjeto(r), r.GetInt32(12), r.GetInt32(13)));
         return lista;
     }
 
@@ -225,9 +229,9 @@ public sealed partial class Repositorio(Banco banco)
         var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = """
-            INSERT INTO projeto (id, nome, codigo, cliente, situacao, criado_em)
-            VALUES ($id, $nome, $codigo, $cliente, 0, $criado);
+        cmd.CommandText = $"""
+            INSERT INTO projeto (id, nome, codigo, cliente, situacao, criado_em, cor)
+            VALUES ($id, $nome, $codigo, $cliente, 0, $criado, {CorMenosUsada("projeto")});
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$nome", nome);
@@ -244,13 +248,16 @@ public sealed partial class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
             UPDATE projeto
-               SET nome       = $nome,
-                   codigo     = $codigo,
-                   cliente    = $cliente,
-                   contato_id = $contato,
-                   situacao   = $situacao,
-                   inicio     = $inicio,
-                   entrega    = $entrega
+               SET nome             = $nome,
+                   codigo           = $codigo,
+                   cliente          = $cliente,
+                   contato_id       = $contato,
+                   situacao         = $situacao,
+                   inicio           = $inicio,
+                   entrega          = $entrega,
+                   tipo_projeto_id  = $tipo,
+                   area_construida  = $area,
+                   pasta_drive_id   = $pasta
              WHERE id = $id;
             """;
         cmd.Parameters.AddWithValue("$nome", p.Nome);
@@ -260,6 +267,9 @@ public sealed partial class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$situacao", (int)p.Situacao);
         cmd.Parameters.AddWithValue("$inicio", p.Inicio is { } i ? i.ToString(Iso) : DBNull.Value);
         cmd.Parameters.AddWithValue("$entrega", p.Entrega is { } e ? e.ToString(Iso) : DBNull.Value);
+        cmd.Parameters.AddWithValue("$tipo", (object?)p.TipoProjetoId?.ToString() ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$area", (object?)p.AreaConstruida ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$pasta", (object?)p.PastaDriveId ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$id", p.Id.ToString());
         cmd.ExecuteNonQuery();
     }
@@ -281,7 +291,13 @@ public sealed partial class Repositorio(Banco banco)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = "DELETE FROM projeto WHERE id = $id;";
+        // O servidor leva reuniões e propostas junto (on delete cascade); o espelho local não
+        // repete a cascata, então apaga aqui, primeiro os filhos.
+        cmd.CommandText = """
+            DELETE FROM reuniao WHERE projeto_id = $id;
+            DELETE FROM acompanhamento_projeto WHERE id = $id;
+            DELETE FROM projeto WHERE id = $id;
+            """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.ExecuteNonQuery();
     }
@@ -290,7 +306,7 @@ public sealed partial class Repositorio(Banco banco)
 
     private const string CamposMembro =
         "id, nome, cargo, iniciais, email, telefone, documento, cep, logradouro, " +
-        "numero, complemento, bairro, cidade, uf, observacoes, ativo, criado_em";
+        "numero, complemento, bairro, cidade, uf, observacoes, ativo, criado_em, usuario_id";
 
     private static Membro LerMembro(SqliteDataReader r) => new()
     {
@@ -310,7 +326,8 @@ public sealed partial class Repositorio(Banco banco)
         Uf = r.GetString(13),
         Observacoes = r.GetString(14),
         Ativo = r.GetInt32(15) == 1,
-        CriadoEm = LerDataHora(r, 16)
+        CriadoEm = LerDataHora(r, 16),
+        UsuarioId = r.IsDBNull(17) ? null : Guid.Parse(r.GetString(17))
     };
 
     public List<Membro> ListarMembros(bool incluirInativos = false)
@@ -347,9 +364,10 @@ public sealed partial class Repositorio(Banco banco)
         var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
-        cmd.CommandText = """
-            INSERT INTO membro (id, nome, iniciais, email, ativo, criado_em)
-            VALUES ($id, $nome, $iniciais, $email, 1, $criado);
+        cmd.CommandText = $"""
+            INSERT INTO membro (id, nome, iniciais, email, ativo, criado_em, cor)
+            VALUES ($id, $nome, $iniciais, $email, 1, $criado,
+                    {CorMenosUsada("membro", CoresDoAplicativo.ParaCategorias)});
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$nome", nome);
@@ -442,7 +460,8 @@ public sealed partial class Repositorio(Banco banco)
                     t.prioridade, t.etapa, t.prazo, t.ordem, t.criada_em, t.concluida_em,
                     COALESCE(p.nome, ''), COALESCE(p.codigo, ''), COALESCE(m.iniciais, ''),
                     (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id),
-                    (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id AND c.feito = 1)
+                    (SELECT COUNT(*) FROM checklist_item c WHERE c.tarefa_id = t.id AND c.feito = 1),
+                    t.modelo_origem_id
             FROM tarefa t
             LEFT JOIN projeto p ON p.id = t.projeto_id
             LEFT JOIN membro  m ON m.id = t.membro_id
@@ -466,7 +485,8 @@ public sealed partial class Repositorio(Banco banco)
                 Prazo = LerDataOuNulo(r, 8),
                 Ordem = r.GetInt32(9),
                 CriadaEm = LerDataHora(r, 10),
-                ConcluidaEm = LerDataHoraOuNulo(r, 11)
+                ConcluidaEm = LerDataHoraOuNulo(r, 11),
+                ModeloOrigemId = r.IsDBNull(17) ? null : Guid.Parse(r.GetString(17))
             };
 
             lista.Add(new TarefaNoQuadro(
@@ -483,13 +503,14 @@ public sealed partial class Repositorio(Banco banco)
         using var cmd = con.CreateCommand();
         // Se a tarefa já nasce numa coluna que encerra o trabalho, ela também já
         // nasce concluída — senão apareceria como atrasada para sempre.
-        cmd.CommandText = """
-            INSERT INTO tarefa (id, titulo, descricao, projeto_id, coluna_id, prioridade, ordem, criada_em, concluida_em)
+        cmd.CommandText = $"""
+            INSERT INTO tarefa (id, titulo, descricao, projeto_id, coluna_id, prioridade, ordem, criada_em, concluida_em, cor)
             VALUES ($id, $titulo, '', $projeto, $coluna, 1,
                     COALESCE((SELECT MAX(ordem) + 1 FROM tarefa WHERE coluna_id = $coluna), 0),
                     $criada,
                     CASE WHEN (SELECT conclui FROM coluna WHERE id = $coluna) = 1
-                         THEN $criada ELSE NULL END);
+                         THEN $criada ELSE NULL END,
+                    {CorMenosUsada("tarefa")});
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$titulo", titulo);
@@ -520,6 +541,19 @@ public sealed partial class Repositorio(Banco banco)
         cmd.Parameters.AddWithValue("$agora", DateTime.Now.ToString("o"));
         cmd.Parameters.AddWithValue("$id", tarefaId.ToString());
         cmd.ExecuteNonQuery();
+
+        // Tarefa que chega à coluna que encerra o trabalho não pode ficar com
+        // checklist pela metade: o cartão mostraria "3/8" numa tarefa
+        // concluída. Só marca o que ainda não estava marcado, para não
+        // regravar à toa (cada linha alterada entra na fila de sincronismo).
+        // O contrário não vale: sair da coluna não desmarca nada, porque quem
+        // reabre uma tarefa não quer perder o que já tinha conferido.
+        if (!destinoConclui) return;
+
+        using var marcar = con.CreateCommand();
+        marcar.CommandText = "UPDATE checklist_item SET feito = 1 WHERE tarefa_id = $id AND feito = 0;";
+        marcar.Parameters.AddWithValue("$id", tarefaId.ToString());
+        marcar.ExecuteNonQuery();
     }
 
     public void ExcluirTarefa(Guid id)

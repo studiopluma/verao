@@ -50,8 +50,9 @@ public sealed class ConfigServidor
                     return lido;
                 }
             }
-            catch
+            catch (Exception ex_)
             {
+                global::Verao.Data.Registro.Erro("ConfigServidor", ex_);
                 // Arquivo corrompido não pode impedir o aplicativo de abrir.
             }
         }

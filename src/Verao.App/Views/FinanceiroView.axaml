@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:views="using:Verao.App.Views"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+             x:Class="Verao.App.Views.FinanceiroView"
+             x:DataType="vm:FinanceiroViewModel">
+
+    <!-- Por enquanto só o Custo Fixo Inicial — o catálogo de Tipos de Projeto
+         (TiposDeProjetoViewModel/View) já existe, mas fica fora da tela até
+         entrar em pauta de novo; sem abas, sem escolha para fazer aqui. -->
+    <Panel>
+        <!-- IsVisible no Panel de fora, com o DataContext do FinanceiroViewModel
+             — no mesmo elemento do DataContext="{Binding CustoFixo}" ele leria
+             do CustoFixoViewModel, que não tem PodeVerCustoFixo. -->
+        <Panel IsVisible="{Binding PodeVerCustoFixo}">
+            <views:CustoFixoView DataContext="{Binding CustoFixo}" />
+        </Panel>
+
+        <Border Classes="bento" Margin="0,0,18,18" Padding="40"
+                IsVisible="{Binding !PodeVerCustoFixo}"
+                VerticalAlignment="Top">
+            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                <TextBlock Text="Só administradores veem o Custo Fixo" Classes="tituloSecao"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Fala com quem administra o escritório para liberar o acesso."
+                           FontSize="12.5" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource Texto2}" />
+            </StackPanel>
+        </Border>
+    </Panel>
+</UserControl>

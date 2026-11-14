@@ -34,8 +34,9 @@ public sealed class GuardaSessao
             var claro = JsonSerializer.SerializeToUtf8Bytes(new Guardado(refreshToken, email));
             File.WriteAllBytes(_caminho, Cifrar(claro));
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("GuardaSessao", ex_);
             // Não conseguir lembrar a sessão é incômodo, não é falha de uso.
         }
     }
@@ -54,8 +55,9 @@ public sealed class GuardaSessao
                 ? null
                 : (lido.RefreshToken, lido.Email);
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("GuardaSessao", ex_);
             // Arquivo de outra máquina, de outro usuário ou corrompido:
             // trata como "não há sessão guardada" e pede login.
             Apagar();

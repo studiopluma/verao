@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:local="using:Verao.App.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
@@ -9,47 +10,43 @@
 
     <DockPanel Margin="6,6,0,0">
 
-        <!-- Cabeçalho -->
+        <!-- Cabeçalho: título à esquerda, três números à direita — o mesmo
+             formato do Entradas/Saídas. Os três falam do período escolhido logo
+             abaixo, o mesmo do gráfico e da pizza. -->
         <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
                 Margin="0,0,18,14" Padding="26,18">
-            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-                <StackPanel Grid.Column="0">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Text="Tempo" Classes="tituloModulo" />
                     <TextBlock Text="As horas que você trabalhou, por tarefa e por projeto."
                                FontSize="12" Margin="0,6,0,0"
                                Foreground="{DynamicResource SobreMarcaFraca}" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                            VerticalAlignment="Center">
-                    <!-- "filtro", e não "campo": dentro da faixa terracota o
-                         campo claro herda o texto branco do cabeçalho e some no
-                         próprio fundo. É a mesma classe do filtro do quadro. -->
-                    <ComboBox Classes="filtro" MinWidth="140"
-                              ItemsSource="{Binding Periodos}"
-                              SelectedItem="{Binding PeriodoEscolhido, Mode=TwoWay}">
-                        <!-- O texto precisa vir de um TextBlock com cor dita: o
-                             estilo do cabeçalho pinta de branco tudo que herda,
-                             e o rótulo sumia no fundo claro do filtro. -->
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <TextBlock Text="{Binding}" Classes="itemFiltro" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                <Button Grid.Column="1" Classes="ghost" Content="+ lançamento"
+                        Margin="0,0,24,0" VerticalAlignment="Center"
+                        IsVisible="{Binding PodeEditarHorarios}"
+                        Command="{Binding NovoLancamentoCommand}" />
 
-                    <ComboBox Classes="filtro" MinWidth="200"
-                              ItemsSource="{Binding Projetos}"
-                              SelectedItem="{Binding ProjetoFiltrado, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="vm:OpcaoTempo">
-                                <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+                <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,28,0">
+                    <TextBlock Classes="eyebrow" Text="DIAS COM HORA"
+                               Foreground="{DynamicResource SobreMarcaFraca}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding DiasTrabalhadosTexto}" Classes="algarismo"
+                               FontSize="20" HorizontalAlignment="Right" />
+                </StackPanel>
 
-                    <Button Classes="ghost" Content="+ lançamento"
-                            Command="{Binding NovoLancamentoCommand}" />
+                <StackPanel Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,28,0">
+                    <TextBlock Classes="eyebrow" Text="MÉDIA POR DIA"
+                               Foreground="{DynamicResource SobreMarcaFraca}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding MediaPorDiaTexto}" Classes="algarismo"
+                               FontSize="20" HorizontalAlignment="Right" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Classes="eyebrow" Text="NO PERÍODO"
+                               Foreground="{DynamicResource SobreMarcaFraca}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding TotalTexto}" Classes="algarismo"
+                               FontSize="34" FontWeight="Bold" HorizontalAlignment="Right" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -62,7 +59,7 @@
             <Panel>
 
                 <!-- Parado: escolher a tarefa e começar -->
-                <Grid ColumnDefinitions="Auto,14,*,14,Auto" IsVisible="{Binding Parado}"
+                <Grid ColumnDefinitions="Auto,14,*,14,Auto,14,Auto" IsVisible="{Binding Parado}"
                       VerticalAlignment="Center">
                     <TextBlock Grid.Column="0" Classes="rotulo" Text="CRONÔMETRO"
                                VerticalAlignment="Center" />
@@ -90,7 +87,18 @@
                         </AutoCompleteBox.ItemTemplate>
                     </AutoCompleteBox>
 
-                    <Button Grid.Column="4" Classes="primario" Content="Iniciar"
+                    <!-- A própria pessoa diz onde está — nunca adivinhado por
+                         localização (ver servidor/24_hora_extra_local_trabalho.sql). -->
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                        <CheckBox Classes="chipClaro" Content="Presencial"
+                                  IsChecked="{Binding Presencial, Mode=OneWay}"
+                                  Click="Presencial_Click" />
+                        <CheckBox Classes="chipClaro" Content="Remoto"
+                                  IsChecked="{Binding !Presencial, Mode=OneWay}"
+                                  Click="Remoto_Click" />
+                    </StackPanel>
+
+                    <Button Grid.Column="6" Classes="primario" Content="Iniciar"
                             IsEnabled="{Binding PodeIniciar}"
                             Command="{Binding IniciarCommand}" />
                 </Grid>
@@ -112,17 +120,42 @@
 
                     <!-- Largura mínima para o cartão não pular a cada segundo,
                          quando 09 vira 10 e o número muda de tamanho. -->
-                    <TextBlock Grid.Column="2" Classes="algarismo" Text="{Binding EmAndamento.DuracaoRelogio}"
-                               FontSize="30" FontWeight="Bold" VerticalAlignment="Center"
-                               MinWidth="150" TextAlignment="Right"
-                               Foreground="{DynamicResource Marca}" />
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center"
+                                MinWidth="150" Spacing="2">
+                        <TextBlock Classes="algarismo" Text="{Binding EmAndamento.DuracaoRelogio}"
+                                   FontSize="30" FontWeight="Bold" TextAlignment="Right"
+                                   Foreground="{DynamicResource Marca}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right"
+                                    IsVisible="{Binding EmAndamento.MostrarValor}">
+                            <!-- Sem selo de "hora extra": ela só se apura no fim do mês. -->
+                            <TextBlock Classes="algarismo" Text="{Binding EmAndamento.ValorGeradoTexto}"
+                                       FontSize="13" TextAlignment="Right"
+                                       Foreground="{DynamicResource Texto2}" />
+                        </StackPanel>
+                    </StackPanel>
 
-                    <Button Grid.Column="4" Classes="primario" Content="Parar"
-                            VerticalAlignment="Center"
-                            Command="{Binding PararCommand}" />
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8"
+                                VerticalAlignment="Center">
+                        <Button Classes="secundario" Content="Corrigir"
+                                Command="{Binding CorrigirCommand}"
+                                CommandParameter="{Binding EmAndamento}" />
+                        <Button Classes="primario" Content="Parar"
+                                Command="{Binding PararCommand}" />
+                    </StackPanel>
                 </Grid>
             </Panel>
         </Border>
+
+        <!-- Administrador: há pedidos de correção de horário esperando decisão. -->
+        <Button DockPanel.Dock="Top" Classes="secundario" HorizontalAlignment="Left"
+                Margin="0,0,18,14"
+                IsVisible="{Binding TemSolicitacoesPendentes}"
+                Content="{Binding SolicitacoesPendentesTexto}"
+                Command="{Binding IrParaSolicitacoesCommand}" />
+
+        <!-- Quem pediu uma correção vê o que aconteceu com ela. -->
+        <TextBlock DockPanel.Dock="Top" Classes="dica" Margin="4,0,18,10" TextWrapping="Wrap"
+                   IsVisible="{Binding TemRecado}" Text="{Binding Recado}" />
 
         <!-- ===== Lançamento manual e correção ===== -->
         <Border Classes="bento" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="22,18"
@@ -135,7 +168,8 @@
                     <TextBlock Grid.Row="0" Grid.Column="0" Classes="dica" Text="Tarefa" />
                     <TextBlock Grid.Row="0" Grid.Column="2" Classes="dica" Text="Dia" />
                     <TextBlock Grid.Row="0" Grid.Column="4" Classes="dica" Text="Início" />
-                    <TextBlock Grid.Row="0" Grid.Column="6" Classes="dica" Text="Fim" />
+                    <TextBlock Grid.Row="0" Grid.Column="6" Classes="dica" Text="Fim"
+                               IsVisible="{Binding MostrarFim}" />
 
                     <ComboBox Grid.Row="2" Grid.Column="0" Classes="campo"
                               HorizontalAlignment="Stretch"
@@ -157,14 +191,51 @@
                              Text="{Binding HoraInicio, Mode=TwoWay}" />
 
                     <TextBox Grid.Row="2" Grid.Column="6" Classes="campo" Width="80"
+                             IsVisible="{Binding MostrarFim}"
                              Text="{Binding HoraFim, Mode=TwoWay}" />
                 </Grid>
 
-                <StackPanel Spacing="6">
-                    <TextBlock Classes="dica" Text="O que foi feito (opcional)" />
-                    <TextBox Classes="campo" PlaceholderText="ex.: ajustes no corte AA"
-                             Text="{Binding DescricaoDoFormulario, Mode=TwoWay}" />
+                <!-- Administrador lançando hora: de quem é. -->
+                <StackPanel Spacing="6" IsVisible="{Binding EscolhendoPessoa}">
+                    <TextBlock Classes="dica" Text="De quem é a hora" />
+                    <ComboBox Classes="campo" Width="260" HorizontalAlignment="Left"
+                              ItemsSource="{Binding PessoasDoFormulario}"
+                              SelectedItem="{Binding PessoaDoFormulario, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OpcaoPessoa">
+                                <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                 </StackPanel>
+
+                <!-- Quem não é administrador: mudar dia ou horário vira um pedido. -->
+                <StackPanel Spacing="6" IsVisible="{Binding !PodeEditarHorarios}">
+                    <TextBlock Classes="dica" TextWrapping="Wrap"
+                               Text="Se você mudar o dia ou o horário, vai um pedido para um administrador aprovar; a hora fica como está até lá. A tarefa, a descrição e o local mudam na hora." />
+                    <TextBlock Classes="dica" Text="Motivo do pedido (opcional)" />
+                    <TextBox Classes="campo" PlaceholderText="ex.: esqueci de parar o cronômetro"
+                             MaxLength="300"
+                             Text="{Binding MotivoDoPedido, Mode=TwoWay}" />
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,14,Auto">
+                    <StackPanel Grid.Column="0" Spacing="6">
+                        <TextBlock Classes="dica" Text="O que foi feito (opcional)" />
+                        <TextBox Classes="campo" PlaceholderText="ex.: ajustes no corte AA"
+                                 Text="{Binding DescricaoDoFormulario, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Bottom">
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox Classes="chipClaro" Content="Presencial"
+                                      IsChecked="{Binding PresencialDoFormulario, Mode=OneWay}"
+                                      Click="PresencialFormulario_Click" />
+                            <CheckBox Classes="chipClaro" Content="Remoto"
+                                      IsChecked="{Binding !PresencialDoFormulario, Mode=OneWay}"
+                                      Click="RemotoFormulario_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
 
                 <TextBlock Classes="dica" Foreground="{DynamicResource Marca}"
                            Text="{Binding Erro}" IsVisible="{Binding TemErro}" />
@@ -178,87 +249,435 @@
             </StackPanel>
         </Border>
 
-        <!-- Total do que está filtrado -->
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="4,0,22,10">
-            <TextBlock Grid.Column="0" Classes="rotulo" Text="LANÇAMENTOS"
-                       VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                        VerticalAlignment="Center">
-                <TextBlock Text="total" Classes="dica" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding TotalTexto}" Classes="algarismo" FontSize="17" FontWeight="Medium"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-        </Grid>
+        <!-- Período: semana, mês, ano ou um intervalo escolhido no calendário; e o
+             filtro de projeto, que vale junto com qualquer um. O período e o
+             projeto decidem o que a lista, o gráfico e a pizza mostram. -->
+        <Border Classes="bento" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="14,10">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
 
-        <!-- Lista e estado vazio dividem o resto da janela -->
-        <Panel>
-            <Border Classes="bento" Margin="0,0,18,18" Padding="40"
-                    IsVisible="{Binding !TemRegistros}" VerticalAlignment="Top">
-                <StackPanel Spacing="8" HorizontalAlignment="Center">
-                    <TextBlock Text="Nenhuma hora neste período" Classes="tituloSecao"
-                               HorizontalAlignment="Center" />
-                    <TextBlock Text="Inicie o cronômetro numa tarefa ou use “+ lançamento” para anotar o que já foi feito."
-                               FontSize="12.5" TextWrapping="Wrap"
-                               HorizontalAlignment="Center"
-                               Foreground="{DynamicResource Texto2}" />
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <RadioButton Classes="nivel" Content="Semana" Width="76" GroupName="periodoTempo"
+                                 IsChecked="{Binding ModoSemana, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="semana" />
+                    <RadioButton Classes="nivel" Content="Mês" Width="64" GroupName="periodoTempo"
+                                 IsChecked="{Binding ModoMes, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="mes" />
+                    <RadioButton Classes="nivel" Content="Ano" Width="64" GroupName="periodoTempo"
+                                 IsChecked="{Binding ModoAno, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="ano" />
+                    <RadioButton Classes="nivel" Content="Período" Width="76" GroupName="periodoTempo"
+                                 IsChecked="{Binding ModoLivre, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="livre" />
+
+                    <!-- Um dia por vez, hora a hora: as setas andam de dia em dia e o
+                         gráfico mostra o dia por dentro. -->
+                    <RadioButton Classes="nivel" Content="Dia a dia" Width="86" GroupName="periodoTempo"
+                                 IsChecked="{Binding ModoDia, Mode=OneWay}"
+                                 Command="{Binding DefinirModoCommand}" CommandParameter="dia" />
                 </StackPanel>
+
+                <Panel Grid.Column="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModoNavegavel}">
+                        <Button Classes="secundario navegar" Content="‹" ToolTip.Tip="Anterior"
+                                Command="{Binding AnteriorCommand}" />
+                        <TextBlock Text="{Binding PeriodoTexto}" FontSize="13" FontWeight="Medium"
+                                   Width="170" TextAlignment="Center" VerticalAlignment="Center" />
+                        <Button Classes="secundario navegar" Content="›" ToolTip.Tip="Seguinte"
+                                Command="{Binding SeguinteCommand}" />
+                        <Button Classes="secundario navegar" Content="{Binding AtualTexto}"
+                                Command="{Binding AtualCommand}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ModoLivre}">
+                        <TextBlock Classes="rotulo" Text="DE" VerticalAlignment="Center" />
+                        <CalendarDatePicker Classes="campo" Width="150" SelectedDateFormat="Short"
+                                            SelectedDate="{Binding De, Mode=TwoWay}" />
+                        <TextBlock Classes="rotulo" Text="ATÉ" VerticalAlignment="Center" />
+                        <CalendarDatePicker Classes="campo" Width="150" SelectedDateFormat="Short"
+                                            SelectedDate="{Binding Ate, Mode=TwoWay}" />
+                    </StackPanel>
+                </Panel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+
+                    <!-- Só o administrador vê as horas da equipe. "Todos" liga o
+                         gráfico comparativo (barras por projeto, uma linha por
+                         pessoa). -->
+                    <ComboBox Classes="campo" Width="180" VerticalAlignment="Center"
+                              IsVisible="{Binding EhAdministrador}"
+                              ItemsSource="{Binding Pessoas}"
+                              SelectedItem="{Binding PessoaFiltrada, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OpcaoPessoa">
+                                <StackPanel Orientation="Horizontal" Spacing="7">
+                                    <local:AmostraDeCategoria Cor="{Binding Cor}" Width="9" Height="9"
+                                                              VerticalAlignment="Center"
+                                                              IsVisible="{Binding UsuarioId, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <ComboBox Classes="campo" Width="210" VerticalAlignment="Center"
+                              ItemsSource="{Binding Projetos}"
+                              SelectedItem="{Binding ProjetoFiltrado, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:OpcaoTempo">
+                                <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- O terço de cima é o gráfico de barras; os dois de baixo, a lista (tudo o
+             que sobra da largura) e as horas por tarefa (uma coluna fixa de 300). -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="230" />
+                <RowDefinition Height="2*" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" ColumnDefinitions="*,300">
+
+            <Border Grid.Column="0" Classes="bento" Padding="18,12" Margin="0,0,14,14">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="18" Margin="0,0,0,6">
+                        <TextBlock Grid.Column="0" Classes="tituloSecao" VerticalAlignment="Center"
+                                   Text="{Binding TituloDoGrafico}" />
+
+                        <!-- Uma pessoa só: barras de uma cor e nenhuma linha. -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    IsVisible="{Binding !VisaoTodos}">
+                            <Border Width="10" Height="10" CornerRadius="3" VerticalAlignment="Center"
+                                    Background="{DynamicResource Marca}" />
+                            <TextBlock Classes="dica" Text="{Binding LegendaDasBarras}" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- O comparativo: os projetos (quadrados, as barras) e as pessoas
+                             (traços, as linhas), numa legenda só que quebra de linha. -->
+                        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" MaxHeight="46"
+                                      IsVisible="{Binding VisaoTodos}">
+                            <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <ItemsControl ItemsSource="{Binding LegendaProjetos}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:LegendaLinha">
+                                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="12,0,0,2">
+                                                <local:AmostraDeCategoria Cor="{Binding Cor}" Width="9" Height="9"
+                                                                          VerticalAlignment="Center" />
+                                                <TextBlock Classes="dica" Text="{Binding Nome}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <ItemsControl ItemsSource="{Binding LegendaPessoas}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:LegendaLinha">
+                                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="12,0,0,2">
+                                                <local:AmostraDeCategoria Cor="{Binding Cor}" Width="14" Height="3"
+                                                                          VerticalAlignment="Center" />
+                                                <TextBlock Classes="dica" Text="{Binding Nome}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </WrapPanel>
+                        </ScrollViewer>
+                    </Grid>
+
+                    <local:GraficoHoras Grid.Row="1" Dias="{Binding Dias}" Pessoas="{Binding LinhasDePessoas}"
+                                        PorHora="{Binding GraficoPorHora}"
+                                        MinHeight="110" />
+                </Grid>
             </Border>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled"
-                          IsVisible="{Binding TemRegistros}">
-                <ItemsControl ItemsSource="{Binding Registros}" Margin="0,0,18,18">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:RegistroTempoViewModel">
-                            <Border Classes="linhaLista">
-                                <Grid ColumnDefinitions="110,14,*,14,Auto,14,90,14,Auto"
-                                      VerticalAlignment="Center">
+            <!-- ===== Horas da semana =====
+                 Ao lado do gráfico de barras, com a largura da caixa de "Por tarefa" logo
+                 abaixo e a mesma altura do gráfico. É da PESSOA que usa o aplicativo, não
+                 do filtro de período ou de pessoa. -->
+            <Border Grid.Column="1" Classes="bento" Padding="18,14" Margin="0,0,18,14">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Grid.Row="0" Text="Horas da semana" Classes="tituloSecao" Margin="0,0,0,8" />
 
-                                    <TextBlock Grid.Column="0" Text="{Binding DiaTexto}"
-                                               FontSize="12" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource Texto2}" />
+                    <TextBlock Grid.Row="1" IsVisible="{Binding !TemSemana}" TextWrapping="Wrap"
+                               VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center"
+                               FontSize="12" Foreground="{DynamicResource Texto3}"
+                               Text="Sem meta semanal: cadastre a sua jornada em Custo Fixo." />
 
-                                    <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Tarefa}" FontSize="13"
-                                                   TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding Descricao}"
-                                                   IsVisible="{Binding TemDescricao}"
-                                                   FontSize="10.5" TextTrimming="CharacterEllipsis"
-                                                   Foreground="{DynamicResource Texto3}" />
-                                    </StackPanel>
+                    <StackPanel Grid.Row="1" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding TemSemana}">
 
-                                    <Border Grid.Column="4" Classes="chip"
-                                            VerticalAlignment="Center"
-                                            IsVisible="{Binding TemCodigo}">
-                                        <TextBlock Classes="chipTexto" Text="{Binding Codigo}" />
-                                    </Border>
+                        <!-- A meta é da própria pessoa e vale só nesta semana: edita-se aqui mesmo.
+                             Enter ou sair do campo confirma; a dica mostra o limite. -->
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="rotulo" Text="SUA META DESTA SEMANA" />
+                            <Grid ColumnDefinitions="84,*" ColumnSpacing="8">
+                                <TextBox Grid.Column="0" Classes="campo" Name="CampoMetaSemana"
+                                         Height="30" MinHeight="30" Padding="10,0"
+                                         VerticalContentAlignment="Center"
+                                         Text="{Binding SemanaMetaEdicao, Mode=TwoWay}"
+                                         GotFocus="CampoMeta_GotFocus" LostFocus="CampoMeta_LostFocus"
+                                         KeyDown="CampoMeta_KeyDown" />
+                                <Button Grid.Column="1" Classes="link" Content="voltar à sugerida"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center"
+                                        IsVisible="{Binding SemanaMetaPersonalizada}"
+                                        Command="{Binding VoltarMetaSugeridaCommand}" />
+                            </Grid>
+                            <!-- Uma linha só: o recado de erro toma o lugar da dica. O texto longo
+                                 (o que entra no máximo) fica na dica flutuante. -->
+                            <TextBlock Text="{Binding SemanaMetaDica}" Classes="dica" FontSize="10"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding SemanaMetaExplicacao}"
+                                       IsVisible="{Binding !SemanaTemRecado}" />
+                            <TextBlock Text="{Binding SemanaMetaRecado}" FontSize="10"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource Alerta}"
+                                       IsVisible="{Binding SemanaTemRecado}" />
+                        </StackPanel>
 
-                                    <TextBlock Grid.Column="6" Text="{Binding HorarioTexto}"
-                                               FontSize="11.5" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource Texto2}" />
+                        <StackPanel Spacing="1">
+                            <TextBlock Classes="rotulo" Text="TOTAL DA SEMANA" />
+                            <TextBlock Text="{Binding SemanaTotalValor}" Classes="algarismo" FontSize="22"
+                                       FontWeight="Bold" />
+                        </StackPanel>
 
-                                    <StackPanel Grid.Column="8" Orientation="Horizontal"
-                                                Spacing="10" VerticalAlignment="Center">
-                                        <TextBlock Classes="algarismo" Text="{Binding DuracaoTexto}"
-                                                   FontSize="13" FontWeight="Bold"
-                                                   MinWidth="72" TextAlignment="Right"
-                                                   VerticalAlignment="Center" />
+                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding SemanaProgresso}"
+                                     Height="6" CornerRadius="3" />
 
-                                        <Button Classes="secundario compacto" Content="corrigir"
-                                                Command="{Binding $parent[ItemsControl].((vm:TempoViewModel)DataContext).CorrigirCommand}"
-                                                CommandParameter="{Binding}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Spacing="1">
+                                <TextBlock Classes="rotulo" Text="{Binding SemanaFaltaRotulo}" />
+                                <TextBlock Text="{Binding SemanaFaltaValor}" Classes="algarismo" FontSize="14" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="1">
+                                <TextBlock Classes="rotulo" Text="ALÉM DA META" />
+                                <TextBlock Text="{Binding SemanaExtraValor}" Classes="algarismo" FontSize="14" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+            </Border>
 
-                                        <Button Classes="apagarColuna" ToolTip.Tip="Excluir"
-                                                Tag="{Binding}" Click="Excluir_Click">
-                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
-                                        </Button>
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-        </Panel>
+            </Grid>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,300">
+
+                <!-- ===== Lista ===== -->
+                <Border Grid.Column="0" Classes="bento" Padding="14,14" Margin="0,0,14,18">
+                    <DockPanel>
+
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,8">
+                            <TextBlock Grid.Column="0" Text="Lançamentos" Classes="tituloSecao"
+                                       VerticalAlignment="Center" />
+
+                            <!-- Lançamento a lançamento, ou um dia por linha (total e divisão).
+                                 No modo "Dia a dia" já se olha um dia só: a escolha some. -->
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="18,0,0,0"
+                                        VerticalAlignment="Center" IsVisible="{Binding !ModoDia}">
+                                <RadioButton Classes="nivel" Content="Lista" Width="64" GroupName="visaoTempo"
+                                             IsChecked="{Binding VerLista, Mode=OneWay}"
+                                             Command="{Binding DefinirVisaoCommand}" CommandParameter="lista" />
+                                <RadioButton Classes="nivel" Content="Por dia" Width="76" GroupName="visaoTempo"
+                                             IsChecked="{Binding VerPorDia, Mode=OneWay}"
+                                             Command="{Binding DefinirVisaoCommand}" CommandParameter="dia" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="total" Classes="dica" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding TotalTexto}" Classes="algarismo"
+                                           FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Panel>
+                            <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        Margin="20" IsVisible="{Binding !TemRegistros}">
+                                <TextBlock Text="Nenhuma hora neste período" Classes="tituloSecao"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding DicaDaListaVazia}"
+                                           FontSize="12.5" TextWrapping="Wrap" TextAlignment="Center"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Texto2}" />
+                            </StackPanel>
+
+                            <!-- Se a janela for estreita demais para as colunas, a lista
+                                 rola para o lado em vez de espremer os campos. -->
+                            <!-- Um dia por linha: total e como ele se divide. -->
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ScrollViewer.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="VerResumo" />
+                                        <Binding Path="TemRegistros" />
+                                    </MultiBinding>
+                                </ScrollViewer.IsVisible>
+                                <ItemsControl ItemsSource="{Binding ResumoDosDias}" Margin="0,0,10,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:LinhaDoDia">
+                                            <Border Classes="linhaLista">
+                                                <Grid ColumnDefinitions="110,14,*,14,110,14,Auto" VerticalAlignment="Center">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Dia}" FontSize="12.5"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource Texto2}" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Detalhe}" FontSize="12.5"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding Contagem}" FontSize="11"
+                                                               VerticalAlignment="Center" Foreground="{DynamicResource Texto3}" />
+                                                    <TextBlock Grid.Column="6" Classes="algarismo" Text="{Binding Total}"
+                                                               FontSize="14" FontWeight="Bold" MinWidth="80"
+                                                               TextAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                <ScrollViewer.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="VerLista" />
+                                        <Binding Path="TemRegistros" />
+                                    </MultiBinding>
+                                </ScrollViewer.IsVisible>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled" MinWidth="700">
+                                    <ItemsControl ItemsSource="{Binding Registros}" Margin="0,0,10,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <VirtualizingStackPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:RegistroTempoViewModel">
+                                                <Border Classes="linhaLista">
+                                                    <Grid ColumnDefinitions="110,14,*,14,Auto,14,90,14,Auto"
+                                                          VerticalAlignment="Center">
+
+                                                        <TextBlock Grid.Column="0" Text="{Binding DiaTexto}"
+                                                                   FontSize="12" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource Texto2}" />
+
+                                                        <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Tarefa}" FontSize="13"
+                                                                       TextTrimming="CharacterEllipsis" />
+
+                                                            <!-- Na visão de todos, de quem é a hora. -->
+                                                            <StackPanel Orientation="Horizontal" Spacing="5"
+                                                                        IsVisible="{Binding $parent[ItemsControl].((vm:TempoViewModel)DataContext).VisaoTodos}">
+                                                                <local:AmostraDeCategoria Cor="{Binding PessoaCor}" Width="8" Height="8"
+                                                                                          VerticalAlignment="Center" />
+                                                                <TextBlock Text="{Binding Pessoa}" FontSize="10.5"
+                                                                           Foreground="{DynamicResource Texto2}" />
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding Descricao}"
+                                                                       IsVisible="{Binding TemDescricao}"
+                                                                       FontSize="10.5" TextTrimming="CharacterEllipsis"
+                                                                       Foreground="{DynamicResource Texto3}" />
+                                                            <TextBlock Text="correção de horário pedida, aguardando um administrador"
+                                                                       IsVisible="{Binding PedidoPendente}"
+                                                                       FontSize="10.5"
+                                                                       Foreground="{DynamicResource Marca}" />
+                                                        </StackPanel>
+
+                                                        <Border Grid.Column="4" Classes="chip"
+                                                                VerticalAlignment="Center"
+                                                                IsVisible="{Binding TemCodigo}">
+                                                            <TextBlock Classes="chipTexto" Text="{Binding Codigo}" />
+                                                        </Border>
+
+                                                        <TextBlock Grid.Column="6" Text="{Binding HorarioTexto}"
+                                                                   FontSize="11.5" VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource Texto2}" />
+
+                                                        <StackPanel Grid.Column="8" Orientation="Horizontal"
+                                                                    Spacing="10" VerticalAlignment="Center">
+                                                            <TextBlock Classes="algarismo" Text="{Binding DuracaoTexto}"
+                                                                       FontSize="13" FontWeight="Bold"
+                                                                       MinWidth="72" TextAlignment="Right"
+                                                                       VerticalAlignment="Center" />
+
+                                                            <!-- Começa uma contagem igual a esta: mesma tarefa,
+                                                                 descrição e local (presencial/remoto). -->
+                                                            <Button Classes="secundario compacto"
+                                                                    ToolTip.Tip="Começar a contar a partir desta linha"
+                                                                    IsVisible="{Binding PodeRepetir}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:TempoViewModel)DataContext).IniciarDaLinhaCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <Path Data="M 0,0 L 8,5 L 0,10 Z" Fill="{DynamicResource Marca}"
+                                                                      Margin="2,0,0,0" VerticalAlignment="Center" />
+                                                            </Button>
+
+                                                            <!-- Hora de outra pessoa só o administrador corrige ou exclui. -->
+                                                            <Button Classes="secundario compacto" Content="corrigir"
+                                                                    IsVisible="{Binding PodeMexer}"
+                                                                    Command="{Binding $parent[ItemsControl].((vm:TempoViewModel)DataContext).CorrigirCommand}"
+                                                                    CommandParameter="{Binding}" />
+
+                                                            <Button Classes="apagarColuna" ToolTip.Tip="Excluir"
+                                                                    IsVisible="{Binding PodeMexer}"
+                                                                    Tag="{Binding}" Click="Excluir_Click">
+                                                                <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </ScrollViewer>
+                        </Panel>
+                    </DockPanel>
+                </Border>
+
+                <!-- ===== Horas por tarefa ===== -->
+                <Border Grid.Column="1" Classes="bento" Padding="18,14" Margin="0,0,18,18">
+                    <Grid RowDefinitions="Auto,3*,2*">
+
+                        <TextBlock Grid.Row="0" Text="Por tarefa" Classes="tituloSecao" Margin="0,0,0,6" />
+
+                        <local:GraficoPizza Grid.Row="1" Fatias="{Binding Fatias}" TotalTexto="{Binding TotalPizzaTexto}"
+                                            Rotulo="HORAS" TextoVazio="Sem horas neste período."
+                                            Unidade="Horas" MinHeight="120" />
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                      Margin="0,8,0,0">
+                            <ItemsControl ItemsSource="{Binding Legenda}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LegendaLinha">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,44" ColumnSpacing="6" Margin="0,3">
+                                            <local:AmostraDeCategoria Grid.Column="0" Cor="{Binding Cor}"
+                                                                      Width="10" Height="10" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Nome}" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" FontSize="11"
+                                                       Classes="algarismo" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding PercentualTexto}" FontSize="11.5"
+                                                       Foreground="{DynamicResource Texto3}" TextAlignment="Right"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
     </DockPanel>
 </UserControl>

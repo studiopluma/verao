@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Verao.App.Views.SobrasDialog"
+        Title="Verão"
+        Width="460"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource Fundo}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        WindowDecorations="BorderOnly">
+
+    <Panel>
+
+        <Border Margin="16" Classes="bento" Padding="26,24">
+            <StackPanel Spacing="14">
+
+                <TextBlock x:Name="Titulo" Classes="tituloSecao" TextWrapping="Wrap"
+                           Text="Alterações que não chegaram ao servidor" />
+
+                <TextBlock x:Name="Mensagem"
+                           FontSize="12.5"
+                           LineHeight="19"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource Texto2}" />
+
+                <!-- O que cada botão faz, escrito por extenso: perder trabalho por
+                     clicar no botão errado é o custo de uma pergunta mal feita. -->
+                <StackPanel Spacing="8">
+                    <TextBlock FontSize="12.5" LineHeight="19" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Texto2}"
+                               Text="Enviar: elas vão para o servidor e substituem o que estiver lá nos mesmos itens, inclusive se um colega mexeu neles nesse meio-tempo." />
+                    <TextBlock FontSize="12.5" LineHeight="19" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Texto2}"
+                               Text="Descartar: os itens voltam ao que está no servidor, e o que foi feito aqui nesse trabalho se perde." />
+                    <TextBlock FontSize="12.5" LineHeight="19" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Texto2}"
+                               Text="Decidir depois: nada muda agora, e o Verão pergunta de novo na próxima abertura." />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="9"
+                            HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <Button x:Name="BotaoDepois" Classes="secundario"
+                            Content="Decidir depois" Click="Depois_Click" />
+                    <Button x:Name="BotaoDescartar" Classes="secundario"
+                            Content="Descartar" Click="Descartar_Click" />
+                    <Button x:Name="BotaoEnviar" Classes="primario"
+                            Content="Enviar" Click="Enviar_Click" />
+                </StackPanel>
+
+            </StackPanel>
+        </Border>
+    </Panel>
+</Window>

@@ -25,7 +25,12 @@ public sealed class TempoReal(ConfigServidor config, Sessao sessao) : IDisposabl
     [
         "membro", "contato", "projeto", "coluna", "tarefa",
         "checklist_item", "registro_tempo", "dia_sem_trabalho", "config",
-        "removido", "bloqueio"
+        "removido", "bloqueio",
+        // Sem isto, uma resposta nova do Briefing público só seria percebida
+        // no próximo ciclo de segurança (até 5 minutos) — a pasta e o
+        // download automáticos (AcompanhamentoBriefingViewModel.ProcessarLeadsAutomaticamenteAsync)
+        // ficariam parecendo lentos por um motivo que não é deles.
+        "briefing_resposta", "lead_crm"
     ];
 
     /// <summary>Nome da tabela que se mexeu.</summary>
@@ -70,8 +75,9 @@ public sealed class TempoReal(ConfigServidor config, Sessao sessao) : IDisposabl
             {
                 return;
             }
-            catch
+            catch (Exception ex_)
             {
+                global::Verao.Data.Registro.Erro("TempoReal", ex_);
                 // Silêncio de propósito: queda é rotina aqui, e o aplicativo
                 // continua funcionando pelo ciclo periódico.
             }

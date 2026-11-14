@@ -29,6 +29,30 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
     public ResumoImportacao? Importado { get; private set; }
 
     /// <summary>
+    /// Quantas alterações de antes ficaram retidas na abertura, esperando a pessoa
+    /// escolher entre enviar e descartar (<see cref="Espelho.LiberarSobras"/> e
+    /// <see cref="Espelho.DescartarSobrasAsync"/>). Zero na maioria das aberturas.
+    /// </summary>
+    public int SobrasDeAntes { get; private set; }
+
+    /// <summary>O servidor recusou de vez uma alteração e ela foi desfeita aqui.</summary>
+    public event Action<Espelho.Recusa>? Recusou;
+
+    // A recusa precisa ficar na tela por um tempo: as voltas de sincronismo vêm
+    // a cada instante e cada uma reescreve o aviso; sem isto ele sumiria antes de
+    // alguém ler.
+    private string? _recusaRecente;
+    private DateTime _recusaAte;
+
+    private void AnotarRecusa(Espelho.Recusa r)
+    {
+        _recusaRecente = $"Não foi possível salvar: {r.Motivo} A alteração foi desfeita.";
+        _recusaAte = DateTime.UtcNow.AddSeconds(25);
+        Verao.App.Tema.Sons.Tocar(Verao.App.Tema.Som.NaoSalvou);
+        Recusou?.Invoke(r);
+    }
+
+    /// <summary>
     /// Prepara o escritório de quem acabou de entrar: cada um tem o seu
     /// arquivo local, para que duas contas na mesma máquina não se misturem.
     /// </summary>
@@ -47,10 +71,29 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
 
         Repositorio = new Repositorio(banco);
         Espelho = new Espelho(banco, Sessao);
+        Espelho.Recusou += AnotarRecusa;
 
-        // A primeira carga é a que traz tudo; nas seguintes, o mesmo caminho
-        // sobe o que ficou pendente antes de baixar.
-        await Espelho.BaixarTudoAsync();
+        // O que ficou na fila da vez anterior (queda de internet, fechou no meio)
+        // NÃO sobe sozinho: pode ser trabalho de dias atrás que sobrescreveria o
+        // que os colegas fizeram depois. Fica retido até a pessoa escolher, depois
+        // de entrar (ver SobrasDeAntes). Antes isto travava o login.
+        SobrasDeAntes = Espelho.SegurarSobras();
+
+        if (SobrasDeAntes > 0 && Espelho.TemMarco)
+        {
+            // Abre sem apagar nada: só traz o que mudou. Recarregar tudo agora
+            // destruiria justamente o que está esperando decisão.
+            await Espelho.AtualizarAsync();
+        }
+        else
+        {
+            // Espelho novo (sem marco): não há o que decidir, segue o caminho de
+            // sempre. A primeira carga traz tudo; nas seguintes, o mesmo caminho
+            // sobe o que ficou pendente antes de baixar.
+            Espelho.LiberarSobras();
+            SobrasDeAntes = 0;
+            await Espelho.BaixarTudoAsync();
+        }
 
         // Escritório recém-criado e ainda vazio, com um banco de antes do
         // login no disco: é o caso de quem já usava o Verão sozinho. Os gatilhos
@@ -298,9 +341,11 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
         {
             var r = await Espelho!.AtualizarAsync(ct);
 
-            var queixa = Espelho.Falhas.Count > 0
-                ? string.Join(" · ", Espelho.Falhas)
-                : null;
+            var partes = new List<string>();
+            if (_recusaRecente is not null && DateTime.UtcNow < _recusaAte)
+                partes.Add(_recusaRecente);
+            partes.AddRange(Espelho.Falhas);
+            var queixa = partes.Count > 0 ? string.Join(" · ", partes) : null;
 
             Anunciar(true);
             Sincronizou?.Invoke(r, queixa);
@@ -311,10 +356,12 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
         }
         catch (ErroServidor e) when (e.SemConexao)
         {
+            global::Verao.Data.Registro.Aviso("sincronismo", "sem conexão com o servidor");
             Anunciar(false);
         }
         catch (Exception e)
         {
+            global::Verao.Data.Registro.Erro("sincronismo", e);
             // Recusa do servidor é outra coisa: a rede está de pé, e o problema
             // é o que foi enviado. Vira queixa, não queda.
             Sincronizou?.Invoke(default, Recado(e));
@@ -344,8 +391,9 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
         {
             await Espelho.EnviarPendentesAsync();
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("Abertura", ex_);
             // Fica para a próxima abertura.
         }
     }

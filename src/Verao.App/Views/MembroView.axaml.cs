@@ -21,6 +21,25 @@ public partial class MembroView : UserControl
         if (Modelo is not null) Modelo.Ativo = false;
     }
 
+    private async void TornarAdmin_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is not null) await Modelo.TornarAdministradorAsync();
+    }
+
+    private async void RemoverAdmin_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is null || TopLevel.GetTopLevel(this) is not Window janela) return;
+
+        // Tirar o acesso muda o que a pessoa vê e faz; confirma antes, com o nome.
+        var confirmou = await AvisoDialog.Perguntar(janela,
+            $"Remover {Modelo.Nome} como administrador?",
+            "A pessoa continua na equipe e com a conta, mas deixa de ver o Financeiro e de gerenciar a equipe. " +
+            "Você pode torná-la administradora de novo quando quiser.",
+            "Remover");
+
+        if (confirmou) await Modelo.RemoverAdministradorAsync();
+    }
+
     private void Nome_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.ConfirmarNome();
     private void Documento_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.ConfirmarDocumento();
     private void Telefone_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.ConfirmarTelefone();

@@ -15,8 +15,32 @@ public sealed class ErroServidor : Exception
     /// <summary>Falha de rede, e não recusa do servidor.</summary>
     public bool SemConexao => Status == 0;
 
+    /// <summary>
+    /// O servidor recusou DE PROPÓSITO e repetir não vai mudar a resposta: falta
+    /// de permissão (42501, inclusive as recusas escritas nos gatilhos), regra do
+    /// banco violada (23xxx: chave estrangeira, valor repetido, campo obrigatório)
+    /// ou dado que não cabe no tipo (22xxx).
+    ///
+    /// A lista é curta de propósito. Quem a usa DESFAZ a alteração local, e
+    /// desfazer por engano apaga trabalho de verdade. Fora dela fica tudo o que
+    /// pode passar sozinho: sem internet, limite de pedidos (429), servidor com
+    /// problema (5xx), sessão expirada (401) e — o caso mais traiçoeiro — coluna
+    /// ou tabela que o servidor ainda não conhece (PGRST204, 42703, 42P01), que é
+    /// o app chegando antes do SQL e se resolve rodando o SQL, não jogando fora o
+    /// que a pessoa fez.
+    /// </summary>
+    public bool Definitiva => Status != 0 && Codigo is { } c
+        && (c == "42501" || c.StartsWith("23", StringComparison.Ordinal)
+            || c.StartsWith("22", StringComparison.Ordinal));
+
     /// <summary>A sessão expirou ou não vale mais.</summary>
-    public bool NaoAutenticado => Status is 401 or 403;
+    /// <remarks>
+    /// 403 com código 42501 NÃO entra aqui: é "você não tem permissão" (política de
+    /// acesso do banco), e renovar o login não muda isso. Antes, todo 403 renovava o
+    /// login e tentava de novo, e cada gravação recusada gastava um pedido de login por
+    /// volta do sincronismo, até o servidor responder "Request rate limit reached".
+    /// </remarks>
+    public bool NaoAutenticado => Status == 401 || (Status == 403 && Codigo != "42501");
 
     public ErroServidor(int status, string? codigo, string mensagem)
         : base(mensagem)
@@ -34,6 +58,11 @@ public sealed class ErroServidor : Exception
         var texto = (codigo, mensagem) switch
         {
             ("23505", _) => "Já existe um registro com esse valor.",
+            // Recusa escrita de propósito num gatilho do servidor (ex.: 46_bloqueio_*):
+            // a frase dele já explica, e é melhor que a genérica.
+            ("42501", { } m) when !m.Contains("row-level security") && !m.Contains("permission denied")
+                && m.Contains(' ') && char.IsUpper(m[0])
+                => m,
             ("42501", _) => "Você não tem permissão para isso.",
             (_, { } m) when m.Contains("row-level security")
                 => "Você não tem permissão para gravar nesse escritório.",

@@ -82,8 +82,9 @@ internal static class Cifra
             File.Move(caminho, velho);
             File.Move(novo, caminho);
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("Cifra", ex_);
             // Deu errado: o arquivo original continua onde estava e o
             // aplicativo abre como abria antes. Melhor seguir sem cifra do que
             // não abrir — a próxima execução tenta de novo.
@@ -108,8 +109,9 @@ internal static class Cifra
 
             return !"SQLite format 3\0"u8.SequenceEqual(cabecalho);
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("Cifra", ex_);
             return true;   // não deu para ler: não mexe
         }
     }

@@ -10,7 +10,7 @@
     <Border Classes="linhaContato">
         <StackPanel Spacing="16">
 
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="16">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="16">
 
                 <Border Grid.Column="0" Classes="avatarGrande">
                     <TextBlock Text="{Binding Iniciais}" Classes="avatarTextoGrande" />
@@ -42,7 +42,39 @@
                                   Click="Desligar_Click" />
                     </StackPanel>
                 </StackPanel>
+
+                <!-- "Tornar administrador" só aparece para quem já administra,
+                     sobre alguém que tem conta neste escritório e ainda não é
+                     admin. Quem não tem conta (usuario_id nulo) nunca vira
+                     administrador por aqui: não há perfil no servidor para
+                     promover. -->
+                <StackPanel Grid.Column="4" Spacing="4" VerticalAlignment="Center"
+                            IsVisible="{Binding MostrarAcesso}">
+                    <TextBlock Classes="rotulo" Text="ACESSO" />
+                    <Border Classes="selo" IsVisible="{Binding EhAdministrador}">
+                        <TextBlock Classes="seloTexto" Text="Administrador" />
+                    </Border>
+                    <Button Classes="secundario" Content="Tornar administrador"
+                            IsVisible="{Binding PodeTornarAdmin}"
+                            Click="TornarAdmin_Click" />
+                    <Button Classes="secundario" Content="Remover administrador"
+                            IsVisible="{Binding PodeRemoverAdmin}"
+                            Click="RemoverAdmin_Click" />
+                </StackPanel>
             </Grid>
+
+            <TextBlock Classes="aviso" TextWrapping="Wrap"
+                       Text="{Binding RecadoAdmin}"
+                       IsVisible="{Binding TemRecadoAdmin}" />
+
+            <!-- Só leitura, e só administrador vê — o valor é editado no
+                 Financeiro (Passo 2 da Calculadora), não aqui. -->
+            <StackPanel Spacing="4" HorizontalAlignment="Left"
+                        IsVisible="{Binding PodeVerValorHora}">
+                <TextBlock Classes="rotulo" Text="VALOR POR HORA" />
+                <TextBlock Text="{Binding ValorHoraTexto}" FontSize="13"
+                           Foreground="{DynamicResource Texto2}" />
+            </StackPanel>
 
             <Grid ColumnDefinitions="1.1*,1.4*,1*" ColumnSpacing="16">
                 <StackPanel Grid.Column="0" Spacing="4">

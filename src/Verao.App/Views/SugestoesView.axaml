@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="Verao.App.Views.SugestoesView"
+             x:DataType="vm:SugestoesViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- ===== Cabeçalho ===== -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Sugestões" Classes="tituloModulo" />
+                    <TextBlock Text="O que o Verão poderia ter ou fazer melhor. Escreva a sua e vote nas de quem usa o aplicativo."
+                               FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource SobreMarcaFraca}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Classes="eyebrow" Text="DE TODOS QUE USAM O VERÃO"
+                               Foreground="{DynamicResource SobreMarcaFraca}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding Resumo}" Classes="algarismo" FontSize="20" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ===== Escrever a sua ===== -->
+        <Border Classes="bento" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="22,18">
+            <StackPanel Spacing="10">
+                <TextBlock Classes="rotulo" Text="SUA SUGESTÃO" />
+                <TextBlock Classes="dica" TextWrapping="Wrap"
+                           Text="Anônima, e lida por todos os escritórios que usam o Verão: não escreva nomes de clientes nem dados de projetos." />
+                <TextBox Classes="campo" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="84" MaxHeight="160"
+                         MaxLength="600"
+                         PlaceholderText="Descreva o que você gostaria de ver no Verão: uma tela nova, um ajuste, algo que atrapalha..."
+                         Text="{Binding Texto, Mode=TwoWay}" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="14">
+                    <TextBlock Grid.Column="0" Classes="dica" VerticalAlignment="Center"
+                               Text="{Binding Recado}" />
+                    <TextBlock Grid.Column="1" FontSize="11" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Texto3}" Text="{Binding ContadorTexto}" />
+                    <Button Grid.Column="2" Classes="primario" Content="Enviar sugestão"
+                            IsEnabled="{Binding PodeEnviar}" Command="{Binding EnviarCommand}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- ===== Ordem ===== -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="0,0,18,10" IsVisible="{Binding TemItens}">
+            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <CheckBox Classes="chipClaro" Content="Mais votadas"
+                          IsChecked="{Binding PorVotos, Mode=OneWay}"
+                          Command="{Binding OrdenarCommand}" CommandParameter="votos" />
+                <CheckBox Classes="chipClaro" Content="Mais recentes"
+                          IsChecked="{Binding PorData, Mode=OneWay}"
+                          Command="{Binding OrdenarCommand}" CommandParameter="data" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ===== Lista ===== -->
+        <Panel>
+
+            <Border Classes="bento" Margin="0,0,18,18" Padding="40" VerticalAlignment="Top"
+                    IsVisible="{Binding !TemItens}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nenhuma sugestão ainda" Classes="tituloSecao" HorizontalAlignment="Center" />
+                    <TextBlock Text="Seja a primeira pessoa: escreva acima o que o Verão podia ter."
+                               FontSize="12.5" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Texto2}" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding TemItens}">
+                <ItemsControl ItemsSource="{Binding Itens}" Margin="0,0,18,18">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SugestaoItem">
+                            <Border Classes="bento" Padding="20,16">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
+
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <TextBlock Text="{Binding Texto}" TextWrapping="Wrap" FontSize="13.5" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                                VerticalAlignment="Center">
+
+                                        <!-- Like -->
+                                        <Button Classes="voto" Classes.ativo="{Binding Curti}"
+                                                ToolTip.Tip="Curti"
+                                                Command="{Binding $parent[UserControl].((vm:SugestoesViewModel)DataContext).CurtirCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <Viewbox Width="16" Height="16">
+                                                    <Path Fill="{Binding $parent[Button].Foreground}"
+                                                          Data="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z" />
+                                                </Viewbox>
+                                                <TextBlock Text="{Binding Likes}" Classes="algarismo" FontSize="13"
+                                                           Foreground="{Binding $parent[Button].Foreground}" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <!-- Deslike -->
+                                        <Button Classes="voto" Classes.ativo="{Binding NaoCurti}"
+                                                ToolTip.Tip="Não curti"
+                                                Command="{Binding $parent[UserControl].((vm:SugestoesViewModel)DataContext).NaoCurtirCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <Viewbox Width="16" Height="16">
+                                                    <Path Fill="{Binding $parent[Button].Foreground}"
+                                                          Data="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L9.83 23l6.59-6.59c.36-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0v12h4V3h-4z" />
+                                                </Viewbox>
+                                                <TextBlock Text="{Binding Deslikes}" Classes="algarismo" FontSize="13"
+                                                           Foreground="{Binding $parent[Button].Foreground}" />
+                                            </StackPanel>
+                                        </Button>
+
+                                        <Button Classes="apagarColuna" VerticalAlignment="Center"
+                                                IsVisible="{Binding PodeApagar}"
+                                                ToolTip.Tip="Apagar sugestão"
+                                                Command="{Binding $parent[UserControl].((vm:SugestoesViewModel)DataContext).ApagarCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

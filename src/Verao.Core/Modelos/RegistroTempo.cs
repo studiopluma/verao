@@ -22,6 +22,19 @@ public sealed class RegistroTempo
     public string Descricao { get; set; } = "";
     public DateTime CriadoEm { get; set; } = DateTime.Now;
 
+    /// <summary>
+    /// A própria pessoa diz, ao apertar "Iniciar" — nunca adivinhado por
+    /// localização (ver servidor/24_hora_extra_local_trabalho.sql). Decide
+    /// qual dos dois valores por hora vale para este intervalo.
+    /// </summary>
+    public bool Presencial { get; set; } = true;
+
+    /// <summary>
+    /// A pessoa pediu, ao parar, que o que passou da jornada do dia valha como
+    /// hora da semana e não como extra (ver <c>BancoDeHoras</c>).
+    /// </summary>
+    public bool ParaSemana { get; set; }
+
     public bool EmAndamento => Fim is null;
 
     /// <summary>

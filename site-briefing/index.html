@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Briefing</title>
+
+<!--
+  Verão — site público do Briefing.
+
+  Uma página só, sem build (ver claude/verao-publicacao-briefing.md — a
+  decisão foi propositalmente essa, mesmo padrão do site/index.html do
+  instalador). O próprio navegador resolve "qual escritório" pelo seu
+  hostname (window.location.hostname) e busca a configuração certa direto
+  no Supabase, pela função pública `formulario_publico_por_dominio`
+  (servidor/18_briefing_publicacao.sql) — sem Edge Function, sem backend
+  próprio.
+
+  ANTES DE PUBLICAR: preencha SUPABASE_URL e SUPABASE_ANON_KEY lá embaixo,
+  no <script>, com os valores do projeto Supabase do Verão (Configurações
+  do projeto → API). A chave "anon" é pública por natureza — é a mesma que
+  já vai embutida no instalador do Verão — mas só ela, nunca a
+  "service_role".
+
+  Opções com imagem (MultiplaEscolhaComImagem / CaixaSelecaoMultiplaComImagem)
+  guardam a URL pública do arquivo no Supabase Storage (ver
+  claude/verao-publicacao-briefing.md). Esta página só tenta carregar essa
+  URL — se não conseguir (opção antiga ainda com caminho local de antes do
+  Storage, ou falha de rede), mostra só o texto da opção no lugar, sem
+  quebrar o restante do formulário.
+
+  Upload de arquivo (pergunta do cliente final, não a de imagem de opção
+  acima) sobe de verdade pro Storage assim que a pessoa escolhe o arquivo —
+  não espera o "Enviar" do formulário (ver servidor/29_briefing_upload_arquivo.sql).
+  O bucket "briefing-arquivos" é privado: só o escritório dono consegue ler
+  de volta, então esta página nunca tenta mostrar o conteúdo, só confirma
+  que subiu. O caminho de cada arquivo é "<empresaId>/<uuid>-<nome>" — o
+  empresaId vem de formulario_publico_por_dominio, nunca inventado aqui.
+-->
+
+<style>
+  :root {
+    --cor-primaria: #a65b44;
+    --cor-fundo: #fbf9f4;
+    --cor-texto: #2b2621;
+    --raio: 10px;
+    --raio-campo-longo: 10px;
+    --fonte-titulo: Georgia, 'Times New Roman', serif;
+    --fonte-corpo: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--cor-fundo);
+    color: var(--cor-texto);
+    font-family: var(--fonte-corpo);
+    min-height: 100%;
+  }
+
+  body {
+    padding: 32px 16px 80px;
+  }
+
+  .pagina {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .cabecalho { margin-bottom: 28px; }
+
+  .cabecalho h1 {
+    font-family: var(--fonte-titulo);
+    font-size: 28px;
+    margin: 0 0 8px;
+    color: var(--cor-texto);
+  }
+
+  .cabecalho p {
+    margin: 0;
+    opacity: 0.85;
+    line-height: 1.5;
+  }
+
+  .bloco { margin-bottom: 26px; }
+
+  .bloco[hidden] { display: none !important; }
+
+  .rotulo {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 8px;
+    line-height: 1.4;
+  }
+
+  .obrigatorio { opacity: 0.65; font-weight: 400; }
+
+  .dica { font-size: 13px; opacity: 0.7; margin: -2px 0 8px; }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="tel"],
+  input[type="number"],
+  textarea,
+  select {
+    width: 100%;
+    font: inherit;
+    color: var(--cor-texto);
+    background: color-mix(in srgb, var(--cor-fundo) 92%, #000 8%);
+    border: 1px solid color-mix(in srgb, var(--cor-texto) 25%, transparent);
+    border-radius: var(--raio);
+    padding: 11px 13px;
+  }
+
+  textarea { min-height: 90px; resize: vertical; border-radius: var(--raio-campo-longo); }
+
+  input:focus, textarea:focus, select:focus {
+    outline: 2px solid var(--cor-primaria);
+    outline-offset: 1px;
+  }
+
+  input[type="range"] { width: 100%; accent-color: var(--cor-primaria); }
+
+  .valor-slider { font-size: 13px; opacity: 0.75; margin-top: 4px; }
+
+  .opcoes { display: flex; flex-direction: column; gap: 8px; }
+
+  .opcao-linha {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 4px 0;
+  }
+
+  .marcador {
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--cor-texto);
+    flex: none;
+  }
+
+  .marcador.redondo { border-radius: 50%; }
+  .marcador.quadrado { border-radius: 4px; }
+
+  .opcao-linha.marcada .marcador {
+    background: var(--cor-primaria);
+    border-color: var(--cor-primaria);
+  }
+
+  .grade-imagens {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .tile-imagem {
+    width: 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .tile-imagem .caixa {
+    width: 96px;
+    height: 96px;
+    border-radius: 10px;
+    border: 2px solid color-mix(in srgb, var(--cor-texto) 30%, transparent);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--cor-fundo) 90%, #000 10%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    text-align: center;
+  }
+
+  /* O preenchimento só some quando não há imagem — é o texto da opção que
+     precisa de respiro nas bordas, a imagem em si deve tomar o quadrado
+     inteiro (ver .tile-imagem .caixa img abaixo). */
+  .tile-imagem .caixa.sem-imagem {
+    padding: 4px;
+  }
+
+  .tile-imagem .caixa img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .tile-imagem.marcada .caixa { border-color: var(--cor-primaria); }
+
+  .tile-imagem .legenda { font-size: 12px; text-align: center; line-height: 1.3; }
+
+  .lista-arquivos { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font-size: 13px; }
+
+  .ambientes-lista { display: flex; flex-direction: column; gap: 8px; }
+
+  .ambiente-linha { display: flex; align-items: center; gap: 10px; }
+
+  .ambiente-linha span { flex: 1; }
+
+  .ambiente-linha input[type="number"] { width: 70px; flex: none; text-align: center; }
+
+  button, .botao {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: var(--raio);
+    padding: 12px 20px;
+  }
+
+  .botao-principal {
+    background: var(--cor-primaria);
+    color: #fff;
+    font-weight: 600;
+    width: 100%;
+  }
+
+  .botao-principal:disabled { opacity: 0.6; cursor: default; }
+
+  .botao-arquivo {
+    background: color-mix(in srgb, var(--cor-primaria) 15%, var(--cor-fundo) 85%);
+    color: var(--cor-primaria);
+    font-weight: 500;
+  }
+
+  .aviso {
+    max-width: 480px;
+    margin: 20vh auto 0;
+    text-align: center;
+    padding: 0 16px;
+  }
+
+  .aviso h1 { font-family: var(--fonte-titulo); font-size: 22px; }
+
+  .erro-envio {
+    color: #9e3b4e;
+    font-size: 13px;
+    margin-top: 10px;
+    text-align: center;
+  }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+  <div id="carregando" class="aviso">
+    <p>Carregando…</p>
+  </div>
+
+  <div id="nao-encontrado" class="aviso" hidden>
+    <h1>Formulário não encontrado</h1>
+    <p>Não existe um formulário publicado neste endereço. Confira o link com o escritório.</p>
+  </div>
+
+  <div id="enviado" class="aviso" hidden>
+    <h1>Recebemos sua resposta</h1>
+    <p>Obrigado por preencher — o escritório vai entrar em contato em breve.</p>
+  </div>
+
+  <div id="pagina" class="pagina" hidden>
+    <div class="cabecalho">
+      <h1 id="titulo-formulario"></h1>
+      <p id="descricao-formulario"></p>
+    </div>
+
+    <form id="formulario">
+      <div id="campos-cliente"></div>
+      <div id="blocos"></div>
+
+      <button type="submit" class="botao-principal" id="botao-enviar">Enviar</button>
+      <div class="erro-envio" id="erro-envio" hidden></div>
+    </form>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ------------------------------------------------------------------
+  // Preencha antes de publicar — Supabase → Configurações do projeto → API.
+  // ------------------------------------------------------------------
+  const SUPABASE_URL = "https://jqxmykamirqlljhpurqf.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_K_zZfLpbIxsD1asUSLghUQ_AvxiP8qh";
+
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const $ = (id) => document.getElementById(id);
+  const mostrar = (id) => $(id).hidden = false;
+  const esconder = (id) => $(id).hidden = true;
+
+  // Estado das respostas: um objeto por Id de bloco. O formato de cada
+  // valor depende do tipo (string única, ou array de ids marcados nos
+  // tipos de múltipla resposta) — o mesmo formato que
+  // BlocoFormularioViewModel grava, pra ficar fácil ler do outro lado.
+  const respostas = {};
+  const cliente = { nome: "", email: "", telefone: "", endereco: "" };
+
+  let config = null;      // { formulario, tiposDeProjeto }
+  let tipoEscolhidoId = null;
+
+  async function iniciar() {
+    const dominio = window.location.hostname.toLowerCase();
+
+    let resultado;
+    try {
+      resultado = await supabase.rpc("formulario_publico_por_dominio", { p_dominio: dominio });
+    } catch (e) {
+      console.error(e);
+      resultado = { data: null, error: e };
+    }
+
+    esconder("carregando");
+
+    if (resultado.error || !resultado.data) {
+      mostrar("nao-encontrado");
+      return;
+    }
+
+    config = resultado.data;
+    desenharPagina();
+  }
+
+  function aplicarTema(tema) {
+    const raiz = document.documentElement.style;
+    raiz.setProperty("--cor-primaria", tema.CorPrimaria || "#a65b44");
+    raiz.setProperty("--cor-fundo", tema.CorFundo || "#fbf9f4");
+    raiz.setProperty("--cor-texto", tema.CorTexto || "#2b2621");
+    raiz.setProperty("--raio", (tema.Raio ?? 10) + "px");
+    raiz.setProperty("--raio-campo-longo", Math.min(tema.Raio ?? 10, 15) + "px");
+    if (tema.FonteSerifada === false) {
+      raiz.setProperty("--fonte-titulo", "var(--fonte-corpo)");
+    }
+  }
+
+  function desenharPagina() {
+    const f = config.formulario;
+    aplicarTema(f.Tema || {});
+
+    $("titulo-formulario").textContent = f.Titulo || "";
+    $("descricao-formulario").textContent = f.Descricao || "";
+
+    desenharCamposCliente(f);
+
+    const container = $("blocos");
+    container.innerHTML = "";
+    (f.Blocos || []).forEach((bloco) => container.appendChild(desenharBloco(bloco)));
+
+    atualizarCondicoes();
+    mostrar("pagina");
+
+    $("formulario").addEventListener("submit", enviar);
+  }
+
+  function desenharCamposCliente(f) {
+    const container = $("campos-cliente");
+    container.innerHTML = "";
+    const marcaObrigatorio = f.ClienteObrigatorio ? " *" : "";
+
+    const campos = [
+      ["nome", "ClienteNome", "Nome completo", "text"],
+      ["email", "ClienteEmail", "E-mail", "email"],
+      ["telefone", "ClienteTelefone", "Telefone / WhatsApp", "tel"],
+      ["endereco", "ClienteEndereco", "Endereço do terreno / imóvel", "text"],
+    ];
+
+    campos.forEach(([chave, flag, texto, tipo]) => {
+      if (!f[flag]) return;
+      const div = document.createElement("div");
+      div.className = "bloco";
+      div.innerHTML = `
+        <label class="rotulo">${texto}${marcaObrigatorio}</label>
+        <input type="${tipo}" data-cliente="${chave}" ${f.ClienteObrigatorio ? "required" : ""} />
+      `;
+      div.querySelector("input").addEventListener("input", (e) => {
+        cliente[chave] = e.target.value;
+      });
+      container.appendChild(div);
+    });
+  }
+
+  // ---------------------------------------------------------- por bloco
+
+  function desenharBloco(bloco) {
+    const div = document.createElement("div");
+    div.className = "bloco";
+    div.dataset.blocoId = bloco.Id;
+    if (bloco.CondicaoBlocoId) {
+      div.dataset.condicaoBloco = bloco.CondicaoBlocoId;
+      div.dataset.condicaoOpcao = bloco.CondicaoOpcaoId || "";
+    }
+
+    const marca = bloco.Obrigatorio ? ' <span class="obrigatorio">*</span>' : "";
+    const rotulo = document.createElement("label");
+    rotulo.className = "rotulo";
+    rotulo.innerHTML = escaparHtml(bloco.Rotulo) + marca;
+    div.appendChild(rotulo);
+
+    const corpo = desenharCorpoBloco(bloco);
+    if (corpo) div.appendChild(corpo);
+
+    return div;
+  }
+
+  function desenharCorpoBloco(bloco) {
+    switch (bloco.Tipo) {
+      case "SelecionarTipoDeProjeto":
+        return desenharSelecionarTipo(bloco);
+      case "TipoDeObra":
+      case "MultiplaEscolha":
+        return desenharEscolhaUnica(bloco, "quadrado");
+      case "CaixaSelecaoMultipla":
+        return desenharEscolhaMultipla(bloco, "quadrado");
+      case "MultiplaEscolhaComImagem":
+        return desenharGradeImagens(bloco, false);
+      case "CaixaSelecaoMultiplaComImagem":
+        return desenharGradeImagens(bloco, true);
+      case "ListaSuspensa":
+        return desenharListaSuspensa(bloco);
+      case "RespostaCurta":
+        return desenharTexto(bloco, false);
+      case "RespostaLonga":
+        return desenharTexto(bloco, true);
+      case "UploadDeArquivo":
+        return desenharUpload(bloco);
+      case "TamanhoDoProjeto":
+        return desenharTamanhoDoProjeto(bloco);
+      default:
+        return null;
+    }
+  }
+
+  function desenharSelecionarTipo(bloco) {
+    const select = document.createElement("select");
+    select.dataset.role = "tipo-projeto";
+
+    const incluir = bloco.IncluirTipoIds && bloco.IncluirTipoIds.length
+      ? new Set(bloco.IncluirTipoIds.map((i) => i.toLowerCase()))
+      : null;
+
+    const tipos = (config.tiposDeProjeto || []).filter(
+      (t) => !incluir || incluir.has(String(t.Id).toLowerCase())
+    );
+
+    const vazio = document.createElement("option");
+    vazio.value = "";
+    vazio.textContent = "selecione";
+    select.appendChild(vazio);
+
+    tipos.forEach((t) => {
+      const opt = document.createElement("option");
+      opt.value = t.Id;
+      opt.textContent = t.Nome;
+      select.appendChild(opt);
+    });
+
+    select.addEventListener("change", () => {
+      respostas[bloco.Id] = select.value || null;
+      tipoEscolhidoId = select.value || null;
+      atualizarCondicoes();
+    });
+
+    return select;
+  }
+
+  function desenharEscolhaUnica(bloco, formaMarcador) {
+    const div = document.createElement("div");
+    div.className = "opcoes";
+
+    (bloco.Opcoes || []).forEach((opcao) => {
+      const linha = document.createElement("div");
+      linha.className = "opcao-linha";
+      linha.innerHTML = `<span class="marcador ${formaMarcador}"></span><span>${escaparHtml(opcao.Rotulo)}</span>`;
+      linha.addEventListener("click", () => {
+        respostas[bloco.Id] = opcao.Id;
+        [...div.children].forEach((c) => c.classList.remove("marcada"));
+        linha.classList.add("marcada");
+        atualizarCondicoes();
+      });
+      div.appendChild(linha);
+    });
+
+    return div;
+  }
+
+  function desenharEscolhaMultipla(bloco, formaMarcador) {
+    const div = document.createElement("div");
+    div.className = "opcoes";
+    const marcados = new Set();
+
+    (bloco.Opcoes || []).forEach((opcao) => {
+      const linha = document.createElement("div");
+      linha.className = "opcao-linha";
+      linha.innerHTML = `<span class="marcador ${formaMarcador}"></span><span>${escaparHtml(opcao.Rotulo)}</span>`;
+      linha.addEventListener("click", () => {
+        if (marcados.has(opcao.Id)) {
+          marcados.delete(opcao.Id);
+          linha.classList.remove("marcada");
+        } else {
+          marcados.add(opcao.Id);
+          linha.classList.add("marcada");
+        }
+        respostas[bloco.Id] = [...marcados];
+      });
+      div.appendChild(linha);
+    });
+
+    return div;
+  }
+
+  function desenharGradeImagens(bloco, multipla) {
+    const div = document.createElement("div");
+    div.className = "grade-imagens";
+    const marcados = new Set();
+
+    (bloco.Opcoes || []).forEach((opcao) => {
+      const tile = document.createElement("div");
+      tile.className = "tile-imagem";
+
+      const caixa = document.createElement("div");
+      caixa.className = "caixa";
+      if (opcao.Imagem) {
+        const img = document.createElement("img");
+        img.src = opcao.Imagem;
+        img.alt = opcao.Rotulo || "";
+        // Se a imagem não carregar (opção antiga com caminho local de antes
+        // do envio pro Supabase Storage, ou falha de rede) mostra só o
+        // texto da opção no lugar, com o respiro de borda de volta.
+        img.addEventListener("error", () => {
+          caixa.classList.add("sem-imagem");
+          caixa.textContent = opcao.Rotulo || "";
+          caixa.removeChild(img);
+        }, { once: true });
+        caixa.appendChild(img);
+      } else {
+        caixa.classList.add("sem-imagem");
+        caixa.textContent = opcao.Rotulo || "";
+      }
+
+      const legenda = document.createElement("div");
+      legenda.className = "legenda";
+      legenda.textContent = opcao.Rotulo || "";
+
+      tile.appendChild(caixa);
+      tile.appendChild(legenda);
+
+      tile.addEventListener("click", () => {
+        if (multipla) {
+          if (marcados.has(opcao.Id)) { marcados.delete(opcao.Id); tile.classList.remove("marcada"); }
+          else { marcados.add(opcao.Id); tile.classList.add("marcada"); }
+          respostas[bloco.Id] = [...marcados];
+        } else {
+          [...div.children].forEach((c) => c.classList.remove("marcada"));
+          tile.classList.add("marcada");
+          respostas[bloco.Id] = opcao.Id;
+          atualizarCondicoes();
+        }
+      });
+
+      div.appendChild(tile);
+    });
+
+    return div;
+  }
+
+  function desenharListaSuspensa(bloco) {
+    const select = document.createElement("select");
+    const vazio = document.createElement("option");
+    vazio.value = "";
+    vazio.textContent = "selecione";
+    select.appendChild(vazio);
+
+    (bloco.Opcoes || []).forEach((opcao) => {
+      const opt = document.createElement("option");
+      opt.value = opcao.Id;
+      opt.textContent = opcao.Rotulo;
+      select.appendChild(opt);
+    });
+
+    select.addEventListener("change", () => {
+      respostas[bloco.Id] = select.value || null;
+      atualizarCondicoes();
+    });
+
+    return select;
+  }
+
+  function desenharTexto(bloco, longo) {
+    const campo = document.createElement(longo ? "textarea" : "input");
+    if (!longo) campo.type = "text";
+    campo.addEventListener("input", () => { respostas[bloco.Id] = campo.value; });
+    return campo;
+  }
+
+  // Mesmo limite gravado em storage.buckets.file_size_limit (servidor/
+  // 29_briefing_upload_arquivo.sql) — checar aqui evita que a pessoa espere
+  // um envio inteiro só para o Storage recusar no fim.
+  const TAMANHO_MAXIMO_ARQUIVO = 20 * 1024 * 1024;
+
+  // Só letras, números, ponto, traço e underline — qualquer outro caractere
+  // (acento, espaço, "/") quebraria o caminho no bucket ou sairia com
+  // codificação estranha na hora de baixar de volta.
+  function nomeSeguroParaCaminho(nome) {
+    return nome.normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-zA-Z0-9.\-_]/g, "_");
+  }
+
+  async function enviarArquivoParaStorage(arquivo) {
+    const caminho = `${config.empresaId}/${crypto.randomUUID()}-${nomeSeguroParaCaminho(arquivo.name)}`;
+    const { error } = await supabase.storage
+      .from("briefing-arquivos")
+      .upload(caminho, arquivo, { contentType: arquivo.type || "application/octet-stream" });
+    if (error) throw error;
+    return caminho;
+  }
+
+  function desenharUpload(bloco) {
+    const div = document.createElement("div");
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "botao-arquivo";
+    botao.textContent = "+ escolher arquivos";
+
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.hidden = true;
+
+    const lista = document.createElement("div");
+    lista.className = "lista-arquivos";
+
+    botao.addEventListener("click", () => input.click());
+    input.addEventListener("change", async () => {
+      const arquivos = [...input.files];
+      botao.disabled = true;
+      lista.textContent = arquivos.length === 1 ? "Enviando arquivo…" : `Enviando ${arquivos.length} arquivos…`;
+
+      const enviados = [];
+      const textoLista = [];
+      for (const arquivo of arquivos) {
+        if (arquivo.size > TAMANHO_MAXIMO_ARQUIVO) {
+          enviados.push({ Nome: arquivo.name });
+          textoLista.push(`${arquivo.name} (maior que 20 MB, não enviado)`);
+          continue;
+        }
+        try {
+          const caminho = await enviarArquivoParaStorage(arquivo);
+          enviados.push({ Nome: arquivo.name, Caminho: caminho });
+          textoLista.push(arquivo.name);
+        } catch (e) {
+          console.error(e);
+          enviados.push({ Nome: arquivo.name });
+          textoLista.push(`${arquivo.name} (falhou, tente escolher de novo)`);
+        }
+      }
+
+      respostas[bloco.Id] = enviados;
+      lista.textContent = textoLista.join(", ");
+      botao.disabled = false;
+    });
+
+    div.appendChild(botao);
+    div.appendChild(input);
+    div.appendChild(lista);
+    return div;
+  }
+
+  function desenharTamanhoDoProjeto(bloco) {
+    const div = document.createElement("div");
+    div.dataset.role = "tamanho-projeto";
+
+    const semTipo = document.createElement("p");
+    semTipo.className = "dica";
+    semTipo.textContent = "escolha um tipo de projeto acima para ver este campo";
+    semTipo.dataset.parte = "aviso";
+
+    const areaDireta = document.createElement("input");
+    areaDireta.type = "text";
+    areaDireta.placeholder = "área em m²";
+    areaDireta.dataset.parte = "area";
+    areaDireta.hidden = true;
+    areaDireta.addEventListener("input", () => { respostas[bloco.Id] = areaDireta.value; });
+
+    const sliderWrap = document.createElement("div");
+    sliderWrap.dataset.parte = "slider";
+    sliderWrap.hidden = true;
+    const slider = document.createElement("input");
+    slider.type = "range";
+    slider.min = "20";
+    slider.max = "400";
+    slider.value = "20";
+    slider.step = "10";
+    const valorSlider = document.createElement("div");
+    valorSlider.className = "valor-slider";
+    valorSlider.textContent = "20 m²";
+    slider.addEventListener("input", () => {
+      valorSlider.textContent = slider.value + " m²";
+      respostas[bloco.Id] = slider.value;
+    });
+    sliderWrap.appendChild(slider);
+    sliderWrap.appendChild(valorSlider);
+
+    // Estratégia "rooms" (composição de ambientes): um número por ambiente
+    // do catálogo do tipo (AmbientesJson), área total = soma de
+    // quantidade × área média de cada um — mesma conta descrita em
+    // AmbientePrecificacao.cs, só que aqui o cliente final escolhe as
+    // quantidades em vez de ser a prévia do Avalonia.
+    const ambientesWrap = document.createElement("div");
+    ambientesWrap.dataset.parte = "ambientes";
+    ambientesWrap.className = "ambientes-lista";
+    ambientesWrap.hidden = true;
+
+    const totalAmbientes = document.createElement("div");
+    totalAmbientes.className = "valor-slider";
+
+    function recalcularAmbientes() {
+      let total = 0;
+      ambientesWrap.querySelectorAll("input[data-area]").forEach((input) => {
+        const qtd = parseInt(input.value, 10) || 0;
+        total += qtd * Number(input.dataset.area);
+      });
+      respostas[bloco.Id] = String(total);
+      totalAmbientes.textContent = total + " m²";
+    }
+
+    function montarAmbientes(tipo) {
+      let lista;
+      try { lista = JSON.parse(tipo.AmbientesJson || "[]"); } catch { lista = []; }
+
+      // Só remonta se a lista de ambientes for outra (troca de tipo) — do
+      // contrário, toda resposta dada em outra pergunta do formulário
+      // chama atualizarCondicoes() e apagaria as quantidades já digitadas.
+      const idsAtuais = [...ambientesWrap.querySelectorAll("[data-ambiente-id]")]
+        .map((el) => el.dataset.ambienteId).join(",");
+      if (idsAtuais === lista.map((a) => a.Id).join(",")) return;
+
+      ambientesWrap.innerHTML = "";
+      lista.forEach((ambiente) => {
+        const linha = document.createElement("div");
+        linha.className = "ambiente-linha";
+        linha.dataset.ambienteId = ambiente.Id;
+
+        const rotulo = document.createElement("span");
+        rotulo.textContent = ambiente.Nome;
+
+        const input = document.createElement("input");
+        input.type = "number";
+        input.min = "0";
+        input.value = "0";
+        input.dataset.area = ambiente.AreaMedia;
+        input.addEventListener("input", recalcularAmbientes);
+
+        linha.appendChild(rotulo);
+        linha.appendChild(input);
+        ambientesWrap.appendChild(linha);
+      });
+      ambientesWrap.appendChild(totalAmbientes);
+      recalcularAmbientes();
+    }
+
+    div.appendChild(semTipo);
+    div.appendChild(areaDireta);
+    div.appendChild(sliderWrap);
+    div.appendChild(ambientesWrap);
+
+    div.atualizarPeloTipo = function () {
+      const tipo = (config.tiposDeProjeto || []).find((t) => String(t.Id) === String(tipoEscolhidoId));
+      semTipo.hidden = !!tipo;
+      areaDireta.hidden = !tipo || tipo.EstrategiaPrecificacao !== "area";
+      sliderWrap.hidden = !tipo || tipo.EstrategiaPrecificacao !== "slider";
+
+      const ehAmbientes = !!tipo && tipo.EstrategiaPrecificacao === "rooms";
+      ambientesWrap.hidden = !ehAmbientes;
+      if (ehAmbientes) montarAmbientes(tipo);
+    };
+
+    return div;
+  }
+
+  // -------------------------------------------------------- condições
+
+  function atualizarCondicoes() {
+    document.querySelectorAll("[data-role='tamanho-projeto']").forEach((el) => el.atualizarPeloTipo());
+
+    document.querySelectorAll(".bloco[data-condicao-bloco]").forEach((div) => {
+      const blocoId = div.dataset.condicaoBloco;
+      const opcaoId = div.dataset.condicaoOpcao;
+      const respostaAtual = respostas[blocoId];
+      const bate = Array.isArray(respostaAtual)
+        ? respostaAtual.includes(opcaoId)
+        : respostaAtual === opcaoId;
+      div.hidden = !bate;
+    });
+  }
+
+  // ------------------------------------------------------------ envio
+
+  async function enviar(evento) {
+    evento.preventDefault();
+    esconder("erro-envio");
+
+    const botao = $("botao-enviar");
+    botao.disabled = true;
+    botao.textContent = "Enviando…";
+
+    try {
+      const { error } = await supabase.rpc("enviar_resposta_briefing", {
+        p_dominio: window.location.hostname.toLowerCase(),
+        p_nome: cliente.nome,
+        p_email: cliente.email,
+        p_telefone: cliente.telefone,
+        p_endereco: cliente.endereco,
+        p_respostas: respostas,
+      });
+
+      if (error) throw error;
+
+      esconder("pagina");
+      mostrar("enviado");
+    } catch (e) {
+      console.error(e);
+      $("erro-envio").textContent = "Não deu para enviar agora — tente de novo em instantes.";
+      mostrar("erro-envio");
+      botao.disabled = false;
+      botao.textContent = "Enviar";
+    }
+  }
+
+  function escaparHtml(texto) {
+    const div = document.createElement("div");
+    div.textContent = texto || "";
+    return div.innerHTML;
+  }
+
+  iniciar();
+})();
+</script>
+</body>
+</html>

@@ -15,9 +15,9 @@
     <Product>Verão — o aplicativo do escritório</Product>
     <Company>Studio Pluma</Company>
     <Authors>Mayckon Vares</Authors>
-    <Version>0.7.0</Version>
-    <FileVersion>0.7.0.0</FileVersion>
-    <AssemblyVersion>0.7.0.0</AssemblyVersion>
+    <Version>0.9.12</Version>
+    <FileVersion>0.9.12.0</FileVersion>
+    <AssemblyVersion>0.9.12.0</AssemblyVersion>
 
     <!-- Só carrega as traduções que o aplicativo usa, em vez das dezenas que
          vêm nas bibliotecas. Reduz o tamanho sem efeito colateral. -->
@@ -30,7 +30,9 @@
 
   <ItemGroup>
     <Folder Include="Models\" />
-    <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="Assets\**" Exclude="Assets\*.antes-*.ico" />
+    <!-- A página do editor de documentos (gerada em editor-prova/, ver CLAUDE.md): embutida no executável. -->
+    <AvaloniaResource Include="Editor\Pagina\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -38,12 +40,22 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.1" />
+    <!-- A tela de cores completa (roda de matiz/saturação + campos RGB/hex)
+         do Briefing, em Tema visual — vem num pacote à parte porque nem todo
+         aplicativo Avalonia precisa dela. -->
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.1.1" />
+    <!-- A janela embutida (WebView2 no Windows, licença MIT) onde roda o editor de documentos. -->
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.1" />
     <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Velopack" Version="1.2.0" />
+    <!-- Gera o QR code de PIX da tela de Salário. Puramente gerenciado
+         (não depende de System.Drawing), por isso funciona igual nas
+         plataformas que o Avalonia roda. -->
+    <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>
 
   <ItemGroup>

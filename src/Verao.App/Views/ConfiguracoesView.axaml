@@ -166,6 +166,124 @@
                     </StackPanel>
                 </Border>
 
+                <!-- ===== Sons =====
+                     Só neste computador. Baixinhos de propósito: confirmam o que a
+                     pessoa fez, sem chamar atenção. -->
+                <Border Classes="bento" Padding="24,20">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Sons" Classes="tituloSecao"
+                                   Foreground="{DynamicResource Texto}" />
+                        <TextBlock Classes="dica" TextWrapping="Wrap"
+                                   Text="Sons baixinhos ao concluir uma tarefa, iniciar ou parar o cronômetro, receber um aviso ou quando algo não salvar. Vale só para este computador." />
+                        <CheckBox Classes="chipClaro" Content="Tocar sons"
+                                  IsChecked="{Binding SonsLigados, Mode=TwoWay}"
+                                  Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Contador de dinheiro =====
+                     Interruptor do escritório inteiro. Quem vê o valor de
+                     quem continua sendo decidido pelo servidor (só admin, ou
+                     a própria pessoa) — isto aqui só liga ou desliga a conta
+                     na tela de quem já tem acesso a ela. -->
+                <Border Classes="bento" Padding="24,20"
+                        IsVisible="{Binding PodeEditarEscritorio}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Contador de dinheiro" Classes="tituloSecao"
+                                   Foreground="{DynamicResource Texto}" />
+                        <TextBlock Classes="dica" TextWrapping="Wrap"
+                                   Text="Mostra, ao lado do cronômetro, quanto está sendo gerado por hora — na própria tela de Tempo, e para quem administra, sobre os colegas." />
+                        <CheckBox Classes="chipClaro" Content="Mostrar o contador"
+                                   IsChecked="{Binding ContadorDeDinheiroLigado, Mode=TwoWay}"
+                                   Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ===== Robô de WhatsApp ===== -->
+                <Border Classes="bento" Padding="24,20" IsVisible="{Binding PodeEditarEscritorio}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="3">
+                                <TextBlock Text="Robô de WhatsApp" Classes="tituloSecao"
+                                           Foreground="{DynamicResource Texto}" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="Quem pode mandar comprovante pelo grupo, e qual nome identifica um Pix como sendo do escritório." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding RecadoWhatsapp}" VerticalAlignment="Center"
+                                           FontSize="12" Foreground="{DynamicResource SobreMarcaFraca}"
+                                           IsVisible="{Binding TemRecadoWhatsapp}" />
+                                <Button Classes="ghost" Content="Salvar" Click="SalvarWhatsapp_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="rotulo" Text="NOMES VERIFICADOS NOS COMPROVANTES" />
+                            <ItemsControl ItemsSource="{Binding NomesVerificacao}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:CompileBindings="False">
+                                        <Border Classes="bento" Padding="10,4" Margin="0,0,8,8">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                                                <Button Classes="apagarColuna"
+                                                        Command="{Binding $parent[UserControl].DataContext.RemoverNomeVerificacaoCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox Grid.Column="0" Classes="campo" PlaceholderText="ex.: Mayckon"
+                                         Text="{Binding NovoNomeVerificacao, Mode=TwoWay}"
+                                         KeyDown="NovoNomeVerificacao_KeyDown" />
+                                <Button Grid.Column="1" Classes="ghost" Content="+"
+                                        ToolTip.Tip="Adicionar nome"
+                                        Command="{Binding AdicionarNomeVerificacaoCommand}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="rotulo" Text="NÚMEROS AUTORIZADOS A MANDAR COMPROVANTE" />
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       IsVisible="{Binding SemNumerosPermitidos}"
+                                       Text="Vazio ainda: por enquanto qualquer número do grupo pode mandar comprovante. Adicione pelo menos um para restringir." />
+                            <ItemsControl ItemsSource="{Binding NumerosPermitidos}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:CompileBindings="False">
+                                        <Border Classes="bento" Padding="10,4" Margin="0,0,8,8">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="{Binding}" VerticalAlignment="Center" Classes="algarismo" />
+                                                <Button Classes="apagarColuna"
+                                                        Command="{Binding $parent[UserControl].DataContext.RemoverNumeroPermitidoCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                </Button>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox Grid.Column="0" Classes="campo" PlaceholderText="ex.: 5521999999999"
+                                         Text="{Binding NovoNumeroPermitido, Mode=TwoWay}"
+                                         KeyDown="NovoNumeroPermitido_KeyDown" />
+                                <Button Grid.Column="1" Classes="ghost" Content="+"
+                                        ToolTip.Tip="Adicionar número"
+                                        Command="{Binding AdicionarNumeroPermitidoCommand}" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- ===== Conta ===== -->
                 <Border Classes="bento" Padding="24,20">
                     <StackPanel Spacing="16">

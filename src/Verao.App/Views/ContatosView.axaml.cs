@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using Verao.App.ViewModels;
 
@@ -9,7 +10,37 @@ namespace Verao.App.Views;
 
 public partial class ContatosView : UserControl
 {
-    public ContatosView() => InitializeComponent();
+    public ContatosView()
+    {
+        InitializeComponent();
+        // O DataContext é atribuído depois da construção (e pode ser trocado).
+        DataContextChanged += (_, _) =>
+        {
+            if (Modelo is { } m) m.EscolherPlanilha = EscolherPlanilhaAsync;
+        };
+    }
+
+    private async Task<ArquivoEscolhido?> EscolherPlanilhaAsync()
+    {
+        if (TopLevel.GetTopLevel(this) is not { } raiz) return null;
+
+        var arquivos = await raiz.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Escolher a planilha de contatos (.xlsx)",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Planilha do Excel (.xlsx)") { Patterns = ["*.xlsx"] }
+            ]
+        });
+
+        if (arquivos.FirstOrDefault() is not { } arquivo) return null;
+
+        await using var leitura = await arquivo.OpenReadAsync();
+        using var memoria = new MemoryStream();
+        await leitura.CopyToAsync(memoria);
+        return new ArquivoEscolhido(arquivo.Name, memoria.ToArray());
+    }
 
     private ContatosViewModel? Modelo => DataContext as ContatosViewModel;
 

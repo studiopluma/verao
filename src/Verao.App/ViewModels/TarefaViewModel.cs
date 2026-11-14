@@ -1,13 +1,21 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Verao.Core.Modelos;
 using Verao.Data;
 
 namespace Verao.App.ViewModels;
 
+/// <summary>Alguém com o cronômetro correndo numa tarefa: o que o cartão mostra.</summary>
+public sealed record ContandoNaTarefa(string Nome, string Iniciais, int Cor)
+{
+    public string Dica => $"{Nome} está contando tempo nesta tarefa";
+}
+
 /// <summary>Um cartão do quadro.</summary>
 public partial class TarefaViewModel : ViewModelBase
 {
     public Guid Id { get; }
+    public Guid? ProjetoId { get; }
     public string Titulo { get; }
     public string ProjetoNome { get; }
     public string ProjetoCodigo { get; }
@@ -41,12 +49,21 @@ public partial class TarefaViewModel : ViewModelBase
     /// a regravar o banco só para desenhar a tela — e quadro e cronograma
     /// discordavam sempre que isso não acontecia na hora certa.
     /// </param>
+    /// <param name="cor">A cor guardada do PROJETO da tarefa (0 = ninguém escolheu).</param>
+    /// <param name="gravarCor">Quem grava a cor escolhida na etiqueta: recebe o id do projeto, não o da tarefa.</param>
     public TarefaViewModel(Repositorio.TarefaNoQuadro dados,
                            DateOnly? prazoCalculado = null,
-                           bool? atrasadaCalculada = null)
+                           bool? atrasadaCalculada = null,
+                           int cor = 0,
+                           Action<Guid, int>? gravarCor = null)
     {
         var t = dados.Tarefa;
         Id = t.Id;
+        _gravarCor = gravarCor;
+        ProjetoId = t.ProjetoId;
+        // A etiqueta é do PROJETO: todas as tarefas dele têm a mesma, e é a mesma
+        // do cartão do projeto (mesma chave para a cor automática).
+        Cor = CoresDoAplicativo.Valer(cor, t.ProjetoId ?? t.Id);
         Titulo = t.Titulo;
         ColunaId = t.ColunaId;
         Prioridade = t.Prioridade;
@@ -65,6 +82,51 @@ public partial class TarefaViewModel : ViewModelBase
 
     public bool Atrasada { get; }
     public string PrazoTexto { get; }
+
+    private readonly Action<Guid, int>? _gravarCor;
+
+    // ------------------------------------------------------------ cronômetro
+
+    /// <summary>
+    /// O botão de play aparece nas tarefas "A fazer" e "Em andamento", e só
+    /// nelas: em tarefa concluída não faz sentido começar a contar, e o quadro
+    /// decide pelo nome da coluna (ver <c>TarefasViewModel.AlternarTempo</c>).
+    /// </summary>
+    [ObservableProperty]
+    public partial bool PodeContar { get; set; }
+
+    /// <summary>O cronômetro de quem está usando o aplicativo está correndo AQUI. O botão vira "parar".</summary>
+    [ObservableProperty]
+    public partial bool EuContando { get; set; }
+
+    /// <summary>Quem mais (e quem, inclusive eu) tem o cronômetro correndo nesta tarefa.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemContando))]
+    public partial IReadOnlyList<ContandoNaTarefa> Contando { get; set; } = [];
+
+    public bool TemContando => Contando.Count > 0;
+
+    /// <summary>Quem decide o que o play faz (mover de coluna, iniciar, parar) é o quadro.</summary>
+    public Func<TarefaViewModel, Task>? AoAlternarTempo { get; set; }
+
+    [RelayCommand]
+    private Task AlternarTempo() => AoAlternarTempo?.Invoke(this) ?? Task.CompletedTask;
+
+    /// <summary>
+    /// A cor da etiqueta do cartão: a do projeto da tarefa (a escolhida, ou a
+    /// automática do identificador dele quando ninguém escolheu). Mudar aqui
+    /// muda o projeto, e com ele todas as tarefas dele.
+    /// </summary>
+    [ObservableProperty]
+    public partial int Cor { get; set; }
+
+    [RelayCommand]
+    private void DefinirCor(int cor)
+    {
+        if (cor == Cor || ProjetoId is not { } projeto) return;
+        Cor = cor;
+        _gravarCor?.Invoke(projeto, cor);
+    }
 
     public bool TemProjeto => !string.IsNullOrWhiteSpace(ProjetoCodigo);
     public bool TemPrazo => Prazo is not null;

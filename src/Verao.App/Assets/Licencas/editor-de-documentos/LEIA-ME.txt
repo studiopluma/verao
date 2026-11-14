@@ -1,0 +1,10 @@
+Editor de documentos do Verao (aba Documentos > "Editar aqui")
+
+Usa o editor de codigo aberto @docx-editor.dev (core, react e i18n) v2.37.0, licenca Apache-2.0
+(LICENSE-Apache-2.0.txt). AVISOS-core.md e AVISOS-react.md listam o que o editor traz de terceiros,
+com as licencas completas em licencas-incluidas/. Esses arquivos devem acompanhar o aplicativo.
+
+A pagina do editor (src/Verao.App/Editor/Pagina) e GERADA a partir de editor-prova/pagina/verao.jsx:
+rode "npm run build-verao" dentro de editor-prova (ver CLAUDE.md, secao "Editor de documentos").
+
+Nao usamos nenhum pacote pago (@docx-editor.dev/pro).

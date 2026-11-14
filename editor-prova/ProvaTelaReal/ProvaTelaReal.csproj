@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- O mesmo manifesto do Verão: sem ele o Avalonia não cria a janela do WebView. -->
+    <ApplicationManifest>..\..\src\Verao.App\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Usa o aplicativo de verdade: mesmos estilos, mesma tela de Documentos, mesmo editor. -->
+    <ProjectReference Include="..\..\src\Verao.App\Verao.App.csproj" />
+  </ItemGroup>
+</Project>

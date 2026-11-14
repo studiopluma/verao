@@ -1,5 +1,6 @@
 ﻿<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Verao.App.ViewModels">
 
     <Style Selector="Window">
         <Setter Property="FontFamily" Value="{StaticResource FontUi}" />
@@ -87,46 +88,176 @@
     </Style>
 
     <!--
-        A caixa em volta da lista de módulos. Sem ela a barra lateral era o
-        acrílico da janela puro, e os dois cartões que existiam ali — identidade
-        e recado — flutuavam soltos, como se fossem de outra tela.
-
-        Mesmo desenho de Border.identidade logo acima: é o que faz as duas
-        caixas lerem como uma coluna só.
+        Balão de dica. Não tinha estilo próprio, e o texto herda a cor de quem
+        o abriu: uma dica aberta de dentro do cabeçalho terracota saía com
+        texto branco sobre o fundo claro do balão (ilegível). Aqui as duas
+        cores vêm da paleta, que já garante o contraste do Texto sobre a
+        Superficie em qualquer hora do dia.
     -->
-    <Style Selector="Border.navegacao">
+    <Style Selector="ToolTip">
         <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="16" />
-        <Setter Property="Padding" Value="0,10" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="MaxWidth" Value="320" />
     </Style>
 
+    <!--
+        O balão fica, na árvore lógica, dentro de quem o abriu. Por isso a
+        regra "Border.bento.accent TextBlock" (texto branco no cabeçalho) o
+        alcançava e vencia o Foreground do ToolTip: o texto continuava branco.
+        A segunda regra é mais específica que ela e devolve a cor certa.
+    -->
+    <Style Selector="ToolTip TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    </Style>
+    <Style Selector="Border.bento.accent ToolTip TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    </Style>
+
+    <!--
+        O ListBoxItem em si não desenha nada: o cartão do grupo e o destaque do
+        item são desenhados pelo modelo do item (Border.blocoNav por fora,
+        Border.itemNav por dentro). Se o destaque ficasse aqui, o cartão teria
+        um corte entre uma linha e outra, e deixaria de ser um cartão só.
+    -->
     <Style Selector="ListBox.nav ListBoxItem">
-        <Setter Property="Padding" Value="14,9" />
-        <!-- 8 e não 12: o respiro lateral agora vem do Border.navegacao -->
-        <Setter Property="Margin" Value="8,1" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
         <Setter Property="MinHeight" Value="0" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
     </Style>
 
     <Style Selector="ListBox.nav ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="0" />
     </Style>
 
-    <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <!--
+        Cada grupo é um cartão, no mesmo desenho do cartão de identidade acima
+        (Border.identidade): Superficie, contorno fino, canto de 16. Como a
+        lista é plana, o cartão é montado linha a linha — o topo (cabeçalho)
+        abre, o fim (última folha) fecha, o meio só continua — e só o topo e o
+        fim têm borda e canto arredondado em cima e embaixo. Item solto, e
+        grupo sem folhas, são topo e fim ao mesmo tempo: um cartão de uma linha.
+
+        Dentro do cartão o passo é 4 px em todo lado: do contorno para o item
+        (3 de Padding + 1 de borda) e de um item para o seguinte. Entre um
+        cartão e o seguinte são 14, os mesmos que a coluna usa entre o cartão de
+        identidade e o primeiro grupo.
+    -->
+    <Style Selector="ListBox.nav Border.blocoNav">
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+        <Setter Property="BorderThickness" Value="1,0,1,0" />
+        <Setter Property="Padding" Value="3,0" />
+    </Style>
+
+    <Style Selector="ListBox.nav Border.blocoNav.topo">
+        <Setter Property="BorderThickness" Value="1,1,1,0" />
+        <Setter Property="CornerRadius" Value="16,16,0,0" />
+        <Setter Property="Padding" Value="3,3,3,0" />
+    </Style>
+
+    <Style Selector="ListBox.nav Border.blocoNav.fim">
+        <Setter Property="BorderThickness" Value="1,0,1,1" />
+        <Setter Property="CornerRadius" Value="0,0,16,16" />
+        <Setter Property="Padding" Value="3,0,3,3" />
+    </Style>
+
+    <Style Selector="ListBox.nav Border.blocoNav.topo.fim">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="3" />
+    </Style>
+
+    <!-- O primeiro cartão encosta no de identidade (que já traz os 14 de baixo);
+         os demais abrem os 14 por conta própria. -->
+    <Style Selector="ListBox.nav Border.blocoNav.separado">
+        <Setter Property="Margin" Value="0,14,0,0" />
+    </Style>
+
+    <!-- Linha de 26 px (16 de texto + 5 + 5). -->
+    <Style Selector="ListBox.nav Border.itemNav">
+        <Setter Property="Padding" Value="14,5" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- O mesmo passo de 4 entre um item e o seguinte dentro do cartão. -->
+    <Style Selector="ListBox.nav Border.blocoNav.meio Border.itemNav">
+        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+
+    <!--
+        Os cantos que encostam no cartão são concêntricos com ele: o cartão
+        tem canto 16 e o item está 4 px para dentro (3 de Padding + 1 de
+        borda), então o canto do item é 16 - 4 = 12. Com 6 em todo lado, o
+        destaque da última folha parecia quase reto dentro de um cartão bem
+        redondo. Os cantos de cima da última folha, que dão para outro item,
+        ficam em 6.
+    -->
+    <Style Selector="ListBox.nav Border.blocoNav.fim Border.itemNav">
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="CornerRadius" Value="6,6,12,12" />
+    </Style>
+
+    <Style Selector="ListBox.nav Border.blocoNav.topo.fim Border.itemNav">
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="CornerRadius" Value="12" />
+    </Style>
+
+    <Style Selector="ListBox.nav ListBoxItem:pointerover Border.itemNav">
         <Setter Property="Background" Value="{DynamicResource Realce}" />
     </Style>
 
-    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="ListBox.nav ListBoxItem:selected Border.itemNav">
         <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+    </Style>
+
+    <!-- Cabeçalho é rótulo: não acende com o mouse nem com a seleção. -->
+    <Style Selector="ListBox.nav ListBoxItem:pointerover Border.itemNav.rotuloGrupo">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ListBox.nav ListBoxItem:selected Border.itemNav.rotuloGrupo">
+        <Setter Property="Background" Value="Transparent" />
     </Style>
 
     <Style Selector="ListBox.nav ListBoxItem:selected TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Marca}" />
         <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <!-- Cabeçalho de grupo (ex.: "Gestão de Projetos", "Financeiro") — só
+         organiza as folhas indentadas logo abaixo, não é módulo em si.
+         Terracota da marca (4,5:1 no Fundo, que é o tom do bloco), para o título do
+         grupo se separar das telas dentro dele, no mesmo espírito do eyebrow dos cabeçalhos de
+         tela. Clicar nele não faz nada (ver MainViewModel.OnSelectedSectionChanged),
+         então nunca deveria aparecer com a cor de seleção — a segunda regra
+         é só garantia. -->
+    <Style Selector="ListBox.nav TextBlock.cabecalhoNav">
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
+    </Style>
+
+    <Style Selector="ListBox.nav ListBoxItem:selected TextBlock.cabecalhoNav">
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Indentação das folhas dentro de um grupo — o "sistema de
+         indentação" que mostra que elas pertencem ao cabeçalho acima. -->
+    <Style Selector="ListBox.nav TextBlock.indentado">
+        <Setter Property="Margin" Value="14,0,0,0" />
     </Style>
 
     <!-- ===== Botões da janela ===== -->
@@ -317,6 +448,43 @@
         <Setter Property="FontSize" Value="9.5" />
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
+    </Style>
+
+    <!-- ===== Cor da flag de temperatura do lead =====
+         Vale para o selo do cartão (Border.chip + TextBlock.chipTexto) e para
+         o texto solto da ficha (TextBlock.temperaturaTexto) — mesma classe,
+         os dois lugares pegam a cor. "Morno", o meio da escala, fica sem
+         classe: o chip/texto neutro de sempre já serve pra ele. -->
+    <Style Selector="Border.chip.tempMuitoFria">
+        <Setter Property="BorderBrush" Value="{DynamicResource Gelo}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.tempMuitoFria">
+        <Setter Property="Foreground" Value="{DynamicResource Gelo}" />
+    </Style>
+
+    <Style Selector="Border.chip.tempFria">
+        <Setter Property="BorderBrush" Value="{DynamicResource Bom}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.tempFria">
+        <Setter Property="Foreground" Value="{DynamicResource Bom}" />
+    </Style>
+
+    <Style Selector="Border.chip.tempQuente">
+        <Setter Property="BorderBrush" Value="{DynamicResource Atencao}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.tempQuente">
+        <Setter Property="Foreground" Value="{DynamicResource Atencao}" />
+    </Style>
+
+    <Style Selector="Border.chip.tempMuitoQuente">
+        <Setter Property="BorderBrush" Value="{DynamicResource Alerta}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.tempMuitoQuente">
+        <Setter Property="Foreground" Value="{DynamicResource Alerta}" />
     </Style>
 
     <Style Selector="Border.cartao TextBlock.meta">
@@ -554,15 +722,162 @@
         <Setter Property="Background" Value="{DynamicResource Fundo}" />
     </Style>
 
-    <!-- ===== Painel lateral de edição ===== -->
+    <!-- Like e deslike das sugestões. Sem voto, contorno e texto discretos; com o
+         voto da pessoa, tom suave da marca (o texto MarcaForte passa de 4,5 sobre
+         ele) — a cor sozinha não carrega a informação: o contador e o aperto do
+         botão dizem o resto. -->
+    <Style Selector="Button.voto">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="12,7" />
+    </Style>
+
+    <Style Selector="Button.voto /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <Style Selector="Button.voto:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
+    </Style>
+
+    <Style Selector="Button.voto.ativo">
+        <Setter Property="Foreground" Value="{DynamicResource MarcaForte}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
+    </Style>
+
+    <Style Selector="Button.voto.ativo /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+    </Style>
+
+    <!-- Bloco quadrado da prévia do Briefing (caixa de seleção com imagem):
+         a imagem preenche o quadrado inteiro (por isso Padding zero — quem
+         arredonda o recorte da imagem é o Border por dentro, em
+         BriefingView.axaml, com o mesmo raio daqui), a legenda fica fora,
+         embaixo. Só a forma (borda, cantos) vem daqui — a COR de fundo e de
+         borda tem que seguir o tema do FORMULÁRIO sendo editado (cor de
+         fundo e cor de destaque escolhidas em Tema visual), não o tema do
+         app, então elas são passadas por Binding direto no elemento em
+         BriefingView.axaml, e um valor local sempre vence um Setter de
+         Style — por isso não há Background/BorderBrush aqui. -->
+    <Style Selector="ToggleButton.tileImagem">
+        <Setter Property="BorderThickness" Value="1.5" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <!-- Linha de "caixa de seleção" da prévia do Briefing (tipo de obra,
+         caixa de seleção, caixa de seleção múltipla, sem imagem): um
+         ToggleButton sem cara de botão nenhuma — só carrega o quadradinho
+         de marcação e o texto da opção, ambos coloridos via Binding com o
+         tema do formulário (ver BriefingView.axaml), pelo mesmo motivo do
+         tileImagem acima. -->
+    <Style Selector="ToggleButton.linhaEscolha">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="ToggleButton.linhaEscolha /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ToggleButton.linhaEscolha:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ToggleButton.linhaEscolha:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ToggleButton.linhaEscolha:checked /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!-- ===== Painel de edição, em janela no meio da tela ===== -->
+    <!-- Era encostado à direita, como uma aba; virou modal centralizado
+         porque uma aba lateral cobria a lista que a pessoa estava olhando
+         bem ao lado — o quadro inteiro ficava escondido atrás dela mesmo
+         sem precisar. Centralizado, o véu escurece tudo de propósito: não
+         tem mais nada para conferir "ao lado" enquanto o painel está aberto. -->
     <Style Selector="Border.painel">
         <Setter Property="Width" Value="392" />
+        <Setter Property="MaxHeight" Value="720" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Background" Value="{DynamicResource Superficie}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="18,0,0,18" />
+        <Setter Property="CornerRadius" Value="18" />
         <Setter Property="Padding" Value="24,22" />
-        <Setter Property="BoxShadow" Value="-8 0 32 0 #14000000" />
+        <Setter Property="BoxShadow" Value="0 12 40 0 #22000000" />
+    </Style>
+
+    <!-- ===== Tela do projeto: grande, no centro, com abas na vertical =====
+         Encolhe junto com a janela (a margem de 28 fica dos quatro lados e o MaxWidth/MaxHeight
+         só limitam o tamanho máximo); cada aba rola por dentro. -->
+    <Style Selector="Border.painelGrande">
+        <Setter Property="MaxWidth" Value="1020" />
+        <Setter Property="MaxHeight" Value="700" />
+        <Setter Property="Margin" Value="28" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="{DynamicResource Superficie}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="ClipToBounds" Value="True" />
+        <Setter Property="BoxShadow" Value="0 12 40 0 #22000000" />
+    </Style>
+
+    <!-- A coluna das abas: um pouco mais escura que o conteúdo, com uma linha entre os dois. -->
+    <Style Selector="Border.faixaAbas">
+        <Setter Property="Background" Value="{DynamicResource Fundo}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="Padding" Value="14,24,14,20" />
+    </Style>
+
+    <Style Selector="RadioButton.abaLateral">
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="fundo"
+                        Background="Transparent"
+                        CornerRadius="9"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="Left"
+                                      VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="RadioButton.abaLateral:pointerover /template/ Border#fundo">
+        <Setter Property="Background" Value="{DynamicResource Realce}" />
+    </Style>
+
+    <Style Selector="RadioButton.abaLateral:checked /template/ Border#fundo">
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+    </Style>
+
+    <Style Selector="RadioButton.abaLateral:checked">
+        <Setter Property="Foreground" Value="{DynamicResource Marca}" />
+        <Setter Property="FontWeight" Value="Medium" />
     </Style>
 
     <Style Selector="TextBlock.rotulo">
@@ -595,6 +910,13 @@
         <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <!-- Para tabela: o mesmo seletor, com o respiro de uma linha de campo compacto. -->
+    <Style Selector="ComboBox.campo.compacta">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
 
     <!--
@@ -991,6 +1313,14 @@
     </Style>
 
     <!--
+        Texto padrão de um item de lista suspensa que não tem estilo próprio
+        — "tipo de chave" da tela de Salário, "moeda" de Configurações. Pôr a
+        cor no ComboBoxItem não bastou: o TextBlock que o item gera sozinho
+        (o conteúdo é uma string crua, sem DataTemplate) tem estilo global
+        próprio que vence a herança — a mesma razão documentada abaixo em
+        "CheckBox.chipSituacao". Por isso o alvo é o TextBlock, não o item.
+    -->
+    <!--
         Itens de lista suspensa. O tema traz o azul de seleção do Windows;
         aqui ele vira o terracota do aplicativo. Vale para todos os seletores
         (filtro do quadro, projeto e responsável da tarefa), porque nenhum
@@ -1027,6 +1357,21 @@
 
     <Style Selector="ComboBoxItem:selected TextBlock.itemFiltro">
         <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    </Style>
+
+    <!--
+        Texto de item de lista suspensa comum (tipo de chave PIX, e qualquer
+        outro ComboBox.campo que vier depois) — mesma ideia do item acima,
+        mas fixo, porque o fundo do popup também é fixo (ComboBoxDropDownBackground,
+        em App.axaml). "Texto" muda com a hora do relógio e ficava quase
+        branco à noite, sobre um popup que é sempre claro: dava para ler só o
+        item selecionado, com fundo próprio. Herdar a cor do TextBlock que o
+        ComboBox gera sozinho não funciona (mesmo motivo do "itemFiltro" e do
+        "CheckBox.chipSituacao" acima), por isso o ComboBox aqui usa um
+        DataTemplate com esta classe em vez do texto cru.
+    -->
+    <Style Selector="TextBlock.itemChave">
+        <Setter Property="Foreground" Value="{DynamicResource ComboBoxDropDownForeground}" />
     </Style>
 
     <!-- ===== Lista de contatos ===== -->
@@ -1069,6 +1414,89 @@
     <Style Selector="TextBox.linha.titulo">
         <Setter Property="FontSize" Value="15" />
         <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+
+    <!-- Para tabela: muitas linhas na tela ao mesmo tempo. Só encolhe o
+         respiro; o resto vem de TextBox.linha. -->
+    <Style Selector="TextBox.linha.compacta">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
+
+    <!-- Entrada / Saída numa linha de tabela: um botão só, no verde ou no
+         vinho do gráfico. A cor é o que o separa à primeira vista. -->
+    <Style Selector="Button.tipoLanc">
+        <Setter Property="Padding" Value="5,4" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Bom}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="fundo"
+                        Background="{DynamicResource Superficie}"
+                        BorderBrush="{TemplateBinding Foreground}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="{TemplateBinding Padding}"
+                        TextElement.Foreground="{TemplateBinding Foreground}">
+                    <ContentPresenter Name="PART_ContentPresenter"
+                                      Content="{TemplateBinding Content}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- O quadradinho de cor de uma categoria, quando é um botão (painel de
+         categorias): sem moldura, e com um aro na cor que está valendo. -->
+    <Style Selector="Button.amostraCor">
+        <Setter Property="Padding" Value="3" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Name="aro"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="1.5"
+                        CornerRadius="6"
+                        Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Content="{TemplateBinding Content}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.amostraCor:pointerover /template/ Border#aro">
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+    </Style>
+
+    <Style Selector="Button.amostraCor.selecionada /template/ Border#aro">
+        <Setter Property="BorderBrush" Value="{DynamicResource Texto}" />
+    </Style>
+
+    <Style Selector="Button.tipoLanc.saida">
+        <Setter Property="Foreground" Value="{DynamicResource Alerta}" />
+    </Style>
+
+    <!-- Prevista: o mesmo botão, em itálico e mais leve — ainda não aconteceu. -->
+    <Style Selector="Button.tipoLanc.previsto">
+        <Setter Property="FontStyle" Value="Italic" />
+        <Setter Property="Opacity" Value="0.8" />
+    </Style>
+
+    <!-- A linha inteira de um lançamento previsto fica mais leve que as realizadas. -->
+    <Style Selector="Border.linhaLanc.previsto">
+        <Setter Property="Opacity" Value="0.78" />
+    </Style>
+
+    <Style Selector="Button.tipoLanc:pointerover /template/ Border#fundo">
+        <Setter Property="Background" Value="{DynamicResource Realce}" />
     </Style>
 
     <Style Selector="TextBox.linha.invalido /template/ Border#PART_BorderElement">
@@ -1465,6 +1893,42 @@
     <Style Selector="ScrollViewer.coluna ScrollBar Thumb">
         <Setter Property="MinWidth" Value="6" />
         <Setter Property="CornerRadius" Value="4" />
+    </Style>
+
+    <!-- ===== Documentos ===== -->
+
+    <!-- Um modelo na lista: um botão que ocupa a linha toda, com aro quando escolhido. -->
+    <Style Selector="Button.modeloItem">
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    </Style>
+    <Style Selector="Button.modeloItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Realce}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource LinhaForte}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    </Style>
+    <Style Selector="Button.modeloItem.selecionado">
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
+    </Style>
+    <Style Selector="Button.modeloItem.selecionado /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    </Style>
+
+    <!-- O valor de um campo preenchido sozinho; sem dado, em vinho e itálico para chamar atenção. -->
+    <Style Selector="TextBlock.valorDoCampo">
+        <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    </Style>
+    <Style Selector="TextBlock.valorDoCampo.semDado">
+        <Setter Property="Foreground" Value="{DynamicResource Alerta}" />
+        <Setter Property="FontStyle" Value="Italic" />
     </Style>
 
 </Styles>

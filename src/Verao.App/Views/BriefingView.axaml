@@ -1,0 +1,719 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:core="using:Verao.Core.Modelos"
+             xmlns:sys="using:System"
+             xmlns:conv2="using:Avalonia.Data.Converters"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1400" d:DesignHeight="900"
+             x:Class="Verao.App.Views.BriefingView"
+             x:DataType="vm:BriefingViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- Cabeçalho fixo, mesmo padrão do módulo Precificação — de onde
+             estas seções vieram (ver TiposDeProjetoView.axaml). O botão de
+             nova pergunta mora aqui (fixo, fora do ScrollViewer) porque a
+             lista de perguntas cresce e rolar até o topo toda vez que se
+             quer criar uma nova pergunta é chato. -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18"
+                DataContext="{Binding Formulario}" x:DataType="vm:FormularioPrecificacaoViewModel">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Briefing" Classes="tituloModulo" />
+                    <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource SobreMarcaFraca}"
+                               Text="O formulário público de orçamento que o site do escritório usa — o catálogo de tipos de projeto e as regras de preço ficam em Financeiro › Precificação." />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="ghost" Content="+ nova pergunta"
+                        VerticalAlignment="Center" Command="{Binding NovoBlocoCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- Configuração à esquerda, prévia ao vivo à direita — a mesma
+             divisão do protótipo original (gerador_formulario_precificacao.jsx),
+             só que aqui as duas colunas ficam lado a lado o tempo todo em vez
+             de abas, porque mudar um campo e ver o efeito na hora é o ponto. -->
+        <Grid ColumnDefinitions="1.3*,16,*" Margin="0,0,18,18">
+
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Spacing="14">
+
+                    <!-- ===== Cabeçalho do formulário público ===== -->
+                    <Border Classes="bento" Padding="20,16" DataContext="{Binding Formulario}" x:DataType="vm:FormularioPrecificacaoViewModel">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Cabeçalho do formulário público" Classes="tituloSecao" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="Título e descrição que aparecem no topo da página que o cliente final vê no site do escritório." />
+                            </StackPanel>
+
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="rotulo" Text="TÍTULO" />
+                                <TextBox Classes="linha" Text="{Binding Titulo, Mode=TwoWay}"
+                                         LostFocus="FormTitulo_LostFocus" KeyDown="CampoFormulario_KeyDown" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="rotulo" Text="DESCRIÇÃO" />
+                                <TextBox Classes="linha" AcceptsReturn="True" TextWrapping="Wrap"
+                                         Text="{Binding Descricao, Mode=TwoWay}"
+                                         LostFocus="FormDescricao_LostFocus" KeyDown="CampoFormulario_KeyDown" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ===== Dados do cliente ===== -->
+                    <Border Classes="bento" Padding="20,16" DataContext="{Binding Formulario}" x:DataType="vm:FormularioPrecificacaoViewModel">
+                        <StackPanel Spacing="10">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Dados do cliente" Classes="tituloSecao" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="Quais campos de contato aparecem no topo do formulário público." />
+                            </StackPanel>
+
+                            <WrapPanel>
+                                <CheckBox Content="Nome completo" Margin="0,0,20,6"
+                                          IsChecked="{Binding ClienteNome, Mode=TwoWay}" />
+                                <CheckBox Content="E-mail" Margin="0,0,20,6"
+                                          IsChecked="{Binding ClienteEmail, Mode=TwoWay}" />
+                                <CheckBox Content="Telefone / WhatsApp" Margin="0,0,20,6"
+                                          IsChecked="{Binding ClienteTelefone, Mode=TwoWay}" />
+                                <CheckBox Content="Endereço do terreno / imóvel" Margin="0,0,20,6"
+                                          IsChecked="{Binding ClienteEndereco, Mode=TwoWay}" />
+                            </WrapPanel>
+
+                            <CheckBox Content="Preenchimento obrigatório (vale para todos os campos marcados acima)"
+                                      IsChecked="{Binding ClienteObrigatorio, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ===== Perguntas e blocos do formulário ===== -->
+                    <Border Classes="bento" Padding="20,16" DataContext="{Binding Formulario}" x:DataType="vm:FormularioPrecificacaoViewModel">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Perguntas e blocos do formulário" Classes="tituloSecao" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="A ordem desta lista é a ordem em que os blocos aparecem para o cliente final. O botão de nova pergunta fica fixo lá em cima." />
+                            </StackPanel>
+
+                            <ItemsControl ItemsSource="{Binding Blocos}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BlocoFormularioViewModel">
+                                        <Border Classes="bento" Padding="16">
+                                            <StackPanel Spacing="10">
+
+                                                <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+                                                    <ComboBox Grid.Column="0" Classes="campo" HorizontalAlignment="Stretch"
+                                                              ItemsSource="{Binding TiposDisponiveis}"
+                                                              SelectedItem="{Binding TipoSelecionado, Mode=TwoWay}">
+                                                        <ComboBox.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:OpcaoTipoBloco">
+                                                                <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
+                                                            </DataTemplate>
+                                                        </ComboBox.ItemTemplate>
+                                                    </ComboBox>
+                                                    <Button Grid.Column="1" Classes="ghost compacto" Content="↑"
+                                                            ToolTip.Tip="Mover para cima" Command="{Binding MoverCimaCommand}" />
+                                                    <Button Grid.Column="2" Classes="ghost compacto" Content="↓"
+                                                            ToolTip.Tip="Mover para baixo" Command="{Binding MoverBaixoCommand}" />
+                                                    <Button Grid.Column="3" Classes="apagarColuna"
+                                                            ToolTip.Tip="Excluir pergunta" Command="{Binding ExcluirCommand}">
+                                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                    </Button>
+                                                </Grid>
+
+                                                <StackPanel Spacing="2">
+                                                    <TextBlock Classes="rotulo" Text="PERGUNTA / RÓTULO" />
+                                                    <TextBox Classes="linha" Text="{Binding Rotulo, Mode=TwoWay}"
+                                                             LostFocus="BlocoRotulo_LostFocus" KeyDown="Bloco_KeyDown" />
+                                                </StackPanel>
+
+                                                <CheckBox Content="Resposta obrigatória"
+                                                          IsChecked="{Binding Obrigatorio, Mode=TwoWay}" />
+
+                                                <StackPanel Spacing="2" IsVisible="{Binding EhArquivo}">
+                                                    <TextBlock Classes="rotulo" Text="SUBPASTA NO DRIVE" />
+                                                    <TextBox Classes="linha" Text="{Binding SubpastaUpload, Mode=TwoWay}"
+                                                             PlaceholderText="ex.: Plantas, Documentos do terreno" />
+                                                    <TextBlock Classes="dica" TextWrapping="Wrap"
+                                                               Text="Os arquivos que chegarem por esta pergunta entram nesta subpasta, dentro da pasta do projeto." />
+                                                </StackPanel>
+
+                                                <!-- Só perguntas com resposta marcável de verdade —
+                                                     dados do cliente, tipo de projeto, tamanho do
+                                                     projeto e upload de arquivo nunca aparecem aqui. -->
+                                                <CheckBox Content="Gera flag de temperatura do lead"
+                                                          IsVisible="{Binding MostraFlag}"
+                                                          IsChecked="{Binding GeraFlag, Mode=TwoWay}"
+                                                          ToolTip.Tip="Cada opção marcada abaixo ganha uma temperatura (Muito Frio a Muito Quente). A resposta que o lead marcar entra na média que decide a temperatura dele no Acompanhamento." />
+
+                                                <StackPanel Spacing="8" IsVisible="{Binding MostraTiposIncluidos}">
+                                                    <TextBlock Classes="rotulo" Text="TIPOS DE PROJETO NESTE BLOCO" />
+                                                    <ItemsControl ItemsSource="{Binding TiposIncluidos}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:TipoIncluidoViewModel">
+                                                                <CheckBox Content="{Binding Nome}" Margin="0,0,16,6"
+                                                                          IsChecked="{Binding Incluido, Mode=TwoWay}" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+
+                                                <StackPanel Spacing="8" IsVisible="{Binding MostraOpcoes}">
+                                                    <Grid ColumnDefinitions="*,Auto">
+                                                        <TextBlock Grid.Column="0" Classes="rotulo" Text="OPÇÕES"
+                                                                   VerticalAlignment="Center" />
+                                                        <Button Grid.Column="1" Classes="ghost compacto" Content="+ opção"
+                                                                Command="{Binding NovaOpcaoCommand}" />
+                                                    </Grid>
+
+                                                    <ItemsControl ItemsSource="{Binding Opcoes}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:OpcaoBlocoViewModel">
+                                                                <Grid ColumnDefinitions="2*,Auto,Auto,2*,Auto" ColumnSpacing="6">
+                                                                    <TextBox Grid.Column="0" Classes="linha"
+                                                                             Text="{Binding Rotulo, Mode=TwoWay}"
+                                                                             LostFocus="OpcaoRotulo_LostFocus" KeyDown="Opcao_KeyDown" />
+                                                                    <TextBox Grid.Column="1" Classes="linha" Width="70"
+                                                                             IsVisible="{Binding MostrarMultiplicador}"
+                                                                             PlaceholderText="× preço"
+                                                                             Text="{Binding MultiplicadorTexto, Mode=TwoWay}"
+                                                                             LostFocus="OpcaoMultiplicador_LostFocus" KeyDown="Opcao_KeyDown" />
+                                                                    <ComboBox Grid.Column="2" Classes="campo" Width="130"
+                                                                              IsVisible="{Binding MostrarTemperatura}"
+                                                                              PlaceholderText="temperatura"
+                                                                              ItemsSource="{Binding NiveisDeTemperatura}"
+                                                                              SelectedItem="{Binding NivelSelecionado, Mode=TwoWay}">
+                                                                        <ComboBox.ItemTemplate>
+                                                                            <DataTemplate x:DataType="core:NivelTemperatura">
+                                                                                <TextBlock Text="{Binding Nome}" Classes="itemFiltro"
+                                                                                           FontWeight="Medium"
+                                                                                           Classes.tempMuitoFria="{Binding MuitoFria}"
+                                                                                           Classes.tempFria="{Binding Fria}"
+                                                                                           Classes.tempQuente="{Binding Quente}"
+                                                                                           Classes.tempMuitoQuente="{Binding MuitoQuente}" />
+                                                                            </DataTemplate>
+                                                                        </ComboBox.ItemTemplate>
+                                                                    </ComboBox>
+                                                                    <Grid Grid.Column="3" ColumnDefinitions="Auto,*" ColumnSpacing="6"
+                                                                          IsVisible="{Binding MostrarImagem}">
+                                                                        <Button Grid.Column="0" Classes="ghost compacto" Content="procurar imagem…"
+                                                                                Click="EscolherImagemOpcao_Click" />
+                                                                        <TextBlock Grid.Column="1" Classes="dica" VerticalAlignment="Center"
+                                                                                   TextTrimming="CharacterEllipsis"
+                                                                                   Text="{Binding Imagem, Converter={StaticResource NomeDoArquivo}}" />
+                                                                    </Grid>
+                                                                    <Button Grid.Column="4" Classes="apagarColuna"
+                                                                            ToolTip.Tip="Excluir opção"
+                                                                            Command="{Binding ExcluirCommand}">
+                                                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                                    </Button>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+
+                                                <!-- ===== Condição de aparecimento ===== -->
+                                                <StackPanel Spacing="8" IsVisible="{Binding PodeTerCondicao}">
+                                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Linha}"
+                                                            Margin="0,2,0,0" Padding="0,10,0,0">
+                                                        <StackPanel Spacing="8">
+                                                            <CheckBox Content="Mostrar somente sob uma condição"
+                                                                      IsChecked="{Binding Condicional, Mode=TwoWay}" />
+
+                                                            <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="8"
+                                                                  IsVisible="{Binding Condicional}">
+                                                                <TextBlock Grid.Column="0" Text="se" VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource Texto2}" />
+                                                                <ComboBox Grid.Column="1" Classes="campo" HorizontalAlignment="Stretch"
+                                                                          ItemsSource="{Binding BlocosCondicionaveis}"
+                                                                          SelectedItem="{Binding BlocoCondicaoSelecionado, Mode=TwoWay}">
+                                                                    <ComboBox.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:BlocoFormularioViewModel">
+                                                                            <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
+                                                                        </DataTemplate>
+                                                                    </ComboBox.ItemTemplate>
+                                                                </ComboBox>
+                                                                <TextBlock Grid.Column="2" Text="=" VerticalAlignment="Center"
+                                                                           Foreground="{DynamicResource Texto2}" />
+                                                                <ComboBox Grid.Column="3" Classes="campo" HorizontalAlignment="Stretch"
+                                                                          ItemsSource="{Binding OpcoesDoBlocoCondicao}"
+                                                                          SelectedIndex="{Binding OpcaoCondicaoSelecionadaIndice, Mode=TwoWay}">
+                                                                    <ComboBox.ItemTemplate>
+                                                                        <DataTemplate x:DataType="vm:OpcaoCondicaoInfo">
+                                                                            <TextBlock Text="{Binding Rotulo}" Classes="itemFiltro" />
+                                                                        </DataTemplate>
+                                                                    </ComboBox.ItemTemplate>
+                                                                </ComboBox>
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </StackPanel>
+
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ===== Tema visual ===== -->
+                    <Border Classes="bento" Padding="20,16" DataContext="{Binding Formulario}" x:DataType="vm:FormularioPrecificacaoViewModel">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Tema visual" Classes="tituloSecao" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="Cor de destaque, cor de fundo, tipografia dos títulos e o quanto os cantos são arredondados — sem editar HTML ou CSS. A prévia ao lado atualiza na hora." />
+                            </StackPanel>
+
+                            <!-- Dois cartões de largura igual — a cor de destaque
+                                 também vale para o texto do formulário, não precisa
+                                 de uma terceira cor parecida. Cada um com a roda de
+                                 cores completa (ColorView); o hex já vem editável
+                                 dentro dela mesma, sem precisar de um campo à parte. -->
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+                                <Border Grid.Column="0" Classes="bento" Padding="14"
+                                        DataContext="{Binding CorPrimariaEditor}" x:DataType="vm:CorEditavelViewModel">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Grid.Column="0" Width="32" Height="32" CornerRadius="8" Margin="0,0,10,0"
+                                                    BorderThickness="1" BorderBrush="{DynamicResource Linha}"
+                                                    Background="{Binding Hex, Converter={StaticResource CorHex}}" />
+                                            <TextBlock Grid.Column="1" Classes="rotulo" Text="COR DE DESTAQUE (E DO TEXTO)"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                        <ColorView Color="{Binding Cor, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                                                   IsAlphaVisible="False" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Classes="bento" Padding="14"
+                                        DataContext="{Binding CorFundoEditor}" x:DataType="vm:CorEditavelViewModel">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="Auto,*">
+                                            <Border Grid.Column="0" Width="32" Height="32" CornerRadius="8" Margin="0,0,10,0"
+                                                    BorderThickness="1" BorderBrush="{DynamicResource Linha}"
+                                                    Background="{Binding Hex, Converter={StaticResource CorHex}}" />
+                                            <TextBlock Grid.Column="1" Classes="rotulo" Text="COR DE FUNDO"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                        <ColorView Color="{Binding Cor, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                                                   IsAlphaVisible="False" IsAlphaEnabled="False" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <StackPanel Spacing="4" Width="280">
+                                <TextBlock Classes="rotulo" Text="RAIO DOS CANTOS (PX)" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Slider Grid.Column="0" Minimum="0" Maximum="40"
+                                            Value="{Binding Raio, Mode=TwoWay}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="algarismo" Text="{Binding Raio}"
+                                               Width="24" TextAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </StackPanel>
+
+                            <CheckBox Content="Títulos com fonte serifada"
+                                      IsChecked="{Binding FonteSerifada, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ===== Publicação ===== -->
+                    <Border Classes="bento" Padding="20,16" DataContext="{Binding Formulario}" x:DataType="vm:FormularioPrecificacaoViewModel">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="Publicação" Classes="tituloSecao" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="Onde o formulário fica no ar. Dois jeitos: um endereço pronto sob o domínio do Studio Pluma, ou o domínio que o próprio escritório já tem." />
+                            </StackPanel>
+
+                            <StackPanel Spacing="6">
+                                <RadioButton Content="Endereço do Studio Pluma"
+                                             GroupName="ModoPublicacao"
+                                             IsChecked="{Binding EhPadraoEstudio, Mode=TwoWay}" />
+                                <StackPanel Spacing="2" Width="320" Margin="24,0,0,0"
+                                            IsVisible="{Binding EhPadraoEstudio}">
+                                    <TextBlock Classes="rotulo" Text="SUBDOMÍNIO" />
+                                    <TextBox Classes="linha" Text="{Binding Subdominio, Mode=TwoWay}"
+                                             PlaceholderText="manuperim"
+                                             LostFocus="Subdominio_LostFocus" KeyDown="CampoFormulario_KeyDown" />
+                                    <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               Text="{Binding Subdominio, StringFormat='{}{0}.form.studiopluma.org'}" />
+                                </StackPanel>
+
+                                <RadioButton Content="Domínio próprio do escritório"
+                                             GroupName="ModoPublicacao"
+                                             IsChecked="{Binding EhDominioProprio, Mode=TwoWay}" />
+                                <StackPanel Spacing="2" Width="320" Margin="24,0,0,0"
+                                            IsVisible="{Binding EhDominioProprio}">
+                                    <TextBlock Classes="rotulo" Text="DOMÍNIO" />
+                                    <TextBox Classes="linha" Text="{Binding DominioProprio, Mode=TwoWay}"
+                                             PlaceholderText="orcamento.escritorio.com.br"
+                                             LostFocus="DominioProprio_LostFocus" KeyDown="CampoFormulario_KeyDown" />
+                                    <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,2,0,0"
+                                               IsVisible="{Binding InstrucaoDns, Converter={x:Static conv2:StringConverters.IsNotNullOrEmpty}}"
+                                               Text="{Binding InstrucaoDns, StringFormat='Cadastre no DNS do escritório: {0}'}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Separator />
+
+                            <StackPanel Spacing="4">
+                                <CheckBox Content="Formulário publicado" IsChecked="{Binding Publicado, Mode=TwoWay}" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           IsVisible="{Binding !Publicado}"
+                                           Text="Desmarcado: o link ainda não responde (ou mostra um aviso de &quot;formulário ainda não publicado&quot;)." />
+                                <TextBlock Classes="dica" TextWrapping="Wrap" FontWeight="Medium"
+                                           IsVisible="{Binding LinkPublico, Converter={x:Static conv2:StringConverters.IsNotNullOrEmpty}}"
+                                           Text="{Binding LinkPublico}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ===== Prévia ===== -->
+            <Border Grid.Column="2" Classes="bento" Padding="0">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Grid.Row="0" Padding="20,14" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Linha}">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Prévia" Classes="tituloSecao" />
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       Text="Como o formulário aparece para o cliente final, com o tema de agora." />
+                        </StackPanel>
+                    </Border>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <Border Margin="20" Padding="26"
+                                BorderBrush="{DynamicResource Linha}" BorderThickness="1"
+                                Background="{Binding Formulario.CorFundo, Converter={StaticResource CorHex}}"
+                                CornerRadius="{Binding Formulario.Raio, Converter={StaticResource RaioUniforme}}">
+                            <StackPanel Spacing="18">
+
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="{Binding Formulario.Titulo}" FontSize="21" FontWeight="SemiBold"
+                                               FontFamily="{StaticResource FontTitulo}"
+                                               IsVisible="{Binding Formulario.FonteSerifada}"
+                                               Foreground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Formulario.Titulo}" FontSize="20" FontWeight="SemiBold"
+                                               IsVisible="{Binding Formulario.FonteSerifada, Converter={StaticResource Nao}}"
+                                               Foreground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Formulario.Descricao}" FontSize="13" TextWrapping="Wrap"
+                                               Opacity="0.82"
+                                               Foreground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8">
+                                    <TextBox Classes="campo" PlaceholderText="{Binding Formulario.PlaceholderNome}"
+                                             IsVisible="{Binding Formulario.ClienteNome}"
+                                             BorderBrush="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             Foreground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             PlaceholderForeground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             Background="{Binding Formulario.CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                             CornerRadius="{Binding Formulario.Raio, Converter={StaticResource RaioUniforme}}" />
+                                    <TextBox Classes="campo" PlaceholderText="{Binding Formulario.PlaceholderEmail}"
+                                             IsVisible="{Binding Formulario.ClienteEmail}"
+                                             BorderBrush="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             Foreground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             PlaceholderForeground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             Background="{Binding Formulario.CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                             CornerRadius="{Binding Formulario.Raio, Converter={StaticResource RaioUniforme}}" />
+                                    <TextBox Classes="campo" PlaceholderText="{Binding Formulario.PlaceholderTelefone}"
+                                             IsVisible="{Binding Formulario.ClienteTelefone}"
+                                             BorderBrush="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             Foreground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             PlaceholderForeground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             Background="{Binding Formulario.CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                             CornerRadius="{Binding Formulario.Raio, Converter={StaticResource RaioUniforme}}" />
+                                    <TextBox Classes="campo" PlaceholderText="{Binding Formulario.PlaceholderEndereco}"
+                                             IsVisible="{Binding Formulario.ClienteEndereco}"
+                                             BorderBrush="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             Foreground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             PlaceholderForeground="{Binding Formulario.CorTexto, Converter={StaticResource CorHex}}"
+                                             Background="{Binding Formulario.CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                             CornerRadius="{Binding Formulario.Raio, Converter={StaticResource RaioUniforme}}" />
+                                </StackPanel>
+
+                                <ItemsControl ItemsSource="{Binding Formulario.Blocos}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:BlocoFormularioViewModel">
+                                            <StackPanel Spacing="4" IsVisible="{Binding VisivelNaPrevia}">
+                                                <TextBlock Text="{Binding RotuloPrevia}" FontSize="12.5" FontWeight="Medium"
+                                                           Foreground="{Binding CorTexto, Converter={StaticResource CorHex}}" />
+
+                                                <!-- Lista suspensa: "Selecionar tipo de projeto" e "Lista
+                                                     suspensa" propriamente dita — dropdown de verdade, com as
+                                                     respostas possíveis. É aqui que a pessoa simula a resposta
+                                                     pra testar a condição. -->
+                                                <!-- A lista suspensa em si (o controle fechado) segue o tema do
+                                                     formulário via Background/Foreground normais. O ITEM da
+                                                     lista aberta é outro território — o FluentTheme desenha
+                                                     cada linha com as cores do próprio tema do app, não com o
+                                                     Background/Foreground do ComboBox — por isso o Style local
+                                                     abaixo, que aponta de volta pro ComboBox ($parent) pra
+                                                     pegar as mesmas cores do formulário em vez das do app. -->
+                                                <ComboBox IsVisible="{Binding EhListaSuspensa}" HorizontalAlignment="Stretch"
+                                                          Padding="10,9" CornerRadius="8" PlaceholderText="selecione"
+                                                          ItemsSource="{Binding OpcoesParaCondicao}"
+                                                          Background="{Binding CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                                          Foreground="{Binding CorTexto, Converter={StaticResource CorHex}}"
+                                                          BorderBrush="{Binding CorTexto, Converter={StaticResource CorHex}}"
+                                                          SelectedIndex="{Binding RespostaPreviaSelecionadaIndice, Mode=TwoWay}">
+                                                    <ComboBox.Styles>
+                                                        <Style Selector="ComboBoxItem">
+                                                            <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
+                                                            <Setter Property="Foreground" Value="{Binding $parent[ComboBox].Foreground}" />
+                                                        </Style>
+                                                        <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+                                                            <Setter Property="Background" Value="{Binding $parent[ComboBox].BorderBrush}" />
+                                                        </Style>
+                                                    </ComboBox.Styles>
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:OpcaoCondicaoInfo">
+                                                            <TextBlock Text="{Binding Rotulo}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+
+                                                <!-- Tipo de obra, caixa de seleção e caixa de seleção múltipla
+                                                     (sem imagem): cada opção escrita por extenso, com um
+                                                     quadradinho de marcação do lado — a cor do marcador e da
+                                                     borda seguem o tema do PRÓPRIO formulário (cor de destaque
+                                                     configurada em Tema visual), não o tema do app. -->
+                                                <ItemsControl IsVisible="{Binding EhEscolhaCheckbox}" ItemsSource="{Binding Opcoes}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:OpcaoBlocoViewModel">
+                                                            <ToggleButton Classes="linhaEscolha" IsChecked="{Binding SelecionadaNaPrevia, Mode=TwoWay}">
+                                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                    <Border Width="16" Height="16" CornerRadius="4" BorderThickness="1.5"
+                                                                            Background="{Binding CorMarcador, Converter={StaticResource CorHex}}"
+                                                                            BorderBrush="{Binding CorBordaSelecao, Converter={StaticResource CorHex}}" />
+                                                                    <TextBlock Text="{Binding Rotulo}" FontSize="12.5" VerticalAlignment="Center"
+                                                                               Foreground="{Binding CorTexto, Converter={StaticResource CorHex}}" />
+                                                                </StackPanel>
+                                                            </ToggleButton>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <!-- Caixa de seleção (múltipla ou não) com imagem: grade de
+                                                     blocos quadrados — a imagem preenche o quadrado inteiro
+                                                     (com o canto recortado igual ao do botão), a legenda fica
+                                                     embaixo, FORA da caixa. O quadrado inteiro é o "botão" que
+                                                     marca a opção — borda na cor de destaque do formulário
+                                                     quando marcado, em vez do tema do app. A imagem é lida
+                                                     direto do computador de quem montou o formulário, nunca
+                                                     copiada pro app. -->
+                                                <ItemsControl IsVisible="{Binding EhEscolhaCheckboxImagem}" ItemsSource="{Binding Opcoes}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:OpcaoBlocoViewModel">
+                                                            <StackPanel Spacing="4" Width="84" Margin="0,0,8,8">
+                                                                <ToggleButton Classes="tileImagem" Width="84" Height="84"
+                                                                              Background="{Binding CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                                                              BorderBrush="{Binding CorBordaSelecao, Converter={StaticResource CorHex}}"
+                                                                              IsChecked="{Binding SelecionadaNaPrevia, Mode=TwoWay}">
+                                                                    <Border CornerRadius="8" ClipToBounds="True">
+                                                                        <Image Source="{Binding Imagem, Converter={StaticResource CaminhoParaImagem}}"
+                                                                               Stretch="UniformToFill" />
+                                                                    </Border>
+                                                                </ToggleButton>
+                                                                <TextBlock Text="{Binding Rotulo}" FontSize="11" TextWrapping="Wrap"
+                                                                           TextAlignment="Center"
+                                                                           Foreground="{Binding CorTexto, Converter={StaticResource CorHex}}" />
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+
+                                                <TextBox IsVisible="{Binding EhTextoCurto}" Classes="campo"
+                                                         PlaceholderText="resposta"
+                                                         Background="{Binding CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                                         Foreground="{Binding CorTexto, Converter={StaticResource CorHex}}"
+                                                         PlaceholderForeground="{Binding CorTexto, Converter={StaticResource CorHex}}"
+                                                         CornerRadius="{Binding Raio, Converter={StaticResource RaioUniforme}}"
+                                                         Text="{Binding RespostaPreviaTexto, Mode=TwoWay}" />
+
+                                                <TextBox IsVisible="{Binding EhTextoLongo}" Classes="campo"
+                                                         PlaceholderText="resposta" AcceptsReturn="True" TextWrapping="Wrap"
+                                                         MinHeight="64"
+                                                         Background="{Binding CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                                         Foreground="{Binding CorTexto, Converter={StaticResource CorHex}}"
+                                                         PlaceholderForeground="{Binding CorTexto, Converter={StaticResource CorHex}}"
+                                                         CornerRadius="{Binding Raio, Converter={StaticResource RaioUniforme}, ConverterParameter=15}"
+                                                         Text="{Binding RespostaPreviaTexto, Mode=TwoWay}" />
+
+                                                <!-- Upload de arquivo: escolhe um ou mais arquivos do
+                                                     computador de quem está testando — nada é gravado, é só
+                                                     pra ver como fica. Pra onde os arquivos vão de fato no
+                                                     envio de verdade ainda depende do módulo de arquivos. -->
+                                                <StackPanel IsVisible="{Binding EhArquivo}" Spacing="6">
+                                                    <!-- "ghost" por padrão usa a cor da marca do APP
+                                                         (MarcaVeu) — aqui dentro da prévia o botão precisa
+                                                         seguir a cor de destaque do FORMULÁRIO. A classe extra
+                                                         "destaquePrevia" dá um seletor específico o bastante pra
+                                                         ganhar do Style de "ghost" do Shell.axaml (não dá pra usar
+                                                         "^" fora de um Style aninhado — isso quebrou o build).
+                                                         O Binding direto em CorPrimaria dentro do Setter não
+                                                         pegava o DataContext certo (a cor saía errada, parecida
+                                                         com a de fundo) — por isso o valor passa pelo Tag do
+                                                         botão e o Setter lê de volta via $parent, o mesmo truque
+                                                         já usado no ComboBoxItem da lista suspensa acima. -->
+                                                    <Button Classes="ghost compacto destaquePrevia" Content="+ escolher arquivos"
+                                                            Tag="{Binding CorPrimaria}"
+                                                            Click="EscolherArquivosPrevia_Click">
+                                                        <Button.Styles>
+                                                            <Style Selector="Button.destaquePrevia /template/ ContentPresenter#PART_ContentPresenter">
+                                                                <Setter Property="Background" Value="{Binding $parent[Button].Tag, Converter={StaticResource CorHex}}" />
+                                                            </Style>
+                                                            <Style Selector="Button.destaquePrevia:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                                                                <Setter Property="Background" Value="{Binding $parent[Button].Tag, Converter={StaticResource CorHex}}" />
+                                                            </Style>
+                                                        </Button.Styles>
+                                                    </Button>
+                                                    <ItemsControl ItemsSource="{Binding ArquivosPreviaSelecionados}" Tag="{Binding}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><StackPanel Spacing="2" /></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="sys:String">
+                                                                <Grid ColumnDefinitions="*,Auto">
+                                                                    <TextBlock Grid.Column="0" Text="{Binding Converter={StaticResource NomeDoArquivo}}"
+                                                                               FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                               Foreground="{DynamicResource Texto3}" />
+                                                                    <Button Grid.Column="1" Classes="apagarColuna"
+                                                                            Tag="{Binding $parent[ItemsControl].Tag}"
+                                                                            ToolTip.Tip="Remover"
+                                                                            Click="RemoverArquivoPrevia_Click">
+                                                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                                    </Button>
+                                                                </Grid>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+
+                                                <!-- Tamanho do projeto: o campo de verdade depende da estratégia
+                                                     configurada em Financeiro › Precificação para o tipo escolhido
+                                                     acima na prévia — área direta, composição de ambientes ou o
+                                                     slider. Sem tipo escolhido ainda, só um aviso. -->
+                                                <StackPanel IsVisible="{Binding EhTamanhoDoProjeto}" Spacing="6">
+                                                    <TextBlock IsVisible="{Binding SemTipoProjetoNaPrevia}"
+                                                               Text="escolha um tipo de projeto acima para ver este campo"
+                                                               FontSize="11" FontStyle="Italic"
+                                                               Foreground="{DynamicResource Texto3}" />
+
+                                                    <TextBox IsVisible="{Binding MostraAreaDiretaPrevia}" Classes="campo"
+                                                             PlaceholderText="área em m²"
+                                                             Background="{Binding CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                                             Foreground="{Binding CorTexto, Converter={StaticResource CorHex}}"
+                                                             PlaceholderForeground="{Binding CorTexto, Converter={StaticResource CorHex}}"
+                                                             CornerRadius="{Binding Raio, Converter={StaticResource RaioUniforme}}"
+                                                             Text="{Binding RespostaPreviaTexto, Mode=TwoWay}" />
+
+                                                    <StackPanel IsVisible="{Binding MostraSliderPrevia}" Spacing="4">
+                                                        <!-- O Slider padrão do FluentTheme se pinta com o
+                                                             SystemAccentColor (a marca do APP, sobrescrita em
+                                                             App.axaml) — aqui na prévia ele precisa seguir a cor
+                                                             de destaque do FORMULÁRIO. Os nomes de partes do
+                                                             template (PART_DecreaseButton / Thumb) são os do
+                                                             tema Fluent do Avalonia; se não pegarem 100% (o tema
+                                                             pode ter mudado de nome entre versões), me avise com
+                                                             um print que eu ajusto. -->
+                                                        <Slider Minimum="20" Maximum="400" TickFrequency="10"
+                                                                IsSnapToTickEnabled="True"
+                                                                Classes="destaquePrevia"
+                                                                Tag="{Binding CorPrimaria}"
+                                                                Value="{Binding RespostaPreviaSlider, Mode=TwoWay}">
+                                                            <!-- Mesmo motivo do botão de upload logo acima: o
+                                                                 Binding direto em CorPrimaria dentro do Setter não
+                                                                 pegava o DataContext certo, então o valor passa
+                                                                 pelo Tag do slider e o Setter lê de volta via
+                                                                 $parent. -->
+                                                            <Slider.Styles>
+                                                                <Style Selector="Slider.destaquePrevia /template/ RepeatButton#PART_DecreaseButton">
+                                                                    <Setter Property="Background" Value="{Binding $parent[Slider].Tag, Converter={StaticResource CorHex}}" />
+                                                                </Style>
+                                                                <Style Selector="Slider.destaquePrevia /template/ Thumb">
+                                                                    <Setter Property="Background" Value="{Binding $parent[Slider].Tag, Converter={StaticResource CorHex}}" />
+                                                                </Style>
+                                                                <Style Selector="Slider.destaquePrevia:pointerover /template/ Thumb">
+                                                                    <Setter Property="Background" Value="{Binding $parent[Slider].Tag, Converter={StaticResource CorHex}}" />
+                                                                </Style>
+                                                                <Style Selector="Slider.destaquePrevia:pressed /template/ Thumb">
+                                                                    <Setter Property="Background" Value="{Binding $parent[Slider].Tag, Converter={StaticResource CorHex}}" />
+                                                                </Style>
+                                                            </Slider.Styles>
+                                                        </Slider>
+                                                        <TextBlock FontSize="11" Foreground="{DynamicResource Texto3}"
+                                                                   Text="{Binding RespostaPreviaSlider, StringFormat={}{0:0} m²}" />
+                                                    </StackPanel>
+
+                                                    <StackPanel IsVisible="{Binding MostraAmbientesPrevia}" Spacing="4">
+                                                        <ItemsControl ItemsSource="{Binding AmbientesPrevia}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate><StackPanel Spacing="4" /></ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:AmbientePreviaViewModel">
+                                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                                        <TextBlock Grid.Column="0" Text="{Binding Nome}"
+                                                                                   FontSize="11.5" VerticalAlignment="Center" />
+                                                                        <TextBox Grid.Column="1" Classes="campo" Width="56"
+                                                                                 Background="{Binding CorFundo, Converter={StaticResource CorFundoEscurecida}}"
+                                                                                 CornerRadius="{Binding Raio, Converter={StaticResource RaioUniforme}}"
+                                                                                 Text="{Binding QuantidadeTexto, Mode=TwoWay}" />
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <TextBlock Text="{Binding TextoCondicao}" IsVisible="{Binding Condicional}"
+                                                           FontSize="10.5" FontStyle="Italic" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource Texto3}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Button Content="Enviar" HorizontalAlignment="Left" Padding="20,10"
+                                        CornerRadius="{Binding Formulario.Raio, Converter={StaticResource RaioUniforme}}"
+                                        Background="{Binding Formulario.CorPrimaria, Converter={StaticResource CorHex}}"
+                                        Foreground="White" BorderThickness="0" />
+
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+        </Grid>
+    </DockPanel>
+</UserControl>

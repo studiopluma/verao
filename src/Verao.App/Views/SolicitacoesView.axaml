@@ -1,0 +1,106 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="Verao.App.Views.SolicitacoesView"
+             x:DataType="vm:SolicitacoesViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- ===== Cabeçalho ===== -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Solicitações" Classes="tituloModulo" />
+                    <TextBlock Text="{Binding Subtitulo}"
+                               FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource SobreMarcaFraca}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Classes="eyebrow" Text="CORREÇÃO DE HORÁRIO"
+                               Foreground="{DynamicResource SobreMarcaFraca}" HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding Resumo}" Classes="algarismo" FontSize="20" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Top" Classes="dica" Margin="4,0,18,10" TextWrapping="Wrap"
+                   Text="{Binding Recado}" />
+
+        <!-- ===== Lista ===== -->
+        <Panel>
+
+            <Border Classes="bento" Margin="0,0,18,18" Padding="40" VerticalAlignment="Top"
+                    IsVisible="{Binding NaoTemItens}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nenhum pedido por aqui" Classes="tituloSecao" HorizontalAlignment="Center" />
+                    <TextBlock Text="{Binding DicaDaListaVazia}" TextWrapping="Wrap" TextAlignment="Center"
+                               FontSize="12.5" HorizontalAlignment="Center" MaxWidth="520"
+                               Foreground="{DynamicResource Texto2}" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding TemItens}">
+                <ItemsControl ItemsSource="{Binding Itens}" Margin="0,0,18,18">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SolicitacaoItem">
+                            <Border Classes="bento" Padding="20,16">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="18">
+
+                                    <StackPanel Grid.Column="0" Spacing="6">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock Text="{Binding Solicitante}" FontWeight="SemiBold" FontSize="13.5" />
+                                            <TextBlock Text="{Binding Codigo}" Classes="dica" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Tarefa}" FontSize="13.5" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+
+                                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="2">
+                                            <TextBlock Grid.Row="0" Grid.Column="0" Classes="rotulo" Text="TINHA" />
+                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding De}" FontSize="13"
+                                                       Foreground="{DynamicResource Texto2}" />
+                                            <TextBlock Grid.Row="1" Grid.Column="0" Classes="rotulo" Text="PEDE" />
+                                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Para}" FontSize="13"
+                                                       FontWeight="SemiBold" />
+                                        </Grid>
+
+                                        <TextBlock Text="{Binding Motivo}" IsVisible="{Binding TemMotivo}"
+                                                   TextWrapping="Wrap" FontSize="12.5"
+                                                   Foreground="{DynamicResource Texto2}" />
+
+                                        <TextBlock Classes="dica" Text="{Binding PedidoEm}" />
+                                        <TextBlock Classes="dica" Text="{Binding Decisao}" IsVisible="{Binding TemDecisao}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center"
+                                                HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding SituacaoTexto}" Classes="eyebrow"
+                                                   HorizontalAlignment="Right" />
+
+                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding PodeDecidir}">
+                                            <Button Classes="primario" Content="Aprovar"
+                                                    Command="{Binding $parent[UserControl].((vm:SolicitacoesViewModel)DataContext).AprovarCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Classes="secundario" Content="Recusar"
+                                                    Command="{Binding $parent[UserControl].((vm:SolicitacoesViewModel)DataContext).RecusarCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,295 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="900"
+             x:Class="Verao.App.Views.CustoFixoView"
+             x:DataType="vm:CustoFixoViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- Cabeçalho — fixo no topo mesmo com rolagem, mesma altura e fonte
+             dos cabeçalhos de módulo (Tempo, Projetos): título à esquerda,
+             o número que mais importa à direita, os dois centralizados na
+             mesma linha para não desalinhar pelo topo. -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Custo Fixo Inicial" Classes="tituloModulo" />
+                    <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource SobreMarcaFraca}"
+                               Text="O custo para alçar voo em qualquer projeto, já com a margem aplicada." />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Classes="eyebrow" Text="PISO DE VENDA"
+                               Foreground="{DynamicResource SobreMarcaFraca}"
+                               HorizontalAlignment="Right" />
+                    <TextBlock Text="{Binding PisoDeVendaTexto}" Classes="algarismo"
+                               FontSize="34" FontWeight="Bold"
+                               HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14" Margin="0,0,18,18">
+
+                <!-- Os seis números que compõem o Piso — fora do cabeçalho fixo,
+                     que só existe para o título e o resultado final. -->
+                <Border Classes="bento" Padding="20,16">
+                    <WrapPanel Orientation="Horizontal">
+                        <StackPanel Spacing="2" Width="180" Margin="0,0,12,10">
+                            <TextBlock Classes="rotulo" Text="CUSTO TOTAL MENSAL" />
+                            <TextBlock Text="{Binding CustoTotalMensalTexto}" FontSize="13.5" />
+                        </StackPanel>
+                        <StackPanel Spacing="2" Width="180" Margin="0,0,12,10">
+                            <TextBlock Classes="rotulo" Text="HORAS PRODUTIVAS" />
+                            <TextBlock Text="{Binding HorasProdutivasTexto}" FontSize="13.5" />
+                        </StackPanel>
+                        <StackPanel Spacing="2" Width="180" Margin="0,0,12,10">
+                            <TextBlock Classes="rotulo" Text="VHT" />
+                            <TextBlock Text="{Binding VhtTexto}" FontSize="13.5" />
+                        </StackPanel>
+                        <StackPanel Spacing="2" Width="180" Margin="0,0,12,0">
+                            <TextBlock Classes="rotulo" Text="HORAS DE PEDÁGIO" />
+                            <TextBlock Text="{Binding HorasPedagioTexto}" FontSize="13.5" />
+                        </StackPanel>
+                        <StackPanel Spacing="2" Width="180" Margin="0,0,12,0">
+                            <TextBlock Classes="rotulo" Text="CUSTO SECO" />
+                            <TextBlock Text="{Binding CustoSecoTexto}" FontSize="13.5" />
+                        </StackPanel>
+                        <StackPanel Spacing="2" Width="160" Margin="0,0,12,10">
+                            <TextBlock Classes="rotulo" Text="MARKUP"
+                                       ToolTip.Tip="Índice aplicado sobre o custo seco para definir o piso de venda." />
+                            <TextBox Classes="linha" Width="80" FontSize="13.5"
+                                     Padding="0" BorderThickness="0" CornerRadius="0"
+                                     HorizontalAlignment="Left" VerticalContentAlignment="Center"
+                                     Text="{Binding MarkupTexto, Mode=TwoWay}"
+                                     LostFocus="Markup_LostFocus" KeyDown="Markup_KeyDown" />
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       Text="Índice aplicado sobre o custo seco para definir o piso de venda." />
+                        </StackPanel>
+                    </WrapPanel>
+                </Border>
+
+                <!-- Os três passos, um ao lado do outro — cada um cresce com o
+                     conteúdo da própria lista, sem depender da altura do vizinho. -->
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="14">
+
+                    <!-- Passo 1 -->
+                    <Border Grid.Column="0" Classes="bento" Padding="18,16" VerticalAlignment="Top">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="3">
+                                    <TextBlock Text="1. Custos fixos" Classes="tituloSecao" />
+                                    <TextBlock Classes="dica" TextWrapping="Wrap"
+                                               Text="Pró-labore, aluguel, contador, licenças. O que mantém o escritório de portas abertas." />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="ghost" Content="+"
+                                        ToolTip.Tip="Novo custo"
+                                        VerticalAlignment="Top" Command="{Binding NovoCustoCommand}" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding Custos}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CustoFixoLinhaViewModel">
+                                        <Border Classes="bento" Padding="12,10">
+                                            <StackPanel Spacing="6">
+                                                <TextBox Classes="linha"
+                                                         Text="{Binding Descricao, Mode=TwoWay}"
+                                                         LostFocus="CustoDescricao_LostFocus" KeyDown="LinhaCusto_KeyDown" />
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <TextBox Grid.Column="0" Classes="linha"
+                                                             Text="{Binding ValorTexto, Mode=TwoWay}"
+                                                             LostFocus="CustoValor_LostFocus" KeyDown="LinhaCusto_KeyDown" />
+                                                    <Button Grid.Column="1" Classes="apagarColuna"
+                                                            ToolTip.Tip="Excluir" Command="{Binding ExcluirCommand}">
+                                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                    </Button>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Passo 2 -->
+                    <Border Grid.Column="1" Classes="bento" Padding="18,16" VerticalAlignment="Top">
+                        <StackPanel Spacing="12">
+                            <StackPanel Spacing="3">
+                                <TextBlock Text="2. Equipe" Classes="tituloSecao" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="Quem está na Equipe entra aqui sozinho. Jornada, produtividade e remuneração se ajustam nesta tela." />
+                            </StackPanel>
+
+                            <!-- Sem "+" aqui: a lista nasce vazia só enquanto a Equipe
+                                 estiver vazia também. -->
+                            <ItemsControl ItemsSource="{Binding Produtividade}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ProdutividadeLinhaViewModel">
+                                        <Border Classes="bento" Padding="12,10">
+                                            <StackPanel Spacing="8">
+                                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Nome}"
+                                                               FontSize="12.5" FontWeight="Medium"
+                                                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="1" Classes="dica"
+                                                               Text="{Binding HorasProdutivasTexto}"
+                                                               VerticalAlignment="Center" />
+                                                    <!-- Só aparece numa linha que perdeu o vínculo com
+                                                         a Equipe (sobrou de uma saída antiga, ou foi
+                                                         criada solta assim mesmo) — quem tem vínculo
+                                                         se remove saindo da Equipe, não por aqui. -->
+                                                    <Button Grid.Column="2" Classes="apagarColuna"
+                                                            IsVisible="{Binding PodeExcluir}"
+                                                            ToolTip.Tip="Excluir esta linha"
+                                                            Command="{Binding ExcluirCommand}">
+                                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                    </Button>
+                                                </Grid>
+
+                                                <!-- Rótulo permanente acima de cada campo: com
+                                                     o texto do placeholder some assim que a
+                                                     pessoa digita algo, e "70" sozinho não diz
+                                                     de quê. -->
+                                                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                                                    <StackPanel Grid.Column="0" Spacing="2">
+                                                        <TextBlock Classes="rotulo" Text="H/DIA" />
+                                                        <TextBox Classes="linha"
+                                                                 Text="{Binding JornadaTexto, Mode=TwoWay}"
+                                                                 LostFocus="ProdJornada_LostFocus" KeyDown="LinhaProd_KeyDown" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <TextBlock Classes="rotulo" Text="DIAS" />
+                                                        <TextBox Classes="linha"
+                                                                 Text="{Binding DiasTexto, Mode=TwoWay}"
+                                                                 LostFocus="ProdDias_LostFocus" KeyDown="LinhaProd_KeyDown" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Spacing="2">
+                                                        <TextBlock Classes="rotulo" Text="PRODUT. %" />
+                                                        <TextBox Classes="linha"
+                                                                 Text="{Binding ProdutividadeTexto, Mode=TwoWay}"
+                                                                 LostFocus="ProdProdutividade_LostFocus" KeyDown="LinhaProd_KeyDown" />
+                                                    </StackPanel>
+                                                </Grid>
+
+                                                <!-- Remuneração: fixo por mês (pró-labore,
+                                                     salário) ou por hora — o valor de qualquer
+                                                     um dos dois entra no Custo Total Mensal. -->
+                                                <StackPanel Spacing="6">
+                                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                                        <RadioButton Grid.Column="0" Classes="nivel" Content="Fixo/mês"
+                                                                     GroupName="{Binding GrupoRemuneracao}"
+                                                                     IsChecked="{Binding EhFixo, Mode=OneWay}"
+                                                                     Command="{Binding DefinirRemuneracaoCommand}"
+                                                                     CommandParameter="fixo" />
+                                                        <RadioButton Grid.Column="1" Classes="nivel" Content="Por hora"
+                                                                     GroupName="{Binding GrupoRemuneracao}"
+                                                                     IsChecked="{Binding EhPorHora, Mode=OneWay}"
+                                                                     Command="{Binding DefinirRemuneracaoCommand}"
+                                                                     CommandParameter="hora" />
+                                                    </Grid>
+                                                    <TextBox Classes="linha" IsVisible="{Binding EhFixo}"
+                                                             PlaceholderText="valor"
+                                                             Text="{Binding ValorRemuneracaoTexto, Mode=TwoWay}"
+                                                             LostFocus="ProdValorRemuneracao_LostFocus"
+                                                             KeyDown="LinhaProd_KeyDown" />
+
+                                                    <!-- Por hora: dois valores, porque o local muda
+                                                         quanto a hora vale — a pessoa diz qual dos
+                                                         dois valeu ao apertar "Iniciar", na tela de
+                                                         Tempo. -->
+                                                    <StackPanel Spacing="6" IsVisible="{Binding EhPorHora}">
+                                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                                            <StackPanel Grid.Column="0" Spacing="2">
+                                                                <TextBlock Classes="rotulo" Text="REMOTO" />
+                                                                <TextBox Classes="linha"
+                                                                         Text="{Binding ValorRemotoTexto, Mode=TwoWay}"
+                                                                         LostFocus="ProdValorRemoto_LostFocus"
+                                                                         KeyDown="LinhaProd_KeyDown" />
+                                                            </StackPanel>
+                                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                                <TextBlock Classes="rotulo" Text="PRESENCIAL" />
+                                                                <TextBox Classes="linha"
+                                                                         Text="{Binding ValorPresencialTexto, Mode=TwoWay}"
+                                                                         LostFocus="ProdValorPresencial_LostFocus"
+                                                                         KeyDown="LinhaProd_KeyDown" />
+                                                            </StackPanel>
+                                                        </Grid>
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Classes="rotulo" Text="MULTIPLICADOR DA HORA EXTRA"
+                                                                       ToolTip.Tip="Sobre o valor do local que estava valendo na hora — além da jornada do dia. 1 = sem acréscimo." />
+                                                            <TextBox Classes="linha" Width="80" HorizontalAlignment="Left"
+                                                                     Text="{Binding MultiplicadorTexto, Mode=TwoWay}"
+                                                                     LostFocus="ProdMultiplicador_LostFocus"
+                                                                     KeyDown="LinhaProd_KeyDown" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Passo 3 -->
+                    <Border Grid.Column="2" Classes="bento" Padding="18,16" VerticalAlignment="Top">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="3">
+                                    <TextBlock Text="3. Pedágio" Classes="tituloSecao" />
+                                    <TextBlock Classes="dica" TextWrapping="Wrap"
+                                               Text="Briefing, visita técnica, prancha de prefeitura. O que acontece em todo projeto." />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="ghost" Content="+"
+                                        ToolTip.Tip="Nova tarefa"
+                                        VerticalAlignment="Top" Command="{Binding NovoPedagioCommand}" />
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding Pedagio}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PedagioLinhaViewModel">
+                                        <Border Classes="bento" Padding="12,10">
+                                            <StackPanel Spacing="6">
+                                                <TextBox Classes="linha"
+                                                         Text="{Binding Nome, Mode=TwoWay}"
+                                                         LostFocus="PedagioNome_LostFocus" KeyDown="LinhaPedagio_KeyDown" />
+                                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                    <TextBox Grid.Column="0" Classes="linha"
+                                                             PlaceholderText="horas"
+                                                             Text="{Binding HorasTexto, Mode=TwoWay}"
+                                                             LostFocus="PedagioHoras_LostFocus" KeyDown="LinhaPedagio_KeyDown" />
+                                                    <Button Grid.Column="1" Classes="apagarColuna"
+                                                            ToolTip.Tip="Excluir" Command="{Binding ExcluirCommand}">
+                                                        <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                    </Button>
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                </Grid>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

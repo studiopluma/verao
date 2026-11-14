@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Verao.Data;
 using System;
 using System.Globalization;
 
@@ -16,6 +17,17 @@ sealed class Program
         // para instalar, atualizar ou desinstalar, é aqui que ele faz o
         // serviço e encerra — sem nunca chegar na tela.
         Atualizador.Preparar();
+
+        // O registro de erros abre antes de qualquer coisa que possa falhar, e os
+        // erros que ninguém trataria passam a deixar rastro em vez de sumir.
+        Registro.Iniciar();
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            Registro.Erro("não tratado", e.ExceptionObject as Exception ?? new Exception(e.ExceptionObject?.ToString()));
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Registro.Erro("tarefa esquecida", e.Exception);
+            e.SetObserved();
+        };
 
         // Datas e números em português, independente do idioma do Windows.
         var brasil = new CultureInfo("pt-BR");

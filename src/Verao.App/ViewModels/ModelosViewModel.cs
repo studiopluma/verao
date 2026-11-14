@@ -107,6 +107,79 @@ public partial class ModelosViewModel : ViewModelBase
 
     // ------------------------------------------------------------------- lista
 
+    // -------------------------------------------------------- fases (M4)
+
+    /// <summary>Uma opção da caixa "Fase" do template aberto. Id nulo = sem fase.</summary>
+    public sealed record OpcaoDeFase(Guid? Id, string Nome);
+
+    /// <summary>As fases do escritório (grupos de templates), para criar, renomear e apagar.</summary>
+    public ObservableCollection<FaseDoTemplateViewModel> Fases { get; } = [];
+
+    public bool TemFases => Fases.Count > 0;
+
+    /// <summary>"Sem fase" mais as fases, para a caixa de escolha do template aberto.</summary>
+    public ObservableCollection<OpcaoDeFase> OpcoesDeFase { get; } = [];
+
+    private bool _silenciosoFase;
+
+    [ObservableProperty] public partial OpcaoDeFase? FaseDoAberto { get; set; }
+
+    partial void OnFaseDoAbertoChanged(OpcaoDeFase? value)
+    {
+        if (_silenciosoFase || Aberto is not { } m || value is null) return;
+
+        _repo.DefinirGrupoDoModelo(m.Id, value.Id);
+        Recado = value.Id is null
+            ? $"“{m.Nome}” ficou sem fase."
+            : $"“{m.Nome}” agora é da fase “{value.Nome}”.";
+    }
+
+    private void CarregarFases()
+    {
+        var grupos = _repo.ListarGruposDeModelo();
+        var porGrupo = _repo.ModelosPorGrupo();
+
+        Fases.Clear();
+        foreach (var g in grupos)
+            Fases.Add(new FaseDoTemplateViewModel(g, porGrupo.GetValueOrDefault(g.Id)?.Count ?? 0,
+                                                  RenomearFase, ExcluirFase));
+        OnPropertyChanged(nameof(TemFases));
+
+        _silenciosoFase = true;
+        OpcoesDeFase.Clear();
+        OpcoesDeFase.Add(new OpcaoDeFase(null, "Sem fase"));
+        foreach (var g in grupos) OpcoesDeFase.Add(new OpcaoDeFase(g.Id, g.Nome));
+        SelecionarFaseDoAberto();
+        _silenciosoFase = false;
+    }
+
+    private void SelecionarFaseDoAberto()
+    {
+        if (Aberto is not { } m) { FaseDoAberto = null; return; }
+        var grupo = _repo.ObterGrupoDoModelo(m.Id);
+        FaseDoAberto = OpcoesDeFase.FirstOrDefault(o => o.Id == grupo) ?? OpcoesDeFase.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    private void NovaFase()
+    {
+        _repo.CriarGrupoDeModelo("Nova fase");
+        Carregar();
+    }
+
+    private void RenomearFase(Guid id, string nome)
+    {
+        _repo.RenomearGrupoDeModelo(id, nome);
+        Carregar();
+    }
+
+    private void ExcluirFase(Guid id)
+    {
+        _repo.ExcluirGrupoDeModelo(id);
+        Recado = "Fase apagada. Os templates dela não foram apagados: ficaram sem fase.";
+        Carregar();
+    }
+
     public void Carregar()
     {
         Modelos.Clear();
@@ -121,6 +194,7 @@ public partial class ModelosViewModel : ViewModelBase
         }
 
         Total = Modelos.Count;
+        CarregarFases();
 
         // Um modelo aberto que sumiu de outra máquina não pode continuar aberto.
         if (Aberto is { } a && !Modelos.Any(m => m.Id == a.Id))
@@ -140,6 +214,9 @@ public partial class ModelosViewModel : ViewModelBase
     public void Abrir(Guid id)
     {
         Aberto = _repo.ObterModelo(id);
+        _silenciosoFase = true;
+        SelecionarFaseDoAberto();
+        _silenciosoFase = false;
         Gantt.ModeloId = Aberto?.Id;
         NomeAberto = Aberto?.Nome ?? "";
         Visao = VisaoModelo.Lista;
@@ -199,7 +276,6 @@ public partial class ModelosViewModel : ViewModelBase
         if (Aberto is not { } m) return;
 
         var lista = _repo.ListarTarefasDoModelo(m.Id);
-        var porId = lista.ToDictionary(t => t.Id, t => t.Titulo);
 
         // Agrupa na ordem em que as tarefas estão, e não em ordem alfabética:
         // a sequência das etapas é a do trabalho, não a do dicionário.
@@ -219,10 +295,7 @@ public partial class ModelosViewModel : ViewModelBase
 
             foreach (var t in grupo)
             {
-                var tarefa = new ModeloTarefaViewModel(
-                    t, _repo,
-                    t.DependeDe is { } d && porId.TryGetValue(d, out var nome) ? nome : "",
-                    Recarregar);
+                var tarefa = new ModeloTarefaViewModel(t, _repo, lista, Recarregar);
 
                 Tarefas.Add(tarefa);
                 etapa.Tarefas.Add(tarefa);
@@ -333,4 +406,38 @@ public partial class ModelosViewModel : ViewModelBase
         using (var con = banco.Abrir()) Verao.Data.Servidor.EsquemaEspelho.Criar(con);
         return new Repositorio(banco);
     }
+}
+
+
+/// <summary>Uma fase (grupo de templates) na tela Templates: o nome se edita ali e grava ao sair do campo.</summary>
+public sealed partial class FaseDoTemplateViewModel : ViewModelBase
+{
+    private readonly Action<Guid, string> _renomear;
+    private readonly Action<Guid> _excluir;
+    private readonly string _nomeGravado;
+
+    public FaseDoTemplateViewModel(ModeloGrupo grupo, int templates, Action<Guid, string> renomear, Action<Guid> excluir)
+    {
+        Id = grupo.Id;
+        Nome = _nomeGravado = grupo.Nome;
+        Resumo = templates switch { 0 => "nenhum template", 1 => "1 template", _ => $"{templates} templates" };
+        _renomear = renomear;
+        _excluir = excluir;
+    }
+
+    public Guid Id { get; }
+    public string Resumo { get; }
+
+    [ObservableProperty] public partial string Nome { get; set; }
+
+    /// <summary>Chamado ao sair do campo: só grava se mudou e não ficou em branco.</summary>
+    public void ConfirmarNome()
+    {
+        var nome = Nome.Trim();
+        if (nome.Length == 0) { Nome = _nomeGravado; return; }
+        if (nome != _nomeGravado) _renomear(Id, nome);
+    }
+
+    [RelayCommand]
+    private void Excluir() => _excluir(Id);
 }

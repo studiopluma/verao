@@ -40,7 +40,7 @@ public partial class EdicaoTarefaView : UserControl
 
         var confirmou = await AvisoDialog.Perguntar(Janela,
             $"Excluir “{edicao.Titulo}”?",
-            "A tarefa e todos os itens do checklist dela serão removidos. Esta ação não pode ser desfeita.",
+            edicao.TextoDeExclusao(),
             "Excluir");
 
         if (confirmou)

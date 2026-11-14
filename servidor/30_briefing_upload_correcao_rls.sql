@@ -1,0 +1,24 @@
+-- ============================================================================
+--  Correção: upload do Briefing público falhava com "permission denied for
+--  function empresa_do_usuario"
+--
+--  O Storage do Supabase, ao gravar um arquivo, tenta ler de volta a linha
+--  recém-criada para confirmar o envio — essa leitura passa pela política
+--  briefing_arquivos_ler (29_briefing_upload_arquivo.sql), que chama
+--  empresa_do_usuario(). Essa função foi trancada de propósito em
+--  13_fechar_funcoes.sql ("revoke all ... from public"), porque até aqui
+--  nenhuma função de acesso anônimo precisava dela. O upload do Briefing é a
+--  primeira: o visitante do formulário nem chega a saber se a pasta é a
+--  certa — a chamada já erra antes disso, por falta de permissão de executar.
+--
+--  A saída é a mesma já usada para formulario_publico_por_dominio e
+--  enviar_resposta_briefing: abrir uma fresta só para "anon" chamar a
+--  função, sem devolver acesso a mais nada. Para quem não está logado,
+--  empresa_do_usuario() sempre devolve vazio (ela olha perfil pelo usuário
+--  autenticado, e visitante não tem um) — então a política continua
+--  recusando a leitura para ele, só que agora sem travar com erro.
+--
+--  Rode depois do 29_briefing_upload_arquivo.sql. Pode rodar mais de uma vez.
+-- ============================================================================
+
+grant execute on function empresa_do_usuario() to anon;

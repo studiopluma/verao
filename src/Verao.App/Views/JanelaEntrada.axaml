@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Verao.App.ViewModels"
+        xmlns:tema="using:Verao.App.Tema"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="460" d:DesignHeight="620"
@@ -38,12 +39,9 @@
 
                 <!-- ===== Marca ===== -->
                 <StackPanel Grid.Row="0" Spacing="14" Margin="0,6,0,22">
-                    <Border Classes="bento accent"
-                            Width="62" Height="62" CornerRadius="20" Padding="0"
-                            HorizontalAlignment="Left">
-                        <TextBlock Text="Verão" FontSize="18" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <!-- A logo desenhada por código (ver LogoVerao): vai sobre o fundo da
+                         janela, nunca sobre o terracota da marca. -->
+                    <tema:LogoVerao Width="72" Height="72" HorizontalAlignment="Left" />
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Binding Titulo}" Classes="tituloModulo"
@@ -54,8 +52,56 @@
                     </StackPanel>
                 </StackPanel>
 
+                <!-- ===== Abrindo o aplicativo =====
+                     Os mesmos três passos que a abertura percorre de verdade
+                     (App.AbrirJanelaPrincipalAsync). A barra anda por etapa. -->
+                <StackPanel Grid.Row="1" Spacing="14" VerticalAlignment="Top"
+                            IsVisible="{Binding Abrindo}">
+                    <Border Classes="bento" Padding="24,22">
+                        <StackPanel Spacing="14">
+                            <ProgressBar Minimum="0" Maximum="100" Height="6" CornerRadius="3"
+                                         Value="{Binding ProgressoDaAbertura}"
+                                         Foreground="{DynamicResource Marca}"
+                                         Background="{DynamicResource Linha}" />
+
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="✓" Width="16" TextAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource Bom}"
+                                           IsVisible="{Binding Etapa0Feita}" />
+                                <TextBlock Text="●" Width="16" TextAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource Marca}"
+                                           IsVisible="{Binding Etapa0Agora}" />
+                                <TextBlock Text="Conferindo a sua conta" FontSize="13"
+                                           Foreground="{DynamicResource Texto}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="✓" Width="16" TextAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource Bom}"
+                                           IsVisible="{Binding Etapa1Feita}" />
+                                <TextBlock Text="●" Width="16" TextAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource Marca}"
+                                           IsVisible="{Binding Etapa1Agora}" />
+                                <TextBlock Text="○" Width="16" TextAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource Texto3}"
+                                           IsVisible="{Binding Etapa1Espera}" />
+                                <TextBlock Text="Trazendo os dados do escritório" FontSize="13"
+                                           Foreground="{DynamicResource Texto}" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="●" Width="16" TextAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource Marca}"
+                                           IsVisible="{Binding Etapa2Agora}" />
+                                <TextBlock Text="○" Width="16" TextAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource Texto3}"
+                                           IsVisible="{Binding Etapa2Espera}" />
+                                <TextBlock Text="Abrindo as telas" FontSize="13"
+                                           Foreground="{DynamicResource Texto}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Se a internet estiver lenta, isto pode levar alguns segundos a mais."
+                               FontSize="11" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Texto3}" />
+                </StackPanel>
+
                 <!-- ===== Formulário ===== -->
-                <Border Grid.Row="1" Classes="bento" Padding="24,22">
+                <Border Grid.Row="1" Classes="bento" Padding="24,22"
+                        IsVisible="{Binding MostrandoFormulario}">
                     <DockPanel>
 
                         <!-- Rodapé fica preso embaixo; o miolo respira acima. -->

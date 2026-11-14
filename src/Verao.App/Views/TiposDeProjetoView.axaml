@@ -1,0 +1,210 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="900"
+             x:Class="Verao.App.Views.TiposDeProjetoView"
+             x:DataType="vm:TiposDeProjetoViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- Cabeçalho fixo, mesmo padrão dos outros módulos (ver Custo Fixo,
+             Tempo): título à esquerda, sem número de destaque à direita —
+             aqui não há um total único, são duas coisas (catálogo e
+             formulário) lado a lado. -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Precificação" Classes="tituloModulo" />
+                <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Foreground="{DynamicResource SobreMarcaFraca}"
+                           Text="O catálogo de tipos de projeto e as regras de preço que alimentam o formulário público — o resto dele fica em Clientes › Briefing." />
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14" Margin="0,0,18,18">
+
+                <!-- ===== Catálogo de tipos de projeto ===== -->
+                <Border Classes="bento" Padding="20,16">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Grid.Column="0" Spacing="3">
+                                <TextBlock Text="Catálogo de tipos de projeto" Classes="tituloSecao" />
+                                <TextBlock Classes="dica" TextWrapping="Wrap"
+                                           Text="O fator m²/hora alimenta o Custo Fixo interno. O preço por m², a estratégia de área e os ambientes alimentam o formulário público de orçamento." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6" HorizontalAlignment="Right">
+                                <Button Classes="ghost" Content="+ tipo de projeto"
+                                        HorizontalAlignment="Right" Command="{Binding NovoTipoCommand}" />
+                                <StackPanel Spacing="4" HorizontalAlignment="Right"
+                                            IsVisible="{Binding PodeRecalcularPrecos}">
+                                    <TextBlock Classes="dica" HorizontalAlignment="Right"
+                                               Text="{Binding PisoDeVendaVigenteTexto, StringFormat='Piso de Venda vigente: {0}'}" />
+                                    <Button Classes="secundario compacto" Content="recalcular preços"
+                                            HorizontalAlignment="Right" Command="{Binding RecalcularPrecosCommand}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Classes="bento" Padding="40" IsVisible="{Binding !TemTipos}">
+                            <StackPanel Spacing="8" HorizontalAlignment="Center">
+                                <TextBlock Text="Nenhum tipo de projeto cadastrado" Classes="tituloSecao"
+                                           HorizontalAlignment="Center" />
+                                <TextBlock Text="Use “+ tipo de projeto” para cadastrar o primeiro."
+                                           FontSize="12.5" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource Texto2}" />
+                            </StackPanel>
+                        </Border>
+
+                        <ItemsControl ItemsSource="{Binding Tipos}" IsVisible="{Binding TemTipos}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TipoProjetoLinhaViewModel">
+                                    <Border Classes="bento" Padding="16">
+                                        <StackPanel Spacing="10">
+
+                                            <Grid ColumnDefinitions="2*,1*,Auto" ColumnSpacing="14">
+                                                <StackPanel Grid.Column="0" Spacing="4">
+                                                    <TextBlock Classes="rotulo" Text="NOME" />
+                                                    <TextBox Classes="linha" Text="{Binding Nome, Mode=TwoWay}"
+                                                             LostFocus="Nome_LostFocus" KeyDown="Campo_KeyDown" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Spacing="4">
+                                                    <TextBlock Classes="rotulo" Text="FATOR M²/HORA" />
+                                                    <TextBox Classes="linha" Text="{Binding FatorTexto, Mode=TwoWay}"
+                                                             LostFocus="Fator_LostFocus" KeyDown="Campo_KeyDown" />
+                                                </StackPanel>
+
+                                                <Button Grid.Column="2" Classes="apagarColuna" VerticalAlignment="Bottom"
+                                                        ToolTip.Tip="Excluir tipo de projeto" Click="Excluir_Click">
+                                                    <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                </Button>
+                                            </Grid>
+
+                                            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding TemSugestao}">
+                                                <TextBlock Grid.Column="0" Classes="dica" TextWrapping="Wrap"
+                                                           Text="{Binding SugestaoTexto}"
+                                                           VerticalAlignment="Center" />
+                                                <Button Grid.Column="1" Classes="secundario compacto"
+                                                        Content="Aplicar sugestão"
+                                                        Command="{Binding AplicarSugestaoCommand}" />
+                                            </Grid>
+
+                                            <Button Classes="ghost compacto" HorizontalAlignment="Left"
+                                                    Content="recalcular sugestão"
+                                                    Command="{Binding RecalcularSugestaoCommand}" />
+
+                                            <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Linha}"
+                                                    Margin="0,2,0,0" Padding="0,10,0,0">
+                                                <StackPanel Spacing="10">
+
+                                                    <TextBlock Classes="dica" FontWeight="Medium"
+                                                               Text="Formulário público" />
+
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Classes="rotulo" Text="PREÇO POR M² (FORMULÁRIO PÚBLICO)" />
+                                                        <TextBlock Classes="linha" Text="{Binding PrecoPorM2Texto}" />
+                                                        <TextBlock Classes="dica" TextWrapping="Wrap"
+                                                                   Text="Calculado automaticamente (VHT × Markup ÷ Fator m²/hora) — só muda quando um administrador recalcula preços." />
+                                                    </StackPanel>
+
+                                                    <StackPanel Spacing="6">
+                                                        <TextBlock Classes="rotulo" Text="COMO CALCULAR A ÁREA" />
+                                                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                                                            <RadioButton Grid.Column="0" Classes="nivel" Content="Área direta"
+                                                                         GroupName="{Binding GrupoEstrategia}"
+                                                                         IsChecked="{Binding EhAreaDireta, Mode=OneWay}"
+                                                                         Command="{Binding DefinirEstrategiaCommand}"
+                                                                         CommandParameter="area" />
+                                                            <RadioButton Grid.Column="1" Classes="nivel" Content="Composição de ambientes"
+                                                                         GroupName="{Binding GrupoEstrategia}"
+                                                                         IsChecked="{Binding EhComposicaoDeAmbientes, Mode=OneWay}"
+                                                                         Command="{Binding DefinirEstrategiaCommand}"
+                                                                         CommandParameter="rooms" />
+                                                            <RadioButton Grid.Column="2" Classes="nivel" Content="Slider de área média"
+                                                                         GroupName="{Binding GrupoEstrategia}"
+                                                                         IsChecked="{Binding EhSlider, Mode=OneWay}"
+                                                                         Command="{Binding DefinirEstrategiaCommand}"
+                                                                         CommandParameter="slider" />
+                                                        </Grid>
+                                                    </StackPanel>
+
+                                                    <StackPanel Spacing="2" IsVisible="{Binding EhAreaDireta}">
+                                                        <TextBlock Classes="rotulo" Text="ÁREA PADRÃO (M²)" />
+                                                        <TextBox Classes="linha" Width="120" HorizontalAlignment="Left"
+                                                                 Text="{Binding AreaDiretaTexto, Mode=TwoWay}"
+                                                                 LostFocus="AreaDireta_LostFocus" KeyDown="Campo_KeyDown" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Spacing="2" IsVisible="{Binding EhSlider}">
+                                                        <TextBlock Classes="rotulo" Text="ÁREA MÉDIA DO SLIDER (M²)" />
+                                                        <TextBox Classes="linha" Width="120" HorizontalAlignment="Left"
+                                                                 Text="{Binding AreaSliderTexto, Mode=TwoWay}"
+                                                                 LostFocus="AreaSlider_LostFocus" KeyDown="Campo_KeyDown" />
+                                                    </StackPanel>
+
+                                                    <StackPanel Spacing="8" IsVisible="{Binding UsaAmbientes}">
+                                                        <Grid ColumnDefinitions="*,Auto">
+                                                            <TextBlock Grid.Column="0" Classes="rotulo" Text="AMBIENTES"
+                                                                       VerticalAlignment="Center" />
+                                                            <Button Grid.Column="1" Classes="ghost compacto" Content="+ ambiente"
+                                                                    Command="{Binding NovoAmbienteCommand}" />
+                                                        </Grid>
+
+                                                        <ItemsControl ItemsSource="{Binding Ambientes}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="vm:AmbienteLinhaViewModel">
+                                                                    <Grid ColumnDefinitions="2*,1*,Auto" ColumnSpacing="6">
+                                                                        <TextBox Grid.Column="0" Classes="linha"
+                                                                                 Text="{Binding Nome, Mode=TwoWay}"
+                                                                                 LostFocus="AmbienteNome_LostFocus" KeyDown="Ambiente_KeyDown" />
+                                                                        <TextBox Grid.Column="1" Classes="linha"
+                                                                                 PlaceholderText="área m²"
+                                                                                 Text="{Binding AreaTexto, Mode=TwoWay}"
+                                                                                 LostFocus="AmbienteArea_LostFocus" KeyDown="Ambiente_KeyDown" />
+                                                                        <Button Grid.Column="2" Classes="apagarColuna"
+                                                                                ToolTip.Tip="Excluir ambiente"
+                                                                                Command="{Binding ExcluirCommand}">
+                                                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                                        </Button>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+
+                                                    <StackPanel Spacing="6">
+                                                        <CheckBox Content="Aceita múltiplas tipologias"
+                                                                  IsChecked="{Binding MultiplasTipologias, Mode=TwoWay}" />
+                                                        <StackPanel Spacing="2" IsVisible="{Binding MultiplasTipologias}"
+                                                                    Margin="24,0,0,0">
+                                                            <TextBlock Classes="rotulo" Text="QUANTIDADE DE TIPOLOGIAS" />
+                                                            <TextBox Classes="linha" Width="80" HorizontalAlignment="Left"
+                                                                     Text="{Binding QuantidadeTipologiasTexto, Mode=TwoWay}"
+                                                                     LostFocus="QuantidadeTipologias_LostFocus" KeyDown="Campo_KeyDown" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+
+                                                </StackPanel>
+                                            </Border>
+
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

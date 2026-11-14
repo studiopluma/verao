@@ -43,8 +43,9 @@ public static class ChaveDoEspelho
             if (File.Exists(caminho))
                 return Decifrar(File.ReadAllBytes(caminho));
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("ChaveDoEspelho", ex_);
             // Chave de outra máquina, de outro usuário, ou corrompida. Não dá
             // para recuperar, e não precisa: o espelho é cópia do servidor.
             // Apagar os dois faz o aplicativo montar tudo de novo, com chave
@@ -59,8 +60,9 @@ public static class ChaveDoEspelho
             File.WriteAllBytes(caminho, Cifrar(nova));
             return nova;
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("ChaveDoEspelho", ex_);
             return null;
         }
     }

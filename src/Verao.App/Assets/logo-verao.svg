@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Camada_1" data-name="Camada 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 160 160">
+  <defs>
+    <style>
+      .cls-1 {
+        filter: url(#drop-shadow-2);
+      }
+
+      .cls-2 {
+        fill: #e1a55d;
+        stroke-miterlimit: 10;
+        stroke-width: 5px;
+      }
+
+      .cls-2, .cls-3 {
+        stroke: #af5141;
+      }
+
+      .cls-3 {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 6px;
+      }
+
+      .cls-4 {
+        filter: url(#drop-shadow-1);
+      }
+    </style>
+    <filter id="drop-shadow-1" x="30" y="29" width="139" height="115" filterUnits="userSpaceOnUse">
+      <feOffset dx="-2" dy="2"/>
+      <feGaussianBlur result="blur" stdDeviation="4"/>
+      <feFlood flood-color="#000" flood-opacity=".59"/>
+      <feComposite in2="blur" operator="in"/>
+      <feComposite in="SourceGraphic"/>
+    </filter>
+    <filter id="drop-shadow-2" x="42" y="38" width="120" height="95" filterUnits="userSpaceOnUse">
+      <feOffset dx="10" dy="5"/>
+      <feGaussianBlur result="blur-2" stdDeviation="4"/>
+      <feFlood flood-color="#000" flood-opacity=".3"/>
+      <feComposite in2="blur-2" operator="in"/>
+      <feComposite in="SourceGraphic"/>
+    </filter>
+  </defs>
+  <circle class="cls-2" cx="74.49" cy="80" r="50.84"/>
+  <g class="cls-4">
+    <g class="cls-1">
+      <path class="cls-3" d="M136.35,48.73c-.52-.03-1.03-.06-1.55-.07-6.08-.2-11.99.53-17.59,2.07-23.57,6.48-41.56,27.27-43.31,53.03-.19,2.84-.18,5.65.03,8.4"/>
+      <path class="cls-3" d="M47.14,82.12c15.52,1.05,27.26,14.49,26.21,30.01"/>
+    </g>
+  </g>
+</svg>

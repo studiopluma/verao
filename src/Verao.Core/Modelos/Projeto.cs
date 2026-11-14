@@ -28,6 +28,27 @@ public sealed class Projeto
 
     public DateTime CriadoEm { get; set; } = DateTime.Now;
 
+    /// <summary>
+    /// Tipo do projeto para fins de precificação — liga ao fator m²/hora que
+    /// converte o Valor da Hora Técnica em valor por metro quadrado. Sem
+    /// tipo, o projeto não entra na conta do financeiro nem na recalibração
+    /// do fator.
+    /// </summary>
+    public Guid? TipoProjetoId { get; set; }
+
+    /// <summary>
+    /// Área construída em m². Começa com a estimativa usada para orçar e
+    /// pode ser corrigida a qualquer momento — o uso esperado é corrigir
+    /// para a área real quando o projeto é dado como concluído, para que a
+    /// recalibração do fator meça produtividade de verdade, não a estimativa
+    /// inicial.
+    /// </summary>
+    public double? AreaConstruida { get; set; }
+
+    /// <summary>Id da pasta deste projeto no Google Drive, quando já criada
+    /// — ver servidor/28_pasta_drive_projeto.sql.</summary>
+    public string? PastaDriveId { get; set; }
+
     /// <summary>Aparece nas listas de escolha e no quadro.</summary>
     public bool Visivel => Situacao != SituacaoProjeto.Arquivado;
 

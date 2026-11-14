@@ -198,6 +198,31 @@ toa — nunca um dado alheio na tela.
 O ciclo de cinco minutos **não pode ser removido**: conexão caída não avisa que
 caiu.
 
+**O ciclo faz uma pergunta, não vinte e seis.** Antes, cada volta consultava
+cada tabela (`atualizado_em=gte…`) e as remoções: 26 pedidos, quase sempre
+vazios, que sozinhos passavam de 570 por hora no escritório e estouraram a cota
+de logs do plano gratuito. Agora `Espelho.PlanejarBuscaAsync` chama a função
+`tabelas_com_mudanca` (`servidor/37_sincronismo_tabelas_com_mudanca.sql`), que
+responde por dentro do servidor quais tabelas mudaram desde o marco, e só essas
+são buscadas. A regra de decisão é `PlanoDeBusca.Decidir`, pura e provada em
+`.previa` (modo `plano`).
+
+Regras que mantêm isto seguro — não as enfraqueça:
+
+- **Toda dúvida vira "buscar tudo"**: função ausente, erro, resposta vazia,
+  tabela que a função não conhece. Gastar pedido é aceitável; pular uma tabela
+  não, porque a tela fica desatualizada sem erro nenhum.
+- **Passada completa a cada hora** (`PlanoDeBusca.PassadaCompletaACada`) mesmo
+  com a pergunta dizendo "nada mudou", e na primeira volta de cada execução. É
+  o seguro: se a pergunta errar para menos, o erro se corrige sozinho.
+- **A função roda como "security invoker"** (padrão). Com "definer" ela
+  falaria de tabelas de outros escritórios.
+- **Tabela nova no sincronismo = uma linha nova na função do SQL.** Esquecer
+  não perde dado (a tabela desconhecida é sempre buscada), só gasta pedidos; o
+  modo `plano` da `.previa` confere que a lista do SQL bate com a do aplicativo.
+- A hora do servidor é lida ANTES da pergunta, para que uma alteração que caia
+  entre a pergunta e a leitura seja pega na volta seguinte.
+
 Três armadilhas já pisadas nesta parte, todas em `Abertura.cs`:
 
 - Uma espera que se renova a cada aviso **nunca termina**. Marque a
@@ -251,6 +276,31 @@ Ao acrescentar uma tabela, ela precisa de: `empresa_id`, RLS ligada, política
 `supabase_realtime`. Falta qualquer uma e ela some do sincronismo em silêncio.
 Veja `servidor/11_modelos.sql` como referência completa.
 
+**A migração do servidor vai antes do aplicativo que a usa.** O espelho manda e
+pede ao servidor exatamente as colunas de `Espelho.Mapa`. Se uma versão nova
+chega a uma máquina antes de o `servidor/NN_*.sql` correspondente ser rodado, o
+servidor recusa a coluna que não conhece e o sincronismo daquela tabela para —
+sem janela de erro, só a tela que não atualiza. Foi o que quase aconteceu com
+`servidor/34_categorias_lancamento.sql` (coluna `categoria_id` em
+`entradas_saidas`) e com `servidor/35_lancamento_previsto.sql` (coluna
+`previsto`), `servidor/41_cor_tarefa_projeto.sql` (coluna `cor` em tarefa e
+projeto) e `servidor/42_cor_membro_pagamento_parcial.sql` (coluna `cor` em
+membro e `parcial_pago` em pagamento_membro), `servidor/43_documentos.sql` e
+`servidor/44_hora_para_semana.sql` (coluna `para_semana` em registro_tempo) 
+`servidor/45_sugestoes.sql` (tabelas `sugestao` e `sugestao_voto`) e
+`servidor/46_bloqueio_lancamento_de_horas.sql` (só regra nova, não muda coluna),
+`servidor/47_bloqueio_horas_fila_atrasada.sql` (corrige o 46) e
+`servidor/48_solicitacao_correcao_tempo.sql` (tabela `solicitacao_tempo`) e
+`servidor/49_solicitacao_tempo_decisao_do_admin.sql` (corrige o 48): rode o
+SQL primeiro, empacote depois.
+
+**Uma exceção, e ela é o contrário:** `servidor/36_horas_sobrevivem_tarefa_concluida.sql`
+deixa a hora ficar sem tarefa (`tarefa_id` nulo) quando se apaga uma tarefa
+concluída. Versão do aplicativo anterior à 0.9.6 não sabe ler hora sem tarefa e
+quebra a tela de Tempo no primeiro registro solto. Por isso aqui o aplicativo
+vai **primeiro** (0.9.6 em todas as máquinas) e o SQL depois. Sem rodar o SQL,
+nada muda e nada quebra: apagar tarefa segue apagando as horas dela.
+
 Dois limites do plano gratuito que já mordem: o projeto **pausa após 7 dias sem
 uso**, e o envio de e-mail nativo é de **2 mensagens por hora** — é por isso que
 o convite é um código copiado, não um link.
@@ -301,6 +351,7 @@ dotnet run                      # a tela de Tempo, nos quatro estados
 dotnet run template             # Templates: vazio, cheio, etapa dobrada, Gantt
 dotnet run cronograma depois    # o Cronograma, para comparar com "antes"
 dotnet run teste                # o cronômetro pelo caminho de verdade
+dotnet run foco                 # a recarga do sincronismo não pode apagar o campo em que se digita; 2 min parado solta o cursor
 ```
 
 O modo `cronograma antes|depois` existe para provar que uma refatoração **não**
@@ -318,9 +369,12 @@ visões alternadas precisam de um `Panel` em volta.
 
 Funcionais: Projetos, Tarefas (Kanban), Contatos, Equipe, Cronograma (Gantt),
 Templates, Tempo, conta e escritório com convite, sincronismo em tempo real com
-bloqueio de edição simultânea.
+bloqueio de edição simultânea, Financeiro (Custo Fixo, Salário, Precificação,
+Entradas/Saídas com gráfico de fluxo de caixa e filtro por mês, período e busca),
+Briefing público com CRM/Acompanhamento (leads, upload de arquivo de verdade),
+Arquivos (pasta local sincronizada pelo Google Drive para Computador).
 
-Planejados, ainda como tela de plano: Documentos, Financeiro, Arquivos.
+Documentos (modelos .docx preenchidos com dados do cliente e do projeto; ver a seção sobre eles).
 
 ### Coisas conhecidas e adiadas
 
@@ -346,6 +400,56 @@ cd C:\Dev\GEA
 Instalar em outra máquina é copiar o `Verao.exe`. O Windows vai avisar que
 protegeu o PC, porque o arquivo não é assinado — é esperado. Ver
 `OneDrive\Verão\Instalar o Verão.txt`, escrito para quem vai receber.
+
+**`publicar.ps1` não é o que vai para o site.** Quem gera o instalador de
+dois cliques e o canal de atualização automática (Velopack) é `empacotar.ps1`:
+
+```powershell
+cd C:\Dev\GEA
+.\empacotar.ps1                # usa a versão do .csproj
+.\empacotar.ps1 -Versao 0.9.2  # ou uma versão específica
+```
+
+Ele escreve em dois lugares, com papéis diferentes:
+
+- **`lancamentos\`** é a área de trabalho do empacotamento, e guarda o
+  histórico inteiro — todo `.nupkg` "full" já gerado desde a primeira versão.
+  Isso não é acúmulo por desleixo: é dali que o `vpk` calcula o delta contra a
+  versão anterior a cada lançamento novo. **Nunca apague nada dessa pasta.**
+- **`publicar-site\`** é gerada do zero a cada chamada, só com o que a versão
+  atual precisa: o `Setup.exe`, o pacote completo e o delta *desta* versão, a
+  página e os manifestos (`RELEASES`, `releases.win.json`) já filtrados para
+  citar só esses arquivos. **É esta pasta, e só ela, que sobe para
+  `https://verao.studiopluma.org`.**
+
+A diferença existe porque `RELEASES`/`releases.win.json` saem do `vpk` listando
+o histórico inteiro (todo full + delta já construído), e subir a pasta
+`lancamentos` inteira jogaria no site, a cada lançamento, mais um pacote de
+~53 MB que ninguém mais baixa — quem está numa versão antiga qualquer sempre
+cai para o pacote completo da versão atual (está em `publicar-site`), então
+só ele e o delta da versão imediatamente anterior precisam estar lá. Subir só
+o `Setup.exe` deixa a página no ar, mas ninguém no aplicativo já instalado
+recebe a atualização — o `Setup.exe` sozinho não é o canal de atualização.
+
+## Arquivos: a raiz local é por escritório, não por máquina
+
+`ArquivosViewModel` lê e escreve direto numa pasta já sincronizada pelo
+Google Drive para Computador (ver o comentário na própria classe). Cada
+máquina escolhe essa pasta uma vez, guardada em
+`%APPDATA%\Verao\arquivos-raiz-<id-do-escritório>.txt` — **um arquivo por
+escritório, não um só**, mesmo padrão de `espelho-<id>.db`
+(`Banco.CaminhoDoEspelho`).
+
+Isso existe porque uma mesma pessoa pode entrar em escritórios diferentes no
+mesmo computador (um freelancer atendendo dois clientes, por exemplo). Com um
+arquivo só, trocar de conta reaproveitava — e sobrescrevia — a pasta que a
+conta anterior tinha escolhido; era só questão de tempo até um arquivo do
+escritório errado ir parar na pasta do outro. `ArquivosViewModel.LerRaizLocal`
+e `DefinirRaizLocal` sempre recebem ou carregam o `empresaId` da sessão atual
+— **nunca "esqueça" esse parâmetro** ao adicionar uma nova tela que precise
+achar essa pasta (`EdicaoProjetoViewModel.CriarPastaDoProjeto` e
+`AcompanhamentoBriefingViewModel.ProcessarLeadsAutomaticamenteAsync` são os
+dois casos de hoje).
 
 ## As cores: uma lista só, e todo contraste medido
 
@@ -416,6 +520,285 @@ As quatro referências que continuam `StaticResource` são de propósito —
 `FontUi`, `AlturaCabecalho` (duas vezes) e o conversor `Menos`. Não são
 cores e não mudam com a hora; deixá-las dinâmicas só custaria assinatura à
 toa.
+
+## As cores de separar coisas: uma lista de vinte, e um número que se guarda
+
+`Verao.Core/Modelos/CoresDoAplicativo.cs` é a lista (nomes e tons de partida)
+usada para distinguir categorias do Financeiro, tarefas e projetos. **Quem
+guarda uma cor guarda um número, nunca o tom**, porque o tom muda com a hora do
+dia — cada uma das vinte é puxada até 3,0 de contraste sobre o fundo de agora
+(`Paleta.cs`, chaves `Cat1` a `Cat20`).
+
+O número quer dizer: `0` ninguém escolheu (a tela usa uma automática, tirada do
+identificador); `1` a `20` a posição na lista; a partir de `0x1000000` uma cor
+personalizada (o bit 24 liga a marca, os 24 de baixo são RGB). Cabe num
+`integer`, e é por isso que `categoria_lancamento.cor`, que já existia, não
+precisou de migração. `CoresDaHora.Pincel` transforma o número no pincel de
+agora; a personalizada passa pela mesma conta de contraste, só na
+luminosidade, e o matiz que a pessoa escolheu não muda.
+
+**A ordem da lista importa.** As dez primeiras são as dez mais distantes entre
+si (o Financeiro usa só elas: `CoresNaPaleta = 10`), e as dez seguintes
+completam as vinte do Tempo. Foram escolhidas por distância de cor (CIELAB) a
+partir do terracota da marca. Em todas as horas do dia as dez primeiras ficam a
+mais de 30 de distância entre si; as vinte, a mais de 18. Trocar a ordem faz
+duas categorias vizinhas ficarem parecidas.
+
+- **Tarefa e projeto têm a coluna `cor`** (`servidor/41_cor_tarefa_projeto.sql`).
+  O SQL preenche o que já existe em sequência, por data de criação; o
+  aplicativo, ao criar, escolhe a cor MENOS usada (`CorMenosUsada` em
+  `RepositorioCores.cs`), então as vinte primeiras nascem todas diferentes.
+  A cor é só uma **etiqueta** no cartão: a pastilha do CÓDIGO do projeto
+  (`TagDeCor`, clicável) leva a cor, e o cartão fica como sempre. **No quadro de
+  tarefas a pastilha leva a cor do PROJETO** (a mesma do cartão dele em Projetos), e
+  trocá-la troca o projeto inteiro; a cor da tarefa, que continua gravada, só aparece
+  na fatia dela na pizza do Tempo. Pintar o
+  cartão inteiro com vinte cores deixaria o quadro com cara de arco-íris. O
+  texto do código é recalculado a cada desenho (`CoresDaHora.TintaSobre`:
+  branco, tom escuro da casa ou preto, o primeiro que der 4,5:1 sobre a cor de
+  agora) — não troque por uma cor de texto fixa, porque com vinte cores sempre
+  haverá uma em que ela não se lê. A cor personalizada vem da mesma roda de
+  cores do Briefing (`ColorView`, dentro de `SeletorDeCor`), e só grava ao
+  apertar "Usar esta cor".
+- **As leituras de tarefa e de projeto não carregam a cor.** Há uma leitura à
+  parte (`CoresDasTarefas`, `CoresDosProjetos`) e uma gravação à parte
+  (`AlterarCorDaTarefa`, `AlterarCorDoProjeto`). `SalvarTarefa` e
+  `SalvarProjeto` não tocam na coluna, de propósito: editar o título não pode
+  devolver a cor a zero.
+- **Quando a coluna nasce num espelho que já existia**, `EsquemaEspelho` recua
+  o marco de leitura para o ano 2000. Sem isso a cor ficaria em zero aqui até a
+  tarefa ser editada por alguém, e a primeira edição local subiria o zero por
+  cima da cor do servidor. O recuo só faz a próxima volta reler tudo (sem apagar
+  nada, e sem mexer no que ainda não subiu).
+- **A pizza do Tempo** mostra até vinte fatias e junta o resto em "Outras
+  tarefas" (cinza): uma vigésima primeira fatia repetiria cor e faria parecer
+  a mesma tarefa. Com mais de vinte tarefas no escritório, repetir cor entre
+  tarefas é inevitável; a pessoa resolve escolhendo outra na etiqueta.
+- **O gráfico de horas** (`GraficoHoras`) tem dois eixos, e é de propósito: o
+  acumulado do mês esmaga a barra de um dia se dividirem a escala. As duas
+  escalas têm o mesmo número de marcas, e a grade vale para as duas. A linha
+  acaba em hoje.
+
+
+## Tempo da equipe, o play, e o salário em partes
+
+**O administrador vê as horas de todos.** `TempoViewModel.EhAdministrador` (vem do
+perfil na sessão) liga o filtro de pessoa: "Todos" ou uma pessoa. Abre nas
+próprias horas, como todo mundo. Isto é uma questão **de tela, e não de
+segurança**: a política de `registro_tempo` no servidor deixa o escritório
+inteiro ler (12_tempo.sql), então as horas de todos já estão no espelho de
+todos. Se um dia for preciso esconder de verdade, é política no servidor — e o
+Salário (que cruza as horas de cada um) precisaria de outra via.
+
+- **Visão de todos** (`VisaoTodos`): a barra de cada dia é a SOMA da equipe,
+  dividida por projeto (cada um na cor dele — `PorDiaEProjeto`), e há uma linha
+  por pessoa, um ponto por dia (`PorPessoa`). Barras e linhas dividem o MESMO
+  eixo (todas são horas por dia); por isso uma linha nunca passa da barra do
+  mesmo dia. Numa pessoa só há barras lisas e **nenhuma linha**; o acumulado do
+  período que existia antes saiu.
+- **Hora alheia: o administrador corrige e exclui** (`PodeMexer`; mudou na 0.9.12,
+  ver "Pedido de correção de horário"). Quem não é administrador só vê as próprias.
+  O ▶ da linha começa uma contagem SUA, copiando tarefa, descrição e local.
+- **Cor da pessoa** (`membro.cor`, as dez primeiras da lista): as iniciais na
+  tela de Equipe são a etiqueta clicável. Pessoa e projeto compartilham as dez
+  primeiras cores, então uma linha pode coincidir com a barra de um projeto; a
+  linha tem um contorno na cor da superfície justamente para não sumir ali.
+
+**O play do quadro** (`TarefasViewModel.AlternarTempo`): só em "A fazer" e "Em
+andamento", identificadas pelo NOME da coluna (o escritório pode criar colunas
+suas, e contar tempo nelas não é o gesto esperado). Em "A fazer" o play move
+para "Em andamento" na hora e inicia a contagem. Há um cronômetro aberto por
+pessoa (`IniciarTempo` fecha o anterior), então apertar play em outra tarefa
+para a primeira. O cartão mostra as iniciais coloridas de quem está contando
+(`ListarContagensEmAndamento`), inclusive o próprio.
+
+**Salário em partes.** O valor a receber passou a ser: o que as horas valem
+desde o último pagamento COMPLETO (`CalcularAReceberDesde`, que não mudou) menos
+`pagamento_membro.parcial_pago`. Pagamento parcial soma a `parcial_pago` e NÃO
+reinicia a data; o completo zera as duas coisas. Tudo passa pelas funções
+`registrar_pagamento_parcial` e `marcar_pagamento_feito` (nunca PATCH direto,
+o mesmo acordo de 22_pagamento_pix.sql). Um "parcial" que cobre tudo o que
+falta é tratado como pagamento completo. Todo pagamento (parcial ou completo)
+vira uma saída em Entradas/Saídas, na categoria "Equipe" se existir — e só
+depois de o servidor aceitar. Como o espelho só recebe a linha nova no próximo
+sincronismo, a tela guarda o parcial recém-registrado (`_parcialRecente`) para
+reler o espelho não devolver o valor de antes.
+
+## Banco de horas MENSAL (hora normal x hora extra) e a meta pessoal da semana
+
+Só importa para quem tem remuneração por hora **e** multiplicador de hora extra acima de 1; com
+multiplicador 1 normal e extra valem o mesmo. A regra mora em `Verao.Core/BancoDeHoras.cs` (pura,
+provada em `.previa`, modo `banco-horas`) e é usada por `CalcularAReceberDesde` (Salário).
+**Era semanal até a 1.0; o dono decidiu que a hora extra só se apura no fim do MÊS.**
+
+- **Meta do mês** = soma da meta de cada semana que toca o mês (jornada × dias de trabalho, menos uma
+  jornada por feriado/folga de `dia_sem_trabalho`), contando só os dias que caem no mês. Horas feitas no
+  mês, em qualquer dia (sábado e domingo entram), são somadas inteiras: dia curto e dia útil sem registro
+  se compensam dentro do mês.
+- **Só com o mês FECHADO (dia 1º do seguinte) as horas acima da meta viram extra.** Quem fechou devendo
+  não recebe extra, e **a dívida não passa para o mês seguinte**. Mês aberto: nenhuma hora é extra.
+- Semana sem NENHUM registro não entra na meta (férias não viram dívida). A semana em que a pessoa
+  começou vale a partir do primeiro dia dela (ou do início do controle do escritório, se for a mesma semana).
+- As extras do mês são atribuídas aos ÚLTIMOS registros do mês (só para saber o valor da hora, presencial
+  ou remoto, onde o acréscimo cai).
+- **Como o Salário paga:** toda hora vale o valor normal NA DATA em que foi feita; o ACRÉSCIMO
+  (`extra × valor × (multiplicador − 1)`) só existe depois do fecho e conta a partir do dia do fecho. É isso
+  que impede uma hora extra de se perder quando um pagamento cai no meio do mês: a hora já foi paga, o
+  acréscimo ainda não existia. Está provado nos casos H3 a H5 de `-- banco-horas`.
+- **O contador de dinheiro ao vivo mostra sempre o valor normal** (`InfoValorHora` só tem o valor da hora):
+  no meio do mês ninguém sabe se esta hora vai virar extra. Não existe mais o selo "HORA EXTRA" nem a
+  pergunta "hora da semana ou extra?" ao parar o cronômetro. A coluna `registro_tempo.para_semana`
+  (SQL 44) continua no servidor e no espelho, sem uso: não a remova sem uma migração.
+- Testes que dependem de dia da semana usam datas fixas, não `DateTime.Today` (o `hoje` é parâmetro).
+
+**A meta pessoal da semana** (caixa "Horas da semana", tela Tempo; `Verao.Core/MetaPessoal.cs`, prova
+`-- meta-pessoal`) é um combinado da pessoa consigo mesma e **não mexe no Salário nem no banco de horas**:
+só o contador usa.
+- Vale só para a semana presente (na segunda seguinte volta à sugerida). Fica em `config`, na chave
+  `meta_semana.<usuario>` = `segunda-feira|horas`, sem tabela nem SQL novos; a segunda-feira guardada junto
+  é o que a faz expirar sozinha. (`config` é do escritório: tecnicamente um colega consegue ler/gravar a
+  chave de outro; não há dado sensível ali.)
+- Sugestão = jornada × dias de trabalho da semana, menos folgas. **Máximo = sugerida + o que a pessoa ficou
+  devendo nas semanas anteriores do MÊS ATUAL** (sobra de uma semana abate a falta de outra, como no banco
+  mensal). Não há teto de hora extra. Pedir mais que o máximo é recusado com recado, sem gravar.
+- Edita-se na própria caixa (Enter ou sair do campo confirma); aceita `36`, `36,5`, `36:30`, `36h30`.
+  Digitar a própria sugestão equivale a voltar à sugerida.
+
+## Lançar hora à mão e corrigir horário: só administrador
+
+(`servidor/46_bloqueio_lancamento_de_horas.sql`, `TempoViewModel.PodeEditarHorarios`.)
+O "+ lançamento" e a correção de **dia, início e fim** são de administrador. Todo mundo
+segue corrigindo a **tarefa, a descrição e o local** (presencial/remoto) das horas, e
+começando e parando o cronômetro. **Excluir hora não foi bloqueado** (não foi pedido).
+
+- **A tela esconde, o servidor recusa.** O gatilho `registro_tempo_proteger` barra, para
+  quem não é administrador: linha de hora já fechada (lançamento manual), cronômetro que
+  não começa "agora" (de 12 h atrás a 1 h à frente: folga para o relógio do computador e
+  para a fila de envio), hora em nome de outra pessoa, mudança de início, de fim de hora
+  fechada, e de `para_semana` depois de parada. Escrita sem usuário logado (o SQL Editor
+  do Supabase) passa: é assim que se corrige hora à mão.
+- **O gatilho precisa tratar o upsert.** O aplicativo sobe tudo com `INSERT ... ON
+  CONFLICT`, e o BEFORE INSERT dispara mesmo para linha que já existe; por isso, na
+  inserção ele procura a linha pelo `id` e, se achar, aplica as regras de alteração. Sem
+  isso, toda hora de colega comum seria recusada ao subir.
+- Quem não é administrador usa `Repositorio.AtualizarTarefaDescricaoELocal`, que nem
+  tem como tocar no horário (em vez de `AtualizarTempo` com os mesmos valores).
+- Linha recusada pelo servidor fica na fila de envio e tenta de novo a cada volta, sem
+  chegar lá (caso de aplicativo antigo cuja pessoa lance hora à mão).
+- Teste do aplicativo: `dotnet run -c Release -- bloqueio-horas`. **O SQL desta migração
+  NÃO foi provado contra um Postgres** (não há um local). Para desligar:
+  `drop trigger if exists registro_tempo_proteger on registro_tempo;`.
+
+## Saúde: listas virtualizadas, recarga contida e registro
+
+Três decisões que nasceram de medir, e não de supor (modo `carga` da `.previa`,
+com 1.500 tarefas, 9.000 horas e 4.000 lançamentos). **Carregar os dados custava
+de 10 a 110 ms por tela; DESENHAR as telas custava 11 s (quadro), 19 s (lista de
+Tempo no ano) e 86 s (Entradas/Saídas no ano).** O banco nunca foi o gargalo.
+
+- **As listas grandes são virtualizadas** (`VirtualizingStackPanel`): a lista de
+  Tempo, a de Entradas/Saídas e as colunas do quadro. Depois: 0,7 a 0,9 s. Duas
+  regras para não desfazer isso: o `VirtualizingStackPanel` **não tem `Spacing`**
+  (o afastamento entre cartões vem da margem de cada um, em
+  `ItemsControl.cartoesDaColuna > ContentPresenter` — com um seletor mais solto a
+  margem pega também os controles de dentro do cartão), e uma lista nova com
+  mais de umas poucas dezenas de linhas deve nascer virtualizada. Contatos e
+  Arquivos ainda não são (listas curtas).
+- **O aviso de sincronismo não refaz tudo, nem na hora.** `SolicitarRecarga` junta
+  rajadas (espera 1,5 s de calmaria, nunca mais que 8 s); `RecarregarTudo` refaz
+  só a TELA ABERTA e marca as outras como atrasadas, que se atualizam ao serem
+  abertas (`AtualizarSeAtrasada`). O quadro de tarefas antes era refeito três
+  vezes por aviso (projetos, equipe e o próprio quadro); `TarefasViewModel
+  .RecarregarTudo` o refaz uma vez. Tela nova com `Carregar()` entra na lista de
+  `RecarregarTudo` com `Atualizar(...)`, ou fica sem se atualizar sozinha.
+- **O aplicativo tem registro** (`Verao.Data/Registro.cs`): `%APPDATA%\Verao\logs\verao-AAAA-MM-DD.log`, um arquivo por dia, 30 dias
+  guardados, 4 MB de teto por dia, mesmo erro repetido vira uma linha. Escreve só depois de `Registro.Iniciar`
+  (o pré-visualizador não suja a pasta de ninguém) e nunca lança exceção. Os
+  blocos `catch` que engoliam erro em silêncio agora registram. **O vigia**
+  (`Vigia.cs`) mede de segundo em segundo se a tela responde e, se ficar mais de
+  1 s sem responder, escreve quanto durou e o que `Registro.Atual` dizia que
+  estava sendo feito — por isso as operações pesadas ficam dentro de
+  `using (Registro.Fazendo("nome"))`: é o nome que aparece no "travou". Conteúdo
+  de trabalho (nomes, valores, textos) nunca vai para o registro.
+
+## Documentos: modelos .docx preenchidos por campo
+
+A tela de Documentos (`DocumentosViewModel`, motor em `Verao.Core/Geracao`) deixa
+o escritório ter uma biblioteca de modelos do Word e gerar um documento a partir
+de um deles, com os dados do cliente e do projeto.
+
+- **O modelo é um .docx comum** com campos `{{assim}}`. Os que o aplicativo
+  conhece (`CatalogoDeCampos`: `contato.nome`, `projeto.area`, `hoje.extenso`,
+  `escritorio.cnpj`...) entram sozinhos; **qualquer outra coisa entre chaves
+  duplas vira uma pergunta na hora de gerar** (`{{Prazo de entrega}}`) — é o que
+  faz um documento personalizado funcionar sem programar. `{{X.extenso}}` ao lado
+  de `{{X}}` escreve o valor digitado por extenso (reais e centavos).
+- **O Word PARTE o texto em pedaços** (runs) sem avisar, então `{{contato.nome}}`
+  muitas vezes está em 4 `w:t` diferentes. `Docx.Preencher` lê o parágrafo
+  INTEIRO, acha o marcador no texto corrido e reconstrói cada pedaço a partir do
+  texto original; o valor entra no pedaço onde o marcador COMEÇA e herda a
+  formatação dele. Um marcador não atravessa dois parágrafos (limite conhecido:
+  fica visível no documento). Sem biblioteca: um .docx é um .zip de XML, e
+  `System.IO.Compression` + `System.Xml.Linq` bastam. Cabeçalho e rodapé também.
+- **Onde moram**: `documento_modelo` (o arquivo em base64, na própria linha, máx.
+  3 MB — são poucos e pequenos, e assim sincronizam como tudo) e
+  `documento_gerado` (histórico; o arquivo fica na pasta do projeto no Drive).
+  Só administrador cria, troca ou apaga modelo (`servidor/43_documentos.sql`).
+  Todo mundo gera. Os dados do ESCRITÓRIO vêm de `/empresa` no servidor (a tabela
+  não é espelhada; são os mesmos de Configurações).
+- **O arquivo gerado nunca sobrescreve outro** (`CaminhoLivre`: "nome (2).docx").
+  Vai para `<pasta de projetos>\<projeto>\`; sem projeto ou sem pasta escolhida em
+  Arquivos, a pessoa escolhe onde salvar.
+- **Campo sem dado não passa em silêncio**: antes de gerar, a tela lista o que
+  ficaria em branco (cliente sem e-mail, projeto sem tipo) e pergunta. Campo
+  manual não digitado fica como `{{campo}}` visível no documento, e não some.
+- Os **modelos de exemplo** (`ModelosDeExemplo`) são gerados por código, com o
+  mínimo que o Word exige para abrir (4 arquivos + um estilo). Os textos são
+  genéricos e **não substituem a revisão de um advogado**. Foram provados por
+  leitura do XML; **abrir no Word de verdade é por conta de quem usa**.
+- Ainda não existe: PDF (decisão do dono: só .docx por enquanto, o PDF exige um
+  conversor), imagem/logo dentro do modelo gerado a partir de dados, e campo que
+  se repete (lista de parcelas).
+
+## Contatos: importar de uma planilha
+
+O botão "Importar planilha" (Contatos) lê um .xlsx, mostra uma **conferência** e só
+grava o que a pessoa deixar marcado. Ler nunca grava.
+
+- `Planilha` (Verao.Core/Importacao) lê a primeira aba sem biblioteca (um .xlsx é um
+  zip de XML). `ImportacaoDeContatos.Analisar` acha a linha de títulos nas 10
+  primeiras linhas e classifica cada linha: **Novo**, **Conferir** (entra, mas tem
+  algo a olhar), **Revisar** (vem desmarcada: nome que é frase de contrato, termina
+  em "E", uma palavra só) e **Já existe** (mesmo documento, ou mesmo nome sem
+  documento em conflito; homônimos com documentos diferentes NÃO são duplicados).
+- **CPF/CNPJ inválido nunca vira documento**: vai para as observações. E-mail
+  inválido idem. Endereço em texto livre vai inteiro para o logradouro, com uma nota.
+- A gravação é uma transação só (`ImportarContatos`): entra tudo ou nada.
+- Teste: `dotnet run -c Release -- planilha` (regras) e `-- importacao` (a tela).
+
+## Sugestões: a única lista que atravessa escritórios
+
+A tela fica logo abaixo de Configurações. **É a exceção à regra de que toda linha é do
+escritório**: todo mundo que usa o Verão, de qualquer escritório, lê as sugestões de
+todo mundo (`servidor/45_sugestoes.sql`, política de leitura `using (true)`). Escrever
+continua amarrado ao escritório e à pessoa (`autor_id = auth.uid()`).
+
+- **Anônima.** Não se guarda nome de autor e a tela não mostra autor nem data (a data
+  existe só para "mais recentes"). O `autor_id` não liga a ninguém de fora: a tabela de
+  perfis continua fechada. Como o texto é lido por todos os escritórios, o campo avisa
+  para não escrever nomes de clientes nem dados de projeto.
+- **Nada é apagado de verdade.** O aviso de remoção do sincronismo (`removido`) é por
+  escritório: uma linha apagada ficaria para sempre nos outros. Apagar marca `apagada`;
+  tirar o voto grava `valor = 0`. O servidor nem concede DELETE nessas duas tabelas.
+- **Quem apaga: só o autor.** Administrador de um escritório não tem poder sobre texto de
+  outro. Moderação, se um dia for preciso, é um UPDATE no SQL Editor pelo dono do produto.
+- **Um voto por pessoa por sugestão**: votar igual tira (grava 0), votar no outro lado
+  troca. O id do voto é determinístico (`Repositorio.IdDoVoto`): com id aleatório, a mesma
+  pessoa votando em duas máquinas sem conexão criaria duas linhas, o servidor recusaria a
+  segunda (a dupla é única lá) e a fila de envio ficaria presa.
+- Limite de 600 caracteres no campo e também no repositório.
+- Teste: `dotnet run -c Release -- sugestoes` na `.previa`. O SQL desta migração NÃO foi
+  provado contra um Postgres (não há um local); conferir depois de rodar no Supabase.
 
 ## As fontes: três famílias, três serviços
 
@@ -635,6 +1018,16 @@ para funcionar mesmo com o foco dentro de um campo de texto.
 A preferência de aparência da pessoa é restaurada num `finally`: a prévia é
 para conferir, não para mudar o aplicativo.
 
+## A janela de entrada é também a de "abrindo"
+
+`JanelaEntrada` mostra a logo (`Tema/LogoVerao.cs`, desenhada por código a partir de `Assets/logo-verao.svg`;
+o Avalonia não desenha SVG e o SVG tem filtros de sombra) e, quando já há login guardado ou logo após entrar,
+**troca o formulário por três passos**: conferindo a conta, trazendo os dados do escritório, abrindo as telas
+(`EntradaViewModel.ComecarEtapa`, chamado de `App.AbrirJanelaPrincipalAsync`). Se algo falhar,
+`FalharAbertura` volta ao formulário com o motivo. A barra anda por etapa (10/40/70): não há como saber o
+tamanho da baixada, então não finge porcentagem. Quem nunca entrou neste computador vê o formulário direto
+(`Sessao.TemSessaoGuardada`). Foto: `dotnet run -c Release -- entrada-real`.
+
 ## O ícone
 
 `Assets/verao.ico` é um sol se pondo — céu de fim de tarde, o disco cortado ao
@@ -648,6 +1041,18 @@ a um. É por isso que a borda arredondada fica limpa a 16 px em vez de serrilhad
 O desenho é deliberadamente grosso — céu, disco, horizonte, nada mais. A
 andorinha ficaria irreconhecível abaixo de 32 px, e ícone que só funciona
 grande não é ícone.
+
+**A logo nova** (de outubro de 2026; a fonte é `Assets/logo-verao.svg`, copiada da
+pasta de identidade visual do Studio Pluma) substituiu o sol se pondo. O ícone
+antigo ficou em `Assets/verao.antes-da-logo-nova.ico`. O `.ico` é gerado pela
+`.previa` (`dotnet run -c Release -- icone <pasta>`, um PNG por tamanho, depois
+empacotados à mão) e NÃO por um conversor de SVG, por duas razões: o SVG usa
+filtros de sombra, que o Avalonia não desenha, e em 16 ou 32 px o traço de 6
+(de 160) vira meio pixel. A versão pequena (até 32 px) engrossa os traços e
+tira a sombra; a partir de 48 px a sombra volta. Se a logo mudar, mude também a
+função `ArteDaLogo` da `.previa`, que é a transcrição à mão do SVG. O traço da
+logo (`#AF5141`) é quase o terracota da marca (`#A65B44`): **não use a logo
+sobre o cabeçalho terracota** (contraste 1,03 — só o disco amarelo apareceria).
 
 ## Senha esquecida: código no e-mail, e não link
 
@@ -714,3 +1119,196 @@ os dois.
 **O pacote mudou:** `Microsoft.Data.Sqlite.Core` mais
 `SQLitePCLRaw.bundle_e_sqlcipher`. O pacote cheio traz o SQLite comum, que não
 sabe cifrar.
+
+**Correção do 46 (`servidor/47_bloqueio_horas_fila_atrasada.sql`).** A fila de envio
+guarda uma entrada por linha e sobe o estado do momento; cronômetro iniciado e
+parado antes de a fila rodar sobe como hora já fechada. O 46 recusava isso e,
+pior, a linha recusada travava a abertura do app ("Não é seguro recarregar tudo").
+O 47 aceita linha nova fechada se começou nos últimos 2 dias e não termina no
+futuro. `ErroServidor` agora mostra a frase do gatilho (42501) em vez da genérica.
+
+## Pedido de correção de horário, e o administrador mexe nas horas de todos
+
+(`servidor/48_solicitacao_correcao_tempo.sql`, `RepositorioSolicitacoes`,
+`SolicitacoesViewModel`/`SolicitacoesView`, `TempoViewModel.SalvarComoPedido`.)
+Substitui a regra de antes ("quem não é administrador não mexe em horário"): agora ele
+**pede**, e um administrador decide.
+
+- **Quem não é administrador, ao corrigir uma hora sua**, muda tarefa, descrição e local
+  na hora (`AtualizarTarefaDescricaoELocal`) e, se mudou dia ou horário (comparado ao
+  MINUTO: o formulário só tem hora e minuto), nasce um pedido em `solicitacao_tempo` com
+  o horário de antes, o pedido e um motivo opcional. A hora fica como estava até a
+  aprovação. Tudo se valida ANTES de gravar: horário inválido não deixa a tarefa trocada.
+  Pedir de novo a mesma hora reescreve o pedido pendente, não empilha.
+- **O servidor continua barrando horário** (46/47): o pedido não contorna a trava, é o
+  caminho oficial. Quem aprova é administrador, que passa pela trava. **Aprovar não é uma
+  função do servidor**: o app do administrador grava o horário na hora e marca o pedido
+  (duas gravações; se só uma chegar, o pedido fica pendente e aprovar de novo dá no mesmo).
+  Hora que ainda corria no pedido: só o início muda; hora já parada: o fim que ela tem.
+- **Quem vê o quê** (RLS): o administrador, os pedidos do escritório; os demais, só os
+  próprios. Pedir só para hora SUA e só nascendo pendente; só administrador decide. Quem
+  pediu pode mexer no pedido SÓ enquanto pendente: o upsert (`INSERT ... ON CONFLICT`)
+  cai no "alterar" se a primeira tentativa chegou e a resposta se perdeu.
+- **Ninguém apaga pedido pelo aplicativo** (sem DELETE). Hora excluída: o servidor apaga
+  os pedidos dela em cascata e o aviso de remoção leva ao espelho; por isso a lista e o
+  contador só consideram pedido cuja hora existe (JOIN), e NÃO se apaga o pedido daqui
+  (viraria um DELETE sem permissão e travaria a fila). Decididos há mais de 45 dias saem da lista.
+- **A tela "Solicitações"** fica abaixo de Tempo, para todos (o administrador decide, os
+  demais acompanham). O Tempo avisa o administrador ("N pedidos aguardando") e marca a
+  linha de quem pediu ("correção pedida").
+- **O administrador corrige e exclui horas de qualquer pessoa** (`RegistroTempoViewModel
+  .PodeMexer`; antes só se olhava) e, no "+ lançamento", escolhe DE QUEM é a hora
+  (`PessoaDoFormulario`, padrão a pessoa do filtro, senão ele). A política de
+  `registro_tempo` já deixava o escritório inteiro gravar, e o gatilho do 46 deixa
+  administrador passar: não foi preciso mudar o servidor para isso.
+
+## Telas que só o administrador vê
+
+**Precificação** e **Entradas/Saídas** nem aparecem na lista para quem não é
+administrador (como o Custo Fixo). É decisão de TELA: o servidor ainda deixa o escritório
+ler essas tabelas (`entradas_saidas` e `tipo_projeto` têm política "do escritório"), então
+o dado está no espelho de todos. Esconder de verdade é política no servidor, e mexe no robô
+do WhatsApp (`n8n_lancamentos`) e no Briefing, que lê `tipo_projeto`. Sem sessão (só o
+pré-visualizador), `MainViewModel` mostra tudo.
+
+**Correção do 48 (`servidor/49_solicitacao_tempo_decisao_do_admin.sql`).** O app sobe tudo por upsert, e o Postgres confere a política de INSERT na linha proposta antes de ver que ela já existe. Toda tabela em que OUTRA pessoa altera a linha precisa de política de INSERT que aceite essa alteração, senão dá "sem permissão" sem chegar ao UPDATE. Foi assim que a recusa/aprovação do administrador não subia.
+
+**Item de checklist órfão trava a abertura (corrigido na 0.9.13).** Apagar tarefa (`ExcluirTarefa`, `ExcluirProjeto`, `RemoverModelo`) não apaga os itens dela no espelho local, que não tem chave estrangeira. O item ficava na fila de envio, o servidor recusava (`checklist_item_tarefa_id_fkey`) e `BaixarTudoAsync` se recusava a recarregar ("Não é seguro recarregar tudo"). `SubirGravacaoAsync` agora tira da fila o item cuja tarefa não existe localmente, sem apagar a linha. Mesma armadilha pode existir em outra tabela filha: ao criar uma, pense no que sobra na fila quando o pai some. NÃO provado com um teste do `.previa`.
+
+
+## Gravação recusada pelo servidor: desfaz e avisa, nunca fica presa (1.0)
+
+Antes, uma gravação que o servidor recusava ficava na fila para sempre, e a abertura do
+aplicativo se recusava a recarregar ("Não é seguro recarregar tudo"): foi o que travou a
+Duda (item de checklist órfão) e a Ana (gravação de tela de administrador depois de perder
+o admin). Agora:
+
+- **Recusa definitiva = desfazer.** `ErroServidor.Definitiva` é verdadeira para 42501
+  (permissão, inclusive as frases escritas nos gatilhos), 23xxx (regra do banco: chave
+  estrangeira, valor repetido, campo obrigatório) e 22xxx (dado que não cabe no tipo).
+  `Espelho.DesfazerRecusaAsync` busca a linha no servidor e a copia para o local (ou apaga
+  do local, se o servidor não a conhece), com os gatilhos desligados — senão o próprio
+  desfazer entraria na fila — e dispara `Recusou`. A tela mostra o motivo por 25 segundos
+  (`Abertura.AnotarRecusa`).
+- **A lista de "definitivas" é curta DE PROPÓSITO. Não a aumente.** Desfazer por engano
+  apaga o trabalho de alguém. Ficam de fora, e continuam tentando de novo: sem internet,
+  429, 5xx, 401 e **coluna/tabela que o servidor ainda não conhece** (PGRST204, 42703,
+  42P01) — que é o aplicativo chegando antes do SQL, e a cura é rodar o SQL, não jogar
+  fora o que a pessoa fez. Quem acrescentar um código novo à lista precisa de um caso em
+  `dotnet run -c Release -- recusa` provando que o trabalho não se perde.
+- **403 não é "sessão vencida".** `NaoAutenticado` é só 401, ou 403 que não seja 42501.
+  Antes todo 403 renovava o login e repetia a gravação, e cada gravação recusada gastava
+  um pedido de login por volta do sincronismo, até o servidor responder "Request rate
+  limit reached". Era essa a causa da mensagem que apareceu ao recusar uma solicitação.
+- **Sobras de antes não sobem sozinhas.** Ao abrir, o que já estava na fila
+  (`Espelho.SegurarSobras`) fica retido: pode ser trabalho de dias atrás, que sobrescreveria
+  o que os colegas fizeram depois. O app abre normalmente, sem apagar nada
+  (`AtualizarAsync`, não `BaixarTudoAsync`, que se recusa a rodar com sobras), e depois de
+  entrar `SobrasDialog` pergunta: enviar, descartar ou decidir depois. **Esc e fechar
+  significam "decidir depois", nunca "descartar"**: numa pergunta em que um lado perde
+  trabalho, a tecla de escape não pode ser um dos lados.
+- `Resultado.Desfeitos` faz a tela se refazer depois de um desfazer: o banco local mudou, e
+  a tela ainda mostra a alteração recusada.
+- A prova é `dotnet run -c Release -- recusa` (servidor simulado, banco e sessão
+  descartáveis em `%TEMP%`; nada toca o espelho do escritório, a sessão guardada ou o
+  servidor real). Foi conferida com o defeito de propósito: voltando `NaoAutenticado` ao
+  antigo, os casos A5 e A6 falham. O SQL do servidor não é exercido por ela.
+
+## A andorinha é a pessoa, não a tarefa
+
+`Ceu` identifica cada ave por `PessoaNoCeu.Chave` (o id da pessoa; `MainViewModel` usa o
+`usuario_id`, ou o nome se não houver); a tarefa vai em `Rotulo`, que só aparece ao apontar o
+mouse. Antes a identidade era o texto "nome · tarefa": trocar de tarefa criava uma ave nova e
+a antiga só saía ao chegar na borda, e a pessoa aparecia duas vezes. Quem troca de tarefa
+fica com a mesma ave; só o rótulo muda. Duas pessoas com o mesmo nome continuam sendo duas
+aves (ids diferentes). A prova é `dotnet run -c Release -- andorinhas`.
+
+## Linha criada ao abrir uma tela: id fixo, e nunca gravar ao ler
+
+`Repositorio.IdDaLinhaDoMembro` dá à linha de produtividade de cada pessoa sempre o mesmo id.
+Com id sorteado, dois computadores que abrem o Custo Fixo antes de o espelho trazer as
+linhas criam cada um o seu conjunto, e o servidor (sem regra de uma linha por pessoa)
+guarda os dois: foi assim que o Custo Fixo da Manu mostrou todo mundo em dobro.
+
+**Ler nunca grava (feito na 1.0).** `ObterPrecificacaoConfig` devolve o padrão (2.0, id vazio) só
+na memória; a linha nasce em `SalvarMarkup`. Antes, abrir a tela com o espelho vazio criava uma
+segunda linha e o servidor (`precificacao_config_unica`) recusava: foi a causa do erro da Ana.
+`SincronizarLeadsComBriefing` usa id fixo por resposta (`IdDoLeadDaResposta`), e
+`SincronizarProdutividadeComEquipe` **não faz nada com a equipe vazia** (espelho que ainda não
+baixou apagaria todas as linhas, e o apagar subiria ao servidor). Prova: `-- leituras`.
+Quem criar outro método que grava ao abrir uma tela precisa de id fixo e de um caso nessa prova.
+
+**Cópia do que a recusa desfez.** `Espelho.DesfazerRecusaAsync` guarda a linha, como a pessoa a
+deixou, na tabela `recusa_copia` do banco (cifrado; nunca num arquivo solto ao lado). Ficam as
+últimas 200. Ainda não há tela para recuperar: por enquanto serve de rede de segurança.
+
+## Tutoriais: um cartão por tela, "já viu" no servidor (1.0)
+
+`src/Verao.App/Tutoriais/Catalogo.cs` tem o texto de cada tela, achada pelo **título da seção do
+menu** (`NavSection.Title`): **tela nova no menu precisa de tutorial no catálogo** (a prova
+`dotnet run -c Release -- tutoriais` falha se faltar). `Tutorial.Chave` é o nome gravado no
+servidor (`tutorial_visto`, SQL 51): **nunca renomeie uma chave já publicada**. Para o cartão
+voltar a aparecer para todos depois de mudar o texto, suba a `Versao`. `ServicoTutorial` fica
+QUIETO se não conseguir saber o que a pessoa viu (rede, tabela ausente): mostrar tudo de novo a
+cada falha seria pior que não mostrar. O botão "?" do menu funciona sempre.
+
+## Sons (1.0)
+
+`Tema/Sons.cs`: `Sons.Tocar(Som.X)` em qualquer ação nova que mereça som, SEM tocar em abrir ou
+fechar tela (decisão do dono). Volume fixo baixo (`Sons.Volume`), aplicado nas amostras ao
+carregar; toca por winmm/PlaySound de MEMÓRIA NÃO GERENCIADA (o PlaySound assíncrono lê do
+ponteiro depois que a chamada volta; um `byte[]` comum poderia ser movido pelo coletor). Nunca
+lança: som não pode derrubar nada. O clique e o interruptor são globais
+(`Sons.LigarAosBotoes`, em `App`): não coloque som em botão por botão. Arquivo novo vai em
+`Assets/Sons` e entra no mapa `Sons.NomeBase`; os da Kenney (CC0) mantêm a licença ao lado.
+Prova: `dotnet run -c Release -- sons`.
+
+## Acompanhamento por projeto (1.0)
+
+Aba **Acompanhamento** da tela do projeto: reuniões, propostas de layout e e-mail mensal
+(`servidor/52`, tabelas `reuniao` e `acompanhamento_projeto`).
+
+- **O número da reunião (VÍDEO 1, PRESENCIAL 2) é CALCULADO por `Numeracao.Numerar`, nunca gravado.**
+  Dois computadores que registram ao mesmo tempo gravariam o mesmo número; calculando, a conta é a mesma.
+  Apagar uma reunião renumera as seguintes de propósito.
+- **`acompanhamento_projeto.id` É o id do projeto**: no máximo uma linha por projeto, e quem cria ao mesmo
+  tempo cria a mesma linha. `ObterAcompanhamento` não grava (devolve 0 e 0 sem linha).
+- **O e-mail mensal é só texto para copiar** (o Verão não envia e-mail) e sai SÓ da ficha aberta; a tela mostra
+  "para quem e de qual projeto" ao lado do texto. `EmailMensal.Montar` é rascunho: o dono revisa o texto.
+- **Política de acesso de tabela filha: conferir `empresa_id` NÃO basta.** O `WITH CHECK` também tem de exigir que o
+  PAI (`projeto`) seja do mesmo escritório; o teste de servidor pegou a falta disso no 52. As tabelas antigas
+  ainda têm o furo (ver `PLANO-1.0.md`, "ACHADO"); toda tabela nova com chave estrangeira leva esse caso no
+  `teste_recusa_e_decisao.py`.
+- Excluir projeto apaga reuniões e propostas **do espelho local** também (o espelho não repete a cascata do servidor).
+
+
+## Fases = grupos de templates (M4, 1.0)
+
+Uma FASE é um grupo de templates (`modelo_grupo`; o template aponta por `modelo.grupo_id`). O projeto
+contrata fases (`projeto_fase`, id FIXO por projeto e fase: `Repositorio.IdDaFaseContratada`). Regra:
+**template de fase não contratada não é aplicado**, e a regra mora em `Repositorio.AplicarModelo` (lança), não
+só na tela. Template sem fase sempre pode. O ESTADO da fase (falta, em andamento, executada) é CALCULADO
+das tarefas (`Fases.Estado`), nunca gravado. Desmarcar a fase NÃO apaga tarefas que já existem. Apagar a
+fase NÃO apaga os templates (ficam sem fase). Prova: `dotnet run -c Release -- fases`.
+
+
+## Editor de documentos dentro do Verão (1.0)
+
+Aba Documentos > "Editar aqui" (administrador) e "Abrir .docx para editar" (todos). Peças:
+
+- **A página** (`editor-prova/pagina/verao.jsx`, React + `@docx-editor.dev` Apache-2.0) é GERADA e fica embutida
+  em `src/Verao.App/Editor/Pagina/`. Mexeu no `.jsx`? Rode `npm run build-verao` dentro de `editor-prova`
+  (compila e copia). Nunca edite o `editor.js` à mão. NÃO use pacote `@docx-editor.dev/pro` (pago).
+- **`ServidorDoEditor`**: servidor local só em 127.0.0.1, 3 arquivos FIXOS, só GET, confere o Host. Existe porque o
+  WebView2 recusa módulos por `file://` e o `NavigateToString` tem limite de ~2 MB. Não amplie o que ele entrega.
+- **`PonteDoEditor`** (`IPonteDeEdicao`): C# -> página por `InvokeScript`, página -> C# por mensagem JSON. Os testes
+  usam uma ponte de mentira (`-- editor-documentos`). **Janela nativa não aceita nada desenhado por cima**: por isso
+  os campos ficam num painel AO LADO, nunca num flyout sobre o editor.
+- **Campo = texto `{{...}}` realçado** (`w:highlight`), inserido como texto comum (herda fonte/tamanho/cor) e só
+  DEPOIS destacado, e a seleção é colapsada com uma seta (senão o próximo campo substitui o anterior).
+  `Docx.Preencher` tira o realce dos trechos preenchidos. Campos por pessoa: `equipe.NOME.campo`, `contatos.NOME.campo`.
+- **Rascunho em memória** (`Rascunho`, a cada 3 s): a tela é recriada ao trocar de seção do menu.
+- Sem WebView2 (`Webview2.Instalado()`): mensagem clara; "Baixar" continua servindo para editar no Word.
+- Provas: `-- editor-documentos`, `-- campos-por-pessoa`, `-- documentos-reais`; e, com tela de verdade,
+  `editor-prova/ProvaWebView` e `editor-prova/ProvaTelaReal` (abrem janela real; **não fotografe a tela inteira**).
+- Os avisos de licença do editor ficam em `Assets/Licencas/editor-de-documentos/` e devem acompanhar o aplicativo.

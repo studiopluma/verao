@@ -122,6 +122,18 @@ public partial class ModelosView : UserControl
         e.Handled = true;
     }
 
+    // ------------------------------------------------------------------ fase
+
+    private void NomeFase_LostFocus(object? sender, RoutedEventArgs e) =>
+        ((sender as Control)?.DataContext as FaseDoTemplateViewModel)?.ConfirmarNome();
+
+    private void NomeFase_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        ((sender as Control)?.DataContext as FaseDoTemplateViewModel)?.ConfirmarNome();
+        e.Handled = true;
+    }
+
     // ------------------------------------------------------------------ etapa
 
     private static EtapaDoModeloViewModel? Etapa(object? sender) =>

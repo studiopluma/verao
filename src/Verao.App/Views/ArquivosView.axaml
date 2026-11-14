@@ -1,0 +1,116 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="700"
+             x:Class="Verao.App.Views.ArquivosView"
+             x:DataType="vm:ArquivosViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- Cabeçalho -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                Margin="0,0,18,14" Padding="26,18">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Arquivos" Classes="tituloModulo" />
+                    <TextBlock Text="A pasta de cada projeto, sincronizada pelo Google Drive para Computador."
+                               FontSize="12" Margin="0,6,0,0"
+                               Foreground="{DynamicResource SobreMarcaFraca}" />
+                </StackPanel>
+
+                <Button Grid.Column="1" Classes="ghost" Content="trocar pasta"
+                        IsVisible="{Binding TemRaizLocal}"
+                        Click="EscolherPasta_Click" />
+            </Grid>
+        </Border>
+
+        <!-- Um Panel em volta das duas visões alternadas: sem ele, a primeira
+             sem DockPanel.Dock encosta à esquerda com a largura do conteúdo
+             em vez de preencher — a armadilha do DockPanel (ver CLAUDE.md). -->
+        <Panel>
+
+        <!-- Sem pasta escolhida ainda -->
+        <Border Classes="bento" Padding="40" IsVisible="{Binding !TemRaizLocal}">
+            <StackPanel Spacing="12" HorizontalAlignment="Center">
+                <TextBlock Text="Escolha a pasta de projetos" Classes="tituloSecao"
+                           HorizontalAlignment="Center" />
+                <TextBlock TextWrapping="Wrap" MaxWidth="440" TextAlignment="Center"
+                           Foreground="{DynamicResource Texto2}"
+                           Text="Precisa do Google Drive para Computador instalado e sincronizando. Escolha a pasta (do Meu Drive ou de um Drive Compartilhado) onde as pastas de cada projeto devem nascer." />
+                <Button Classes="primario" Content="Escolher pasta"
+                        HorizontalAlignment="Center" Margin="0,8,0,0"
+                        Click="EscolherPasta_Click" />
+                <TextBlock Text="{Binding Recado}" Classes="dica" TextWrapping="Wrap"
+                           Foreground="{DynamicResource Alerta}"
+                           HorizontalAlignment="Center"
+                           IsVisible="{Binding TemRecado}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Navegação -->
+        <DockPanel IsVisible="{Binding TemRaizLocal}">
+
+            <Border DockPanel.Dock="Top" Classes="bento" Margin="0,0,18,10" Padding="14,10">
+                <ItemsControl ItemsSource="{Binding Trilha}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TrilhaArquivoViewModel">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Classes="link" Content="{Binding Nome}"
+                                        Click="Trilha_Click" Tag="{Binding}" />
+                                <TextBlock Text="/" Foreground="{DynamicResource Texto3}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Recado}" Classes="dica" TextWrapping="Wrap"
+                       Margin="4,0,18,10"
+                       Foreground="{DynamicResource Alerta}"
+                       IsVisible="{Binding TemRecado}" />
+
+            <!-- Outro Panel em volta: mesma armadilha do DockPanel, dois
+                 filhos alternados sem Dock. -->
+            <Panel>
+
+            <Border Classes="bento" Padding="40" Margin="0,0,18,18"
+                    IsVisible="{Binding SemItens}">
+                <TextBlock Text="Pasta vazia" Classes="dica" HorizontalAlignment="Center" />
+            </Border>
+
+            <ScrollViewer Margin="0,0,10,0" IsVisible="{Binding !SemItens}">
+                <Border Classes="bento" Margin="0,0,8,18" Padding="6">
+                    <ItemsControl ItemsSource="{Binding Itens}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="1" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ItemArquivoViewModel">
+                                <Border Classes="linhaLista" Tag="{Binding}"
+                                        PointerPressed="Item_PointerPressed">
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock Grid.Column="0" Text="📁" Margin="0,0,10,0"
+                                                   IsVisible="{Binding EhPasta}" />
+                                        <TextBlock Grid.Column="0" Text="📄" Margin="0,0,10,0"
+                                                   IsVisible="{Binding !EhPasta}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Nome}"
+                                                   VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+            </ScrollViewer>
+
+            </Panel>
+        </DockPanel>
+
+        </Panel>
+    </DockPanel>
+</UserControl>

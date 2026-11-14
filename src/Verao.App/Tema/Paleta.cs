@@ -1,12 +1,13 @@
 using Avalonia.Media;
+using Verao.Core.Modelos;
 
 namespace Verao.App.Tema;
 
 /// <summary>
-/// As vinte e cinco cores do Verão, calculadas a partir da hora.
+/// As vinte e seis cores do Verão, calculadas a partir da hora.
 ///
 /// Só TRÊS valores são escritos por hora — fundo, superfície e marca. Os
-/// outros vinte e dois saem de conta a partir deles, com o contraste como
+/// outros vinte e três saem de conta a partir deles, com o contraste como
 /// condição, não como conferência. Foi assim de propósito: uma tabela com
 /// vinte e cinco cores × vinte e quatro horas seria impossível de manter
 /// coerente, e o primeiro erro só apareceria às três da manhã.
@@ -75,7 +76,7 @@ internal static class Paleta
                 Cor.Misturar(C(a.Marca), C(b.Marca), t));
     }
 
-    /// <summary>As vinte e cinco cores da hora pedida, prontas para o dicionário.</summary>
+    /// <summary>As vinte e seis cores da hora pedida, prontas para o dicionário.</summary>
     public static Dictionary<string, Color> Para(double hora)
     {
         var escuro = EhNoite(hora);
@@ -85,7 +86,7 @@ internal static class Paleta
         var sobre = escuro ? SobreNoEscuro : Colors.White;
         var claro = !escuro;   // "escurecer?" é sempre isto
 
-        var p = new Dictionary<string, Color>(25)
+        var p = new Dictionary<string, Color>(26)
         {
             ["Fundo"] = fundo,
             ["Superficie"] = sup,
@@ -138,6 +139,23 @@ internal static class Paleta
         p["Atencao"] = Cor.Ajustar(C("#A8802F"), fundo, 4.5, claro);
         p["Bom"] = Cor.Ajustar(C("#5F7F63"), fundo, 4.5, claro);
         p["AlertaSuave"] = Cor.Misturar(sup, p["Alerta"], escuro ? 0.20 : 0.12);
+
+        // Único tom novo para a escala de temperatura do lead (Acompanhamento
+        // e Briefing): o azul de "muito frio". Os outros quatro níveis já
+        // tinham cor que serve — Bom (verde-azulado) para "frio", neutro
+        // (Texto3) para "morno", Atencao para "quente" e Alerta para "muito
+        // quente" — então a escala inteira custou uma chave só, não cinco.
+        p["Gelo"] = Cor.Ajustar(C("#3D6E9E"), fundo, 4.5, claro);
+
+        // As vinte cores de separar coisas — categorias do Financeiro (as dez
+        // primeiras), tarefas e projetos (as vinte). Cada uma é puxada até 3,0
+        // sobre o fundo da hora: é preenchimento de gráfico, não texto, e 3,0
+        // é o mínimo do WCAG para o que não se lê (o mesmo da LinhaForte).
+        // Quem guarda a cor de alguma coisa guarda o número (1 a 20), nunca o
+        // tom: o tom muda com a hora. A lista e a ordem moram em
+        // CoresDoAplicativo, que o resto do aplicativo também lê.
+        for (var i = 0; i < CoresDoAplicativo.Lista.Count; i++)
+            p[$"Cat{i + 1}"] = Cor.Ajustar(C(CoresDoAplicativo.Lista[i].Hex), fundo, 3.0, claro);
 
         return p;
     }

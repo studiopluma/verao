@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="760"
+             x:Class="Verao.App.Views.EditorDeDocumentoView"
+             x:DataType="vm:EdicaoDeDocumentoViewModel">
+
+    <!-- O editor de documentos. A janela do navegador embutido é um controle NATIVO do Windows: nada
+         pode ser desenhado por cima dela. Por isso os campos ficam num painel AO LADO (à direita), e
+         não num menu que se abre sobre o documento. -->
+    <Border Classes="bento" Margin="0,0,18,18" Padding="0">
+        <DockPanel>
+
+            <!-- ===== Barra de cima ===== -->
+            <Border DockPanel.Dock="Top" Padding="16,12" BorderThickness="0,0,0,1"
+                    BorderBrush="{DynamicResource Linha}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                    <Button Grid.Column="0" Classes="secundario" Content="← voltar"
+                            Command="{Binding FecharCommand}" />
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding Titulo}" FontWeight="Bold" FontSize="14"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Text="● não salvo" FontSize="11" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource MarcaForte}"
+                                       IsVisible="{Binding NaoSalvo}" />
+                        </StackPanel>
+                        <TextBlock Classes="dica" TextWrapping="Wrap" Text="{Binding Recado}"
+                                   IsVisible="{Binding TemRecado}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Classes="primario" Content="Salvar no modelo"
+                                IsVisible="{Binding PodeSalvarNoModelo}"
+                                IsEnabled="{Binding !Ocupado}"
+                                Command="{Binding SalvarNoModeloCommand}" />
+                        <Button Classes="secundario" Content="Exportar cópia (.docx)"
+                                IsEnabled="{Binding !Ocupado}"
+                                ToolTip.Tip="Salva uma cópia deste documento no computador, para abrir no Word"
+                                Command="{Binding ExportarCopiaCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ===== Painel de campos (à direita) ===== -->
+            <Border DockPanel.Dock="Right" Width="300" BorderThickness="1,0,0,0"
+                    BorderBrush="{DynamicResource Linha}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Spacing="16" Margin="16,14,16,18">
+
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="rotulo" Text="CAMPOS" />
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       Text="Ponha o cursor onde o dado deve entrar e clique num campo. Ao gerar o documento, o Verão troca cada campo pelo valor." />
+                        </StackPanel>
+
+                        <Button Classes="secundario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Content="Transformar a seleção em campo"
+                                ToolTip.Tip="O texto selecionado vira o nome de um campo que se digita ao gerar"
+                                Command="{Binding TransformarSelecaoEmCampoCommand}" />
+
+                        <!-- Campos que não dependem de quem: cliente do projeto, escritório, projeto, data -->
+                        <ItemsControl ItemsSource="{Binding GruposDeCampos}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="14" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GrupoDeCampos">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Classes="rotulo" Text="{Binding Titulo}" />
+                                        <ItemsControl ItemsSource="{Binding Campos}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:CampoParaInserir">
+                                                    <Button Classes="secundario compacto" HorizontalAlignment="Stretch"
+                                                            HorizontalContentAlignment="Left" Margin="0,0,0,3"
+                                                            ToolTip.Tip="{Binding Marcador}"
+                                                            Command="{Binding $parent[UserControl].((vm:EdicaoDeDocumentoViewModel)DataContext).InserirCampoCommand}"
+                                                            CommandParameter="{Binding}">
+                                                        <TextBlock Text="{Binding Descricao}" FontSize="11.5"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Qualquer pessoa da equipe -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="rotulo" Text="PESSOA DA EQUIPE" />
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       Text="Qualquer integrante: o responsável técnico, quem assina, quem for." />
+                            <ComboBox Classes="campo" HorizontalAlignment="Stretch" PlaceholderText="escolha a pessoa"
+                                      ItemsSource="{Binding Equipe}" SelectedItem="{Binding PessoaEscolhida, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PessoaOpcao">
+                                        <TextBlock Text="{Binding Nome}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <ItemsControl ItemsSource="{Binding CamposDaPessoa}" IsVisible="{Binding TemPessoaEscolhida}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CampoParaInserir">
+                                        <Button Classes="secundario compacto" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Margin="0,0,0,3"
+                                                ToolTip.Tip="{Binding Marcador}"
+                                                Command="{Binding $parent[UserControl].((vm:EdicaoDeDocumentoViewModel)DataContext).InserirCampoCommand}"
+                                                CommandParameter="{Binding}">
+                                            <TextBlock Text="{Binding Descricao}" FontSize="11.5" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- Qualquer contato do cadastro -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="rotulo" Text="CONTATO DO CADASTRO" />
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       Text="Qualquer cliente, fornecedor ou colaborador cadastrado (além do cliente do projeto)." />
+                            <ComboBox Classes="campo" HorizontalAlignment="Stretch" PlaceholderText="escolha o contato"
+                                      ItemsSource="{Binding Contatos}" SelectedItem="{Binding ContatoEscolhido, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PessoaOpcao">
+                                        <TextBlock Text="{Binding Nome}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <ItemsControl ItemsSource="{Binding CamposDoContato}" IsVisible="{Binding TemContatoEscolhido}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CampoParaInserir">
+                                        <Button Classes="secundario compacto" HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left" Margin="0,0,0,3"
+                                                ToolTip.Tip="{Binding Marcador}"
+                                                Command="{Binding $parent[UserControl].((vm:EdicaoDeDocumentoViewModel)DataContext).InserirCampoCommand}"
+                                                CommandParameter="{Binding}">
+                                            <TextBlock Text="{Binding Descricao}" FontSize="11.5" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- Um campo que a pessoa digita ao gerar -->
+                        <StackPanel Spacing="6">
+                            <TextBlock Classes="rotulo" Text="CAMPO DIGITADO" />
+                            <TextBlock Classes="dica" TextWrapping="Wrap"
+                                       Text="O nome vira a pergunta que o Verão faz ao gerar (por exemplo, Valor total do contrato)." />
+                            <TextBox Classes="campo" PlaceholderText="nome do campo"
+                                     Text="{Binding NovoCampoRotulo, Mode=TwoWay}" />
+                            <Button Classes="secundario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="Inserir campo digitado"
+                                    Command="{Binding InserirCampoDigitadoCommand}" />
+                        </StackPanel>
+
+                        <!-- Guardar como modelo novo (só administrador) -->
+                        <StackPanel Spacing="6" IsVisible="{Binding PodeSalvarComoModelo}">
+                            <TextBlock Classes="rotulo" Text="GUARDAR COMO MODELO NOVO" />
+                            <TextBox Classes="campo" PlaceholderText="nome do modelo"
+                                     Text="{Binding NomeDoNovoModelo, Mode=TwoWay}" />
+                            <Button Classes="secundario" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Content="Guardar como modelo novo"
+                                    IsEnabled="{Binding !Ocupado}"
+                                    Command="{Binding SalvarComoModeloCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- ===== O editor (o navegador embutido entra aqui, criado só quando se abre um documento) ===== -->
+            <Panel x:Name="LugarDoEditor" Margin="0">
+                <Border Padding="40" IsVisible="{Binding TemFalhaDoEditor}"
+                        VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="O editor não pôde abrir" Classes="tituloSecao" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding FalhaDoEditor}" TextWrapping="Wrap" TextAlignment="Center"
+                                   Classes="dica" />
+                    </StackPanel>
+                </Border>
+            </Panel>
+        </DockPanel>
+    </Border>
+</UserControl>

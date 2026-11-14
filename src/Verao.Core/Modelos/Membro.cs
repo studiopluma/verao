@@ -34,4 +34,11 @@ public sealed class Membro
     public bool Ativo { get; set; } = true;
 
     public DateTime CriadoEm { get; set; } = DateTime.Now;
+
+    /// <summary>
+    /// Perfil do servidor, quando este integrante já entrou no escritório
+    /// (criou a conta ou aceitou convite). Nulo para quem só existe como
+    /// ficha, sem login — esse não tem como virar administrador.
+    /// </summary>
+    public Guid? UsuarioId { get; set; }
 }

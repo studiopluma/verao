@@ -1,5 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Verao.Core;
 using Verao.Core.Modelos;
 using Verao.Data;
 
@@ -17,14 +19,18 @@ public partial class ModeloTarefaViewModel : ViewModelBase
     private readonly Repositorio _repo;
     private readonly Action _aoMudar;
 
+    /// <summary>Grava assim que a pessoa escolhe, como a prioridade — mas
+    /// construir a linha também passa por aqui (para marcar quem já era o
+    /// anterior) e isso não pode virar uma gravação. Mesmo truque de
+    /// <c>EdicaoTarefaViewModel</c>.</summary>
+    private bool _silencioso = true;
+
     public ModeloTarefaViewModel(ModeloTarefa tarefa, Repositorio repo,
-                                 string nomeDoAnterior, Action aoMudar)
+                                 IReadOnlyList<ModeloTarefa> todasDoModelo, Action aoMudar)
     {
         _tarefa = tarefa;
         _repo = repo;
         _aoMudar = aoMudar;
-
-        NomeDoAnterior = nomeDoAnterior;
 
         Etapa = tarefa.Etapa;
         Titulo = tarefa.Titulo;
@@ -32,14 +38,39 @@ public partial class ModeloTarefaViewModel : ViewModelBase
         Folga = tarefa.FolgaDias.ToString();
         Prioridade = tarefa.Prioridade;
 
+        foreach (var t in Cronograma.CandidatasA(todasDoModelo, tarefa.Id))
+            Anteriores.Add(t);
+        Anterior = Anteriores.FirstOrDefault(t => t.Id == tarefa.DependeDe);
+
         foreach (var i in repo.ListarItensDoModelo(tarefa.Id))
             Checklist.Add(new ItemDoModeloViewModel(i, repo, aoMudar));
+
+        _silencioso = false;
     }
 
     public Guid Id => _tarefa.Id;
 
-    public string NomeDoAnterior { get; }
-    public bool TemAnterior => NomeDoAnterior.Length > 0;
+    /// <summary>Só tarefas do mesmo template que não fechem um ciclo — a
+    /// regra mora em Verao.Core, junto com o cálculo das datas.</summary>
+    public ObservableCollection<ModeloTarefa> Anteriores { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemAnterior))]
+    public partial ModeloTarefa? Anterior { get; set; }
+
+    public bool TemAnterior => Anterior is not null;
+
+    partial void OnAnteriorChanged(ModeloTarefa? value)
+    {
+        if (_silencioso) return;
+
+        _tarefa.DependeDe = value?.Id;
+        _repo.SalvarTarefaDoModelo(_tarefa);
+        _aoMudar();
+    }
+
+    [RelayCommand]
+    private void LimparAnterior() => Anterior = null;
 
     [ObservableProperty] public partial string Etapa { get; set; }
     [ObservableProperty] public partial string Titulo { get; set; }

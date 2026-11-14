@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <!-- O mesmo manifesto do Verão: sem a lista de sistemas suportados, o Avalonia não cria a janela do WebView. -->
+    <ApplicationManifest>..\..\src\Verao.App\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Os MESMOS arquivos que o Verão usa: a prova exercita o código de verdade. -->
+    <Compile Include="..\..\src\Verao.App\Editor\*.cs" />
+    <ProjectReference Include="..\..\src\Verao.Data\Verao.Data.csproj" />
+  </ItemGroup>
+</Project>

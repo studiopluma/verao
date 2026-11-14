@@ -32,3 +32,21 @@ saida.txt
 # Lançamentos gerados pelo empacotar.ps1. São resultado, não fonte: o que
 # vale é o que está na web, e refazer é um comando.
 lancamentos/
+
+importacao/
+
+# Dados de cliente, saídas pesadas e experimentos que não são fonte do produto.
+# modelos-docx-reais: contratos de verdade do escritório (dados de clientes).
+modelos-docx-reais/
+# automacao: integrações específicas da Manu (WhatsApp/Comprovantes/PDF), com entregas geradas.
+automacao/
+exportar/
+lancamentos-loja/
+publicar-site/
+sons-candidatos/
+editor-prova/node_modules/
+editor-prova/dist-verao/
+editor-prova/saidas/
+editor-prova/word-pdf/
+.previa/inventario.json
+editor-prova/dist/

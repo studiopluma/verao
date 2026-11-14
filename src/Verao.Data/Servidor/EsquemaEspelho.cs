@@ -23,7 +23,18 @@ public static class EsquemaEspelho
     [
         "membro", "contato", "projeto", "coluna", "tarefa",
         "checklist_item", "registro_tempo", "dia_sem_trabalho", "config",
-        "modelo", "modelo_tarefa", "modelo_item"
+        "modelo_grupo", "modelo", "modelo_tarefa", "modelo_item",
+        "tipo_projeto", "tipo_projeto_fator_historico",
+        "custo_fixo_item", "linha_produtividade", "pedagio_item", "precificacao_config",
+        "chave_pix_membro", "pagamento_membro",
+        "coluna_crm", "lead_crm",
+        "briefing_resposta",
+        "categoria_lancamento", "entradas_saidas",
+        "documento_modelo", "documento_gerado",
+        "sugestao", "sugestao_voto",
+        "solicitacao_tempo",
+        "reuniao", "acompanhamento_projeto",
+        "projeto_fase"
     ];
 
     public static void Criar(SqliteConnection con)
@@ -39,7 +50,7 @@ public static class EsquemaEspelho
                 bairro text not null default '', cidade text not null default '',
                 uf text not null default '', observacoes text not null default '',
                 ativo integer not null default 1, criado_em text not null default '',
-                usuario_id text collate nocase
+                usuario_id text collate nocase, cor integer not null default 0
             );
 
             create table if not exists contato (
@@ -57,7 +68,9 @@ public static class EsquemaEspelho
                 id text collate nocase primary key, nome text not null default '', codigo text not null default '',
                 cliente text not null default '', contato_id text collate nocase,
                 situacao integer not null default 0, inicio text, entrega text,
-                criado_em text not null default ''
+                criado_em text not null default '',
+                tipo_projeto_id text collate nocase, area_construida real,
+                pasta_drive_id text, cor integer not null default 0
             );
 
             create table if not exists coluna (
@@ -73,7 +86,8 @@ public static class EsquemaEspelho
                 prazo text, inicio text, duracao_dias integer not null default 1,
                 depende_de text, folga_dias integer not null default 0,
                 ordem integer not null default 0, criada_em text not null default '',
-                concluida_em text
+                concluida_em text, modelo_origem_id text collate nocase,
+                cor integer not null default 0
             );
 
             create table if not exists checklist_item (
@@ -89,7 +103,9 @@ public static class EsquemaEspelho
                 tarefa_id text collate nocase not null default '',
                 usuario_id text collate nocase not null default '',
                 inicio text not null default '', fim text,
-                descricao text not null default '', criado_em text not null default ''
+                descricao text not null default '', criado_em text not null default '',
+                presencial integer not null default 1,
+                para_semana integer not null default 0
             );
 
             create table if not exists dia_sem_trabalho (
@@ -101,10 +117,24 @@ public static class EsquemaEspelho
                 id text collate nocase primary key, chave text not null unique, valor text not null default ''
             );
 
+            create table if not exists modelo_grupo (
+                id text collate nocase primary key, nome text not null default '',
+                ordem integer not null default 0
+            );
+
             create table if not exists modelo (
                 id text collate nocase primary key, nome text not null default '',
-                descricao text not null default '', criado_em text not null default ''
+                descricao text not null default '', criado_em text not null default '',
+                grupo_id text collate nocase
             );
+
+            create table if not exists projeto_fase (
+                id text collate nocase primary key,
+                projeto_id text collate nocase not null default '',
+                grupo_id text collate nocase not null default ''
+            );
+
+            create unique index if not exists ix_projeto_fase_unica on projeto_fase(projeto_id, grupo_id);
 
             create table if not exists modelo_tarefa (
                 id text collate nocase primary key,
@@ -121,13 +151,221 @@ public static class EsquemaEspelho
                 texto text not null default '', ordem integer not null default 0
             );
 
+            -- Financeiro: catálogo de tipos de projeto e o fator m²/hora que
+            -- converte o Valor da Hora Técnica em valor por metro quadrado.
+            -- As colunas de estratégia/preço/ambientes servem o formulário
+            -- público de precificação — mesmo catálogo, ver TipoProjeto.cs.
+            create table if not exists tipo_projeto (
+                id text collate nocase primary key, nome text not null default '',
+                fator_m2_hora real not null default 0,
+                fator_sugerido real, fator_sugerido_amostra integer not null default 0,
+                fator_sugerido_calculado_em text,
+                ativo integer not null default 1, criado_em text not null default '',
+                estrategia_precificacao text not null default 'area',
+                preco_por_m2 real not null default 0,
+                area_direta real not null default 0,
+                area_slider real not null default 0,
+                multiplas_tipologias integer not null default 0,
+                quantidade_tipologias integer not null default 1,
+                ambientes_json text not null default '[]'
+            );
+
+            create table if not exists tipo_projeto_fator_historico (
+                id text collate nocase primary key,
+                tipo_projeto_id text collate nocase not null default '',
+                fator_anterior real, fator_novo real not null default 0,
+                aplicado_em text not null default ''
+            );
+
+            -- Financeiro: Custo Fixo Inicial. Só chega ao espelho de quem
+            -- administra — as políticas do servidor filtram o resto antes de
+            -- a linha sair de lá, então aqui não é preciso repetir a regra.
+            create table if not exists custo_fixo_item (
+                id text collate nocase primary key, descricao text not null default '',
+                valor_mensal real not null default 0, ordem integer not null default 0
+            );
+
+            create table if not exists linha_produtividade (
+                id text collate nocase primary key, membro_id text collate nocase,
+                nome text not null default '', jornada_horas_dia real not null default 8,
+                dias_semana integer not null default 5, produtividade_pct real not null default 100,
+                ordem integer not null default 0,
+                remuneracao_por_hora integer not null default 0,
+                valor_remuneracao real not null default 0,
+                valor_hora_remoto real not null default 0,
+                valor_hora_presencial real not null default 0,
+                multiplicador_hora_extra real not null default 1
+            );
+
+            create table if not exists pedagio_item (
+                id text collate nocase primary key, nome text not null default '',
+                horas real not null default 0, ordem integer not null default 0
+            );
+
+            create table if not exists precificacao_config (
+                id text collate nocase primary key, markup real not null default 2.0
+            );
+
+            -- Tela de Salário: chave PIX (dono ou administrador grava) e o
+            -- último pagamento confirmado (só administrador grava, e só pela
+            -- função marcar_pagamento_feito no servidor) — ver
+            -- servidor/22_pagamento_pix.sql.
+            create table if not exists chave_pix_membro (
+                id text collate nocase primary key, membro_id text collate nocase not null,
+                chave_pix text not null default '', tipo_chave text not null default 'CPF/CNPJ'
+            );
+
+            create table if not exists pagamento_membro (
+                id text collate nocase primary key, membro_id text collate nocase not null,
+                ultimo_pagamento_em text, parcial_pago real not null default 0
+            );
+
+            -- Acompanhamento (CRM): etapas do funil e o lead de cada resposta
+            -- do Briefing numa delas — ver servidor/25_acompanhamento_crm.sql.
+            create table if not exists coluna_crm (
+                id text collate nocase primary key, nome text not null default '',
+                ordem integer not null default 0
+            );
+
+            create table if not exists lead_crm (
+                id text collate nocase primary key,
+                briefing_resposta_id text collate nocase not null,
+                coluna_id text collate nocase,
+                ordem integer not null default 0,
+                temperatura_manual integer,
+                projeto_id text collate nocase,
+                pasta_local text
+            );
+
+            -- Leads do formulário público de briefing (site-briefing/). Quem
+            -- grava a linha é a função "enviar_resposta_briefing" no
+            -- servidor, direto pelo visitante anônimo — este espelho só
+            -- baixa, nunca sobe uma linha nova daqui.
+            create table if not exists briefing_resposta (
+                id text collate nocase primary key,
+                nome text not null default '', email text not null default '',
+                telefone text not null default '', endereco text not null default '',
+                respostas text not null default '{}',
+                criado_em text not null default ''
+            );
+
+            -- Entradas/Saídas: fluxo de caixa do escritório. A maior parte
+            -- chega pelo robô de WhatsApp (origem = 'whatsapp'), já
+            -- confirmada pela pessoa antes de gravar; o resto é digitado à
+            -- mão na própria tela (origem = 'manual').
+            -- Categorias de Entradas/Saídas (servidor/34_categorias_lancamento.sql).
+            -- "cor" é a posição na paleta do aplicativo, de 1 a 8.
+            create table if not exists categoria_lancamento (
+                id text collate nocase primary key,
+                nome text not null default '',
+                cor integer not null default 1,
+                criado_em text not null default ''
+            );
+
+            create table if not exists entradas_saidas (
+                id text collate nocase primary key,
+                tipo text not null default 'entrada',
+                valor real not null default 0,
+                descricao text not null default '',
+                nome_contraparte text not null default '',
+                banco_origem text not null default '',
+                data_transacao text,
+                origem text not null default 'manual',
+                texto_ocr text not null default '',
+                criado_em text not null default '',
+                categoria_id text collate nocase,
+                previsto integer not null default 0
+            );
+
+            -- Documentos (servidor/43_documentos.sql).
+            create table if not exists documento_modelo (
+                id text collate nocase primary key,
+                nome text not null default '',
+                categoria text not null default 'Outro',
+                descricao text not null default '',
+                nome_arquivo text not null default 'modelo.docx',
+                conteudo_base64 text not null default '',
+                criado_em text not null default ''
+            );
+
+            create table if not exists documento_gerado (
+                id text collate nocase primary key,
+                modelo_id text collate nocase,
+                modelo_nome text not null default '',
+                projeto_id text collate nocase,
+                contato_id text collate nocase,
+                nome_arquivo text not null default '',
+                gerado_por text collate nocase,
+                gerado_em text not null default ''
+            );
+
+            -- Sugestões e votos (servidor/45_sugestoes.sql).
+            create table if not exists sugestao (
+                id text collate nocase primary key,
+                autor_id text collate nocase,
+                texto text not null default '',
+                apagada integer not null default 0,
+                criado_em text not null default ''
+            );
+
+            create table if not exists sugestao_voto (
+                id text collate nocase primary key,
+                sugestao_id text collate nocase not null default '',
+                usuario_id text collate nocase not null default '',
+                valor integer not null default 1,
+                criado_em text not null default ''
+            );
+
+            -- Pedidos de correção de horário (servidor/48_solicitacao_correcao_tempo.sql).
+            create table if not exists solicitacao_tempo (
+                id text collate nocase primary key,
+                registro_id text collate nocase not null default '',
+                solicitante_id text collate nocase,
+                inicio_anterior text not null default '', fim_anterior text,
+                novo_inicio text not null default '', novo_fim text,
+                motivo text not null default '',
+                situacao text not null default 'pendente',
+                decidido_por text collate nocase, decidido_em text,
+                criado_em text not null default ''
+            );
+
+            create index if not exists ix_solicitacao_tempo_registro on solicitacao_tempo(registro_id);
+
+            -- Acompanhamento por projeto (servidor/52_acompanhamento_projeto.sql).
+            create table if not exists reuniao (
+                id text collate nocase primary key,
+                projeto_id text collate nocase not null default '',
+                tipo text not null default 'video',
+                realizada_em text not null default '',
+                resumo text not null default '',
+                criado_por text collate nocase,
+                criado_em text not null default ''
+            );
+
+            create index if not exists ix_reuniao_projeto on reuniao(projeto_id, tipo, realizada_em);
+
+            create table if not exists acompanhamento_projeto (
+                id text collate nocase primary key,
+                propostas_enviadas integer not null default 0,
+                propostas_contratadas integer not null default 0
+            );
+
+            create unique index if not exists ix_sugestao_voto_unico on sugestao_voto(sugestao_id, usuario_id);
+            create index if not exists ix_sugestao_voto_sugestao on sugestao_voto(sugestao_id);
+
             create index if not exists ix_modelo_tarefa on modelo_tarefa(modelo_id, ordem);
             create index if not exists ix_modelo_item on modelo_item(modelo_tarefa_id, ordem);
+            create index if not exists ix_fator_historico_tipo on tipo_projeto_fator_historico(tipo_projeto_id, aplicado_em);
             create index if not exists ix_tarefa_coluna on tarefa(coluna_id, ordem);
             create index if not exists ix_checklist_tarefa on checklist_item(tarefa_id, ordem);
             create index if not exists ix_dia_data on dia_sem_trabalho(data);
             create index if not exists ix_tempo_tarefa on registro_tempo(tarefa_id, inicio);
             create index if not exists ix_tempo_usuario on registro_tempo(usuario_id, inicio);
+            create unique index if not exists ix_chave_pix_membro_unico on chave_pix_membro(membro_id);
+            create unique index if not exists ix_pagamento_membro_unico on pagamento_membro(membro_id);
+            create unique index if not exists ix_lead_crm_unico on lead_crm(briefing_resposta_id);
+            create index if not exists ix_lead_crm_coluna on lead_crm(coluna_id, ordem);
+            create index if not exists ix_entradas_saidas_data on entradas_saidas(data_transacao);
 
             -- O servidor tem um índice único de "um cronômetro aberto por
             -- pessoa" e aqui, de propósito, não existe o equivalente. Três
@@ -147,6 +385,20 @@ public static class EsquemaEspelho
             -- duas linhas abertas impediria o aplicativo de abrir.
 
             -- Fila do que ainda não subiu. "operacao" é 'gravar' ou 'apagar'.
+            -- Cópia do que o servidor recusou e o aplicativo desfez (1.0). Fica AQUI, dentro do banco
+            -- cifrado, e não num arquivo ao lado, porque guarda linhas inteiras (valores, textos).
+            -- Serve para a pessoa não perder o que digitou: o desfazer devolve a tela ao que o
+            -- servidor tem, e esta tabela guarda o que estava antes. Só as últimas 200 ficam.
+            create table if not exists recusa_copia (
+                n          integer primary key autoincrement,
+                em         text not null default (datetime('now')),
+                tabela     text not null,
+                linha_id   text not null,
+                operacao   text not null,
+                motivo     text not null default '',
+                linha_json text
+            );
+
             create table if not exists pendente (
                 tabela    text not null,
                 linha_id  text not null,
@@ -193,6 +445,116 @@ public static class EsquemaEspelho
             etapa.CommandText = "alter table tarefa add column etapa text not null default '';";
             try { etapa.ExecuteNonQuery(); }
             catch (SqliteException) { /* já existe */ }
+        }
+
+        var colunaNova = false;
+
+        // Espelho criado antes do financeiro existir.
+        foreach (var alteracao in new[]
+        {
+            "alter table projeto add column tipo_projeto_id text collate nocase;",
+            "alter table projeto add column area_construida real;",
+            "alter table linha_produtividade add column remuneracao_por_hora integer not null default 0;",
+            "alter table linha_produtividade add column valor_remuneracao real not null default 0;",
+            "alter table tipo_projeto add column estrategia_precificacao text not null default 'area';",
+            "alter table tipo_projeto add column preco_por_m2 real not null default 0;",
+            "alter table tipo_projeto add column area_direta real not null default 0;",
+            "alter table tipo_projeto add column area_slider real not null default 0;",
+            "alter table tipo_projeto add column multiplas_tipologias integer not null default 0;",
+            "alter table tipo_projeto add column quantidade_tipologias integer not null default 1;",
+            "alter table tipo_projeto add column ambientes_json text not null default '[]';",
+
+            // Espelho criado antes de a chave PIX ter tipo (servidor/23_tipo_chave_pix.sql)
+            "alter table chave_pix_membro add column tipo_chave text not null default 'CPF/CNPJ';",
+
+            // Espelho criado antes de presencial/remoto e hora extra existirem
+            // (servidor/24_hora_extra_local_trabalho.sql).
+            "alter table registro_tempo add column presencial integer not null default 1;",
+            "alter table linha_produtividade add column valor_hora_remoto real not null default 0;",
+            "alter table linha_produtividade add column valor_hora_presencial real not null default 0;",
+            "alter table linha_produtividade add column multiplicador_hora_extra real not null default 1;",
+
+            // Espelho criado antes da temperatura manual do lead existir
+            // (servidor/26_temperatura_manual_lead.sql).
+            "alter table lead_crm add column temperatura_manual integer;",
+
+            // Espelho criado antes de mais de um template poder ser aplicado
+            // ao mesmo projeto (servidor/27_modelo_origem_tarefa.sql).
+            "alter table tarefa add column modelo_origem_id text collate nocase;",
+
+            // Espelho criado antes das fases (grupos de templates)
+            // (servidor/53_fases_grupos_de_templates.sql).
+            "alter table modelo add column grupo_id text collate nocase;",
+
+            // Espelho criado antes da pasta do projeto no Drive existir
+            // (servidor/28_pasta_drive_projeto.sql).
+            "alter table projeto add column pasta_drive_id text;",
+
+            // Espelho criado antes do lead saber a qual projeto ele deu
+            // origem (servidor/29_briefing_upload_arquivo.sql).
+            "alter table lead_crm add column projeto_id text collate nocase;",
+
+            // Espelho criado antes da pasta automática do lead
+            // (servidor/31_lead_pasta_local.sql).
+            "alter table lead_crm add column pasta_local text;",
+
+            // Espelho criado antes de os lançamentos terem categoria
+            // (servidor/34_categorias_lancamento.sql).
+            "alter table entradas_saidas add column categoria_id text collate nocase;",
+
+            // Espelho criado antes de os lançamentos poderem ser previstos
+            // (servidor/35_lancamento_previsto.sql).
+            "alter table entradas_saidas add column previsto integer not null default 0;",
+
+            // Espelho criado antes de tarefa e projeto terem cor
+            // (servidor/41_cor_tarefa_projeto.sql).
+            "alter table tarefa add column cor integer not null default 0;",
+            "alter table projeto add column cor integer not null default 0;",
+
+            // Espelho criado antes da cor do integrante e do pagamento parcial
+            // (servidor/42_cor_membro_pagamento_parcial.sql).
+            // Espelho criado antes de a hora poder valer "da semana"
+            // (servidor/44_hora_para_semana.sql). Nenhuma linha antiga tem valor
+            // diferente de zero, então o marco de leitura não precisa recuar.
+            "alter table registro_tempo add column para_semana integer not null default 0;",
+
+            // Espelho que já abriu uma versão de teste da tela de Sugestões, quando a
+            // tabela ainda não tinha `apagada` (servidor/45_sugestoes.sql). Sem isto o
+            // aplicativo nem abre: "table sugestao has no column named apagada". O
+            // `autor_nome` que a versão de teste criou fica sem uso, e tem valor padrão.
+            "alter table sugestao add column apagada integer not null default 0;",
+
+            "alter table membro add column cor integer not null default 0;",
+            "alter table pagamento_membro add column parcial_pago real not null default 0;"
+        })
+        {
+            using var financeiro = con.CreateCommand();
+            financeiro.CommandText = alteracao;
+            try
+            {
+                financeiro.ExecuteNonQuery();
+                if (alteracao.Contains("add column cor ") || alteracao.Contains("add column parcial_pago "))
+                    colunaNova = true;
+            }
+            catch (SqliteException) { /* já existe */ }
+        }
+
+        // Uma coluna com valor próprio (a cor de tarefa, projeto e integrante;
+        // o parcial já pago do salário) acabou de nascer neste espelho. As
+        // linhas que já estão aqui ficaram com zero, e o servidor (depois do 41
+        // e do 42) tem o valor de verdade delas — mas a sincronização só traz o que mudou DEPOIS
+        // do marco, e essas linhas não mudaram. Sem este recuo, a cor ficaria
+        // em zero aqui até a tarefa ser editada por alguém; pior, a primeira
+        // edição local subiria o zero por cima da cor do servidor. Recuar o
+        // marco faz a próxima volta reler tudo, sem apagar nada (o que ainda
+        // não subiu continua intocável). Só recua se já existe marco: sem ele,
+        // o espelho é novo e vai baixar tudo de qualquer jeito.
+        if (colunaNova)
+        {
+            using var recuar = con.CreateCommand();
+            recuar.CommandText =
+                "update marca set valor = '2000-01-01T00:00:00.0000000Z' where chave = 'lido_ate';";
+            recuar.ExecuteNonQuery();
         }
 
         CriarGatilhos(con);

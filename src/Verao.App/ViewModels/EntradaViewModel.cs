@@ -109,9 +109,68 @@ public partial class EntradaViewModel : ViewModelBase
 
     public string[] Moedas { get; } = ["BRL", "USD", "EUR", "GBP"];
 
+    // ------------------------------------------------------- abrindo o aplicativo
+
+    /// <summary>
+    /// Depois de a conta estar certa, e até a janela principal aparecer, esta mesma janela
+    /// mostra os passos em vez do formulário. Sem isto, quem já tinha sessão via uma janela
+    /// de entrada vazia e parada (ou nada) durante a baixada dos dados do escritório.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool Abrindo { get; set; }
+
+    /// <summary>0 = conferindo a conta, 1 = trazendo os dados, 2 = abrindo as telas.</summary>
+    [ObservableProperty]
+    public partial int EtapaDaAbertura { get; set; }
+
+    public bool MostrandoFormulario => !Abrindo;
+
+    /// <summary>A barra anda por etapa (10, 40, 70): não há como saber o tamanho da baixada.</summary>
+    public double ProgressoDaAbertura => 10 + EtapaDaAbertura * 30;
+
+    public bool Etapa0Feita => EtapaDaAbertura > 0;
+    public bool Etapa0Agora => EtapaDaAbertura == 0;
+    public bool Etapa1Feita => EtapaDaAbertura > 1;
+    public bool Etapa1Agora => EtapaDaAbertura == 1;
+    public bool Etapa1Espera => EtapaDaAbertura < 1;
+    public bool Etapa2Agora => EtapaDaAbertura == 2;
+    public bool Etapa2Espera => EtapaDaAbertura < 2;
+
+    partial void OnAbrindoChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MostrandoFormulario));
+        Avisar();
+    }
+
+    partial void OnEtapaDaAberturaChanged(int value)
+    {
+        OnPropertyChanged(nameof(ProgressoDaAbertura));
+        foreach (var nome in new[]
+                 {
+                     nameof(Etapa0Feita), nameof(Etapa0Agora), nameof(Etapa1Feita), nameof(Etapa1Agora),
+                     nameof(Etapa1Espera), nameof(Etapa2Agora), nameof(Etapa2Espera)
+                 })
+            OnPropertyChanged(nome);
+    }
+
+    /// <summary>Chamado por quem abre o aplicativo, a cada etapa que começa.</summary>
+    public void ComecarEtapa(int etapa)
+    {
+        EtapaDaAbertura = etapa;
+        Abrindo = true;
+    }
+
+    /// <summary>A abertura falhou: volta ao formulário, com o motivo no recado.</summary>
+    public void FalharAbertura(string motivo)
+    {
+        Abrindo = false;
+        Ocupado = false;
+        Recado = motivo;
+    }
+
     // Cada passo tem o seu texto. Deixar isto aqui evita três blocos quase
     // iguais no XAML, e a tela fica com um caminho visual só.
-    public string Titulo => Passo switch
+    public string Titulo => Abrindo ? "Abrindo o Verão" : Passo switch
     {
         PassoEntrada.Entrar => "Entrar",
         PassoEntrada.Cadastrar => "Criar conta",
@@ -119,7 +178,7 @@ public partial class EntradaViewModel : ViewModelBase
         _ => TemConvite ? "Entrar no escritório" : "Seu escritório"
     };
 
-    public string Subtitulo => Passo switch
+    public string Subtitulo => Abrindo ? "Só um instante: estamos preparando o escritório." : Passo switch
     {
         PassoEntrada.Entrar => "Use a conta do seu escritório.",
         PassoEntrada.Cadastrar => "Leva menos de um minuto.",
@@ -224,19 +283,27 @@ public partial class EntradaViewModel : ViewModelBase
     /// </summary>
     public async Task<bool> TentarEntrarSozinhoAsync()
     {
+        // Só mostra os passos se existir sessão guardada: quem nunca entrou vê o
+        // formulário de sempre, sem um "abrindo" que não leva a nada.
+        var haSessao = _sessao.TemSessaoGuardada;
+        if (haSessao) ComecarEtapa(0);
+
         try
         {
-            if (!await _sessao.TentarRetomarAsync()) return false;
+            if (!await _sessao.TentarRetomarAsync()) { Abrindo = false; return false; }
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("EntradaViewModel", ex_);
             // Sem internet ou servidor fora do ar: cai na tela de entrada,
             // que é onde a pessoa consegue entender o que houve.
+            Abrindo = false;
             return false;
         }
 
         if (_sessao.PrecisaEscolherEscritorio)
         {
+            Abrindo = false;
             Passo = PassoEntrada.Escritorio;
             return false;
         }
@@ -290,8 +357,9 @@ public partial class EntradaViewModel : ViewModelBase
             Recado = e.Message;
             return;
         }
-        catch (Exception)
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("EntradaViewModel", ex_);
             Recado = "Não consegui falar com o servidor. Verifique a conexão.";
             return;
         }
@@ -309,7 +377,12 @@ public partial class EntradaViewModel : ViewModelBase
             return;
         }
 
-        if (_sessao.Autenticado) Concluiu?.Invoke();
+        if (_sessao.Autenticado)
+        {
+            // A conta já foi conferida agora há pouco: a lista começa na segunda etapa.
+            ComecarEtapa(1);
+            Concluiu?.Invoke();
+        }
     }
 
     private string? Validar() => Passo switch

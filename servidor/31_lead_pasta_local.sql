@@ -1,0 +1,24 @@
+-- ============================================================================
+--  Pasta automática do lead
+--
+--  Até aqui, a pasta no Drive só nascia quando o escritório clicava em
+--  "Criar projeto" (a partir do lead) e depois "Criar pasta no Drive" (na
+--  ficha do projeto) — dois cliques manuais, e só depois disso o botão
+--  "Baixar arquivos" funcionava. O dono pediu o caminho automático: assim
+--  que o cliente final envia o Briefing, o Verão já cria a pasta (com as
+--  subpastas de cada pergunta) e baixa os arquivos sozinho, sem esperar
+--  ninguém abrir o lead.
+--
+--  Isso precisa de um nome de pasta que exista ANTES de qualquer projeto —
+--  "criar projeto" pode nunca acontecer (nem todo lead vira cliente), e
+--  mesmo quando acontece, pode ser dias depois do arquivo já ter chegado.
+--  Por isso a coluna fica em lead_crm, não em projeto: é a mesma ideia de
+--  projeto.pasta_drive_id (servidor/28_pasta_drive_projeto.sql) — o nome da
+--  pasta local, não um id de verdade do Drive — só que presa ao lead em vez
+--  de presa ao projeto. Quando o projeto nasce depois, ele herda este nome
+--  em vez de criar uma pasta nova (ver EdicaoProjetoViewModel/LeadBriefingViewModel).
+--
+--  Rode depois do 29_briefing_upload_arquivo.sql. Pode rodar mais de uma vez.
+-- ============================================================================
+
+alter table lead_crm add column if not exists pasta_local text;

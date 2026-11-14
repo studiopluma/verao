@@ -59,8 +59,9 @@ public static class PastaDoAplicativo
             if (Directory.Exists(nova) || !Directory.Exists(antiga)) return;
             Directory.Move(antiga, nova);
         }
-        catch (Exception)
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("PastaDoAplicativo", ex_);
             // Falhar aqui custa uma entrada de senha e um espelho refeito, não
             // dados: eles estão no servidor. Interromper a abertura do
             // aplicativo por causa disso seria trocar um aborrecimento por um

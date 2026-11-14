@@ -1,0 +1,348 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:core="using:Verao.Core.Modelos"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="900"
+             x:Class="Verao.App.Views.AcompanhamentoBriefingView"
+             x:DataType="vm:AcompanhamentoBriefingViewModel"
+             DragDrop.AllowDrop="True">
+
+    <Panel>
+        <DockPanel Margin="6,6,0,0">
+
+            <!-- Cabeçalho do módulo -->
+            <Border Classes="bento accent cabecalho" DockPanel.Dock="Top"
+                    Margin="0,0,18,14" Padding="26,18">
+                <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="Acompanhamento" Classes="tituloModulo" />
+                        <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource SobreMarcaFraca}"
+                                   Text="Os leads recebidos pelo formulário público de Briefing, organizados pelas etapas do funil." />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10"
+                                VerticalAlignment="Center">
+                        <Button Classes="ghost" Content="atualizar" Command="{Binding CarregarCommand}" />
+                        <Button Classes="ghost" Content="+ etapa" Command="{Binding AdicionarColunaCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Sem leads ainda -->
+            <Border Classes="bento" Padding="40" DockPanel.Dock="Top"
+                    Margin="0,0,18,14" IsVisible="{Binding SemLeads}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nenhum lead recebido ainda" Classes="tituloSecao"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Assim que alguém enviar o formulário público de Briefing, a resposta aparece aqui."
+                               FontSize="12.5" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Texto2}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Quadro -->
+            <ItemsControl ItemsSource="{Binding Colunas}" Margin="0,0,18,14" IsVisible="{Binding !SemLeads}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ColunaCrmViewModel">
+
+                        <Border Classes="raia" Margin="0,0,12,0"
+                                Tag="{Binding}" DragDrop.AllowDrop="True">
+                            <DockPanel>
+
+                                <!-- Cabeçalho da etapa -->
+                                <Border DockPanel.Dock="Top" Classes="cabecalhoColuna" Margin="0,0,0,10">
+                                    <Grid ColumnDefinitions="*,Auto,Auto">
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Nome}"
+                                                   FontSize="12.5" FontWeight="Bold"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding !Editando}"
+                                                   ToolTip.Tip="Duplo clique para renomear"
+                                                   DoubleTapped="Nome_DoubleTapped" />
+
+                                        <TextBox Grid.Column="0"
+                                                 Text="{Binding Nome, Mode=TwoWay}"
+                                                 Classes="inline"
+                                                 IsVisible="{Binding Editando}"
+                                                 KeyDown="NomeColuna_KeyDown"
+                                                 LostFocus="NomeColuna_LostFocus" />
+
+                                        <Border Grid.Column="1"
+                                                Background="{DynamicResource MarcaSuave}"
+                                                CornerRadius="7" Padding="7,2"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Contagem}"
+                                                       FontSize="10.5" FontWeight="Medium"
+                                                       Foreground="{DynamicResource Marca}" />
+                                        </Border>
+
+                                        <Button Grid.Column="2"
+                                                Classes="apagarColuna"
+                                                ToolTip.Tip="Apagar etapa"
+                                                Click="ApagarColuna_Click">
+                                            <Path Data="M 0,0 L 8,8 M 8,0 L 0,8" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Cartões -->
+                                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                              HorizontalScrollBarVisibility="Disabled"
+                                              AllowAutoHide="False"
+                                              Classes="coluna">
+                                    <ItemsControl ItemsSource="{Binding Leads}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LeadCrmViewModel">
+
+                                                <Border Classes="cartao"
+                                                        Tag="{Binding}"
+                                                        PointerPressed="Cartao_PointerPressed">
+                                                    <StackPanel Spacing="8">
+
+                                                        <Border Classes="chip"
+                                                                Classes.tempMuitoFria="{Binding TemperaturaMuitoFria}"
+                                                                Classes.tempFria="{Binding TemperaturaFria}"
+                                                                Classes.tempQuente="{Binding TemperaturaQuente}"
+                                                                Classes.tempMuitoQuente="{Binding TemperaturaMuitoQuente}"
+                                                                IsVisible="{Binding TemTemperatura}"
+                                                                HorizontalAlignment="Left">
+                                                            <TextBlock Classes="chipTexto"
+                                                                       Classes.tempMuitoFria="{Binding TemperaturaMuitoFria}"
+                                                                       Classes.tempFria="{Binding TemperaturaFria}"
+                                                                       Classes.tempQuente="{Binding TemperaturaQuente}"
+                                                                       Classes.tempMuitoQuente="{Binding TemperaturaMuitoQuente}"
+                                                                       Text="{Binding TemperaturaNome}" />
+                                                        </Border>
+
+                                                        <TextBlock Classes="tituloCartao" Text="{Binding Nome}" />
+
+                                                        <TextBlock Classes="meta" Text="{Binding CriadoEmTexto}" />
+
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DockPanel>
+
+        <!-- ===== Janela do lead, no meio da tela ===== -->
+        <Panel IsVisible="{Binding PainelAberto}">
+
+            <Border Background="#26000000" PointerPressed="Veu_PointerPressed" />
+
+            <!-- O dobro da largura das outras janelas do estilo "painel": as
+                 imagens de "múltipla escolha com imagem" (abaixo) precisam de
+                 espaço — na largura de sempre elas saíam pequenas demais para
+                 servir de referência visual. -->
+            <Border Classes="painel" Width="784"
+                    DataContext="{Binding Aberto}" x:DataType="vm:LeadBriefingViewModel">
+                <DockPanel>
+
+                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,18">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Classes="eyebrow" Text="LEAD" />
+                            <TextBlock Text="{Binding Nome}" FontSize="12.5" FontWeight="Medium" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="apagarColuna"
+                                ToolTip.Tip="Fechar" Click="FecharPainel_Click">
+                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                        </Button>
+                    </Grid>
+
+                    <Button DockPanel.Dock="Bottom" Classes="secundario"
+                            HorizontalAlignment="Left" Margin="0,18,0,0"
+                            Content="Excluir lead" Click="ExcluirLead_Click" />
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="14" Margin="0,0,10,0">
+
+                            <TextBlock Text="{Binding CriadoEmTexto}" Classes="dica" />
+
+                            <StackPanel Spacing="4">
+                                <TextBlock Classes="rotulo" Text="TEMPERATURA" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding TemperaturaTexto}" FontWeight="Medium"
+                                               Classes.tempMuitoFria="{Binding TemperaturaMuitoFria}"
+                                               Classes.tempFria="{Binding TemperaturaFria}"
+                                               Classes.tempQuente="{Binding TemperaturaQuente}"
+                                               Classes.tempMuitoQuente="{Binding TemperaturaMuitoQuente}" />
+                                    <TextBlock Text="(definida manualmente)" Classes="dica"
+                                               IsVisible="{Binding TemTemperaturaManual}" />
+                                </StackPanel>
+
+                                <TextBlock Classes="dica" IsVisible="{Binding TemTemperaturaManual}"
+                                           Text="{Binding TemperaturaCalculadaTexto, StringFormat='pelas respostas: {0}'}" />
+
+                                <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                                    <ComboBox Grid.Column="0" Classes="campo" HorizontalAlignment="Stretch"
+                                              PlaceholderText="usar cálculo automático"
+                                              ItemsSource="{Binding NiveisDeTemperatura}"
+                                              SelectedItem="{Binding NivelManual, Mode=TwoWay}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate x:DataType="core:NivelTemperatura">
+                                                <TextBlock Text="{Binding Nome}" Classes="itemFiltro"
+                                                           FontWeight="Medium"
+                                                           Classes.tempMuitoFria="{Binding MuitoFria}"
+                                                           Classes.tempFria="{Binding Fria}"
+                                                           Classes.tempQuente="{Binding Quente}"
+                                                           Classes.tempMuitoQuente="{Binding MuitoQuente}" />
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Grid.Column="1" Classes="ghost compacto" Content="usar automática"
+                                            Margin="8,0,0,0"
+                                            IsVisible="{Binding TemTemperaturaManual}"
+                                            Command="{Binding LimparTemperaturaManualCommand}" />
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="rotulo" Text="VALOR ESTIMADO" />
+                                <TextBlock Text="{Binding ValorEstimadoTexto}" TextWrapping="Wrap"
+                                           FontWeight="Medium" IsVisible="{Binding TemValorEstimado}" />
+                                <TextBlock Text="{Binding ValorEstimadoTexto}" TextWrapping="Wrap" Classes="dica"
+                                           IsVisible="{Binding !TemValorEstimado}" />
+                            </StackPanel>
+
+                            <!-- ===== Criar o projeto direto do lead =====
+                                 O nome já sai "cliente - tipo de projeto -
+                                 tipo de obra"; falta o que não deu para
+                                 responder é só omitido (ver SugestorNomeProjeto).
+                                 Some depois de criado — clicar de novo criaria
+                                 um segundo projeto e perderia o vínculo com o
+                                 primeiro. -->
+                            <Border Classes="bento" Padding="12,10" IsVisible="{Binding !TemProjetoVinculado}">
+                                <StackPanel Spacing="8">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="rotulo" Text="CRIAR PROJETO" />
+                                        <TextBlock Text="{Binding NomeProjetoSugerido}" TextWrapping="Wrap"
+                                                   FontWeight="Medium" />
+                                    </StackPanel>
+                                    <Button Classes="secundario" HorizontalAlignment="Left"
+                                            Content="Criar projeto com este nome"
+                                            Command="{Binding CriarProjetoCommand}" />
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Spacing="2" IsVisible="{Binding TemProjetoVinculado}">
+                                <TextBlock Classes="rotulo" Text="PROJETO" />
+                                <TextBlock Text="{Binding NomeProjetoVinculado}" TextWrapping="Wrap"
+                                           FontWeight="Medium" />
+                            </StackPanel>
+
+                            <!-- ===== Arquivos recebidos pelo Briefing =====
+                                 A cópia para a pasta do projeto já acontece
+                                 sozinha assim que o arquivo chega — ver
+                                 AcompanhamentoBriefingViewModel.ProcessarLeadsAutomaticamenteAsync. -->
+                            <Border Classes="bento" Padding="12,10" IsVisible="{Binding TemArquivosParaBaixar}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Classes="rotulo" Text="ARQUIVOS RECEBIDOS" />
+                                    <TextBlock Classes="dica" TextWrapping="Wrap"
+                                               Text="Copiados automaticamente para a pasta do projeto." />
+                                </StackPanel>
+                            </Border>
+
+                            <StackPanel Spacing="2" IsVisible="{Binding TemEmail}">
+                                <TextBlock Classes="rotulo" Text="E-MAIL" />
+                                <TextBlock Text="{Binding Email}" />
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,*">
+                                <StackPanel Grid.Column="0" Spacing="2" IsVisible="{Binding TemTelefone}">
+                                    <TextBlock Classes="rotulo" Text="TELEFONE" />
+                                    <TextBlock Text="{Binding Telefone}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="2" IsVisible="{Binding TemEndereco}">
+                                    <TextBlock Classes="rotulo" Text="ENDEREÇO" />
+                                    <TextBlock Text="{Binding Endereco}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Linha}"
+                                    Margin="0,2,0,0" Padding="0,10,0,0">
+                                <ItemsControl ItemsSource="{Binding Respostas}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="core:ItemRespostaBriefing">
+                                            <StackPanel Spacing="6">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock Classes="rotulo" Text="{Binding Rotulo}" />
+                                                    <TextBlock Text="{Binding Valor}" TextWrapping="Wrap" />
+                                                </StackPanel>
+
+                                                <!-- A imagem que a opção marcada mostrava no formulário
+                                                     público — não basta o rótulo dela para quem está
+                                                     avaliando um lead de "múltipla escolha com imagem". -->
+                                                <ItemsControl ItemsSource="{Binding Imagens}"
+                                                              IsVisible="{Binding TemImagens}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="x:String">
+                                                            <Border Width="140" Height="140" Margin="0,0,10,10"
+                                                                    CornerRadius="10" ClipToBounds="True"
+                                                                    Background="{DynamicResource Fundo}">
+                                                                <Image Source="{Binding Converter={StaticResource CaminhoParaImagem}}"
+                                                                       Stretch="UniformToFill" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Panel>
+
+        <!-- ===== Fantasma que acompanha o mouse durante o arrasto ===== -->
+        <Canvas x:Name="CamadaArrasto" IsHitTestVisible="False">
+            <Panel x:Name="Fantasma" IsVisible="False" Opacity="0.94">
+                <Border Background="{DynamicResource Superficie}" CornerRadius="11" Padding="13,12">
+                    <StackPanel Spacing="7">
+                        <TextBlock x:Name="FantasmaTitulo" Classes="tituloCartao" />
+                    </StackPanel>
+                </Border>
+                <Rectangle RadiusX="11" RadiusY="11"
+                           Stroke="{DynamicResource Marca}"
+                           StrokeThickness="1.6"
+                           StrokeDashArray="4,3"
+                           StrokeLineCap="Round" />
+            </Panel>
+        </Canvas>
+    </Panel>
+</UserControl>

@@ -106,8 +106,9 @@ public partial class EquipeViewModel : ViewModelBase
         {
             RecadoConvite = e.Message;
         }
-        catch
+        catch (Exception ex_)
         {
+            global::Verao.Data.Registro.Erro("EquipeViewModel", ex_);
             RecadoConvite = "Não consegui falar com o servidor. Verifique a conexão.";
         }
     }
@@ -118,9 +119,35 @@ public partial class EquipeViewModel : ViewModelBase
 
         // Desligados continuam à vista aqui, e só somem das listas de escolha.
         foreach (var m in _repo.ListarMembros(incluirInativos: true))
-            Membros.Add(new MembroViewModel(m, _repo));
+            Membros.Add(new MembroViewModel(m, _repo, _sessao, _aoMudarEquipe, _aoMudarEquipe));
 
         Total = Membros.Count;
+        _ = AtualizarAdministradoresAsync();
+    }
+
+    /// <summary>
+    /// Quem é admin não está no espelho local — vem do servidor. Roda à
+    /// parte do Carregar() para a lista aparecer na hora; o selo de
+    /// administrador chega um instante depois, quando a rede responder.
+    /// </summary>
+    private async Task AtualizarAdministradoresAsync()
+    {
+        if (_sessao is null) return;
+
+        try
+        {
+            var perfis = await _sessao.ListarPerfisAsync();
+            var porId = perfis.ToDictionary(p => p.Id);
+
+            foreach (var membro in Membros)
+                membro.AplicarPerfil(porId, _sessao.EhAdministrador, _sessao.Usuario?.Id);
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("EquipeViewModel", ex_);
+            // O selo de administrador é informativo; falha de rede aqui não
+            // deve travar a tela de Equipe, que já funciona pelo espelho local.
+        }
     }
 
     [RelayCommand]

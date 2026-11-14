@@ -302,6 +302,22 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
         _aoMudar();
     }
 
+    /// <summary>O texto da pergunta de exclusão, com o aviso das horas se houver.</summary>
+    public string TextoDeExclusao() => AvisoDeExclusao.Texto(_repo, [Id]);
+
+    /// <summary>
+    /// Relê o checklist do banco. Usado quando algo mudou os itens por fora
+    /// do painel (a tarefa foi arrastada para a coluna que conclui e o
+    /// checklist foi todo marcado): sem isto o painel aberto continuaria
+    /// mostrando as caixas vazias.
+    /// </summary>
+    public void RecarregarChecklist()
+    {
+        Checklist.Clear();
+        foreach (var item in _repo.ListarChecklist(Id))
+            Checklist.Add(new ItemChecklistViewModel(item, _repo, _aoMudar));
+    }
+
     [RelayCommand]
     private void ExcluirItem(ItemChecklistViewModel item)
     {

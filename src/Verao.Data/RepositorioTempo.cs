@@ -21,7 +21,7 @@ public sealed partial class Repositorio
         string ProjetoCodigo);
 
     private const string SelecaoTempo = """
-        SELECT  r.id, r.tarefa_id, r.usuario_id, r.inicio, r.fim, r.descricao, r.criado_em,
+        SELECT  r.id, r.tarefa_id, r.usuario_id, r.inicio, r.fim, r.descricao, r.criado_em, r.presencial,
                 COALESCE(t.titulo, ''), t.projeto_id,
                 COALESCE(p.nome, ''), COALESCE(p.codigo, '')
         FROM registro_tempo r
@@ -33,18 +33,22 @@ public sealed partial class Repositorio
         new RegistroTempo
         {
             Id = Guid.Parse(r.GetString(0)),
-            TarefaId = Guid.Parse(r.GetString(1)),
+            // Vazio é hora sem tarefa: a tarefa concluída foi apagada e as
+            // horas ficaram (servidor/36_horas_sobrevivem_tarefa_concluida.sql).
+            TarefaId = r.IsDBNull(1) || r.GetString(1).Length == 0
+                ? Guid.Empty : Guid.Parse(r.GetString(1)),
             UsuarioId = r.IsDBNull(2) || r.GetString(2).Length == 0
                 ? Guid.Empty : Guid.Parse(r.GetString(2)),
             Inicio = LerDataHora(r, 3),
             Fim = LerDataHoraOuNulo(r, 4),
             Descricao = r.GetString(5),
-            CriadoEm = LerDataHora(r, 6)
+            CriadoEm = LerDataHora(r, 6),
+            Presencial = !r.IsDBNull(7) && r.GetInt32(7) == 1
         },
-        r.GetString(7),
-        r.IsDBNull(8) ? null : Guid.Parse(r.GetString(8)),
-        r.GetString(9),
-        r.GetString(10));
+        r.GetString(8),
+        r.IsDBNull(9) ? null : Guid.Parse(r.GetString(9)),
+        r.GetString(10),
+        r.GetString(11));
 
     /// <summary>
     /// Registros que começaram dentro do período, do mais recente para o mais
@@ -113,8 +117,53 @@ public sealed partial class Repositorio
         return abertos.OrderByDescending(x => x.Registro.Inicio).FirstOrDefault();
     }
 
+    /// <summary>
+    /// Quantas horas estão penduradas nestas tarefas. Serve para avisar antes
+    /// de apagar: no servidor o registro de hora depende da tarefa e some junto
+    /// com ela (servidor/12_tempo.sql, "on delete cascade") — de todas as
+    /// pessoas, não só de quem está apagando.
+    ///
+    /// Quem ainda está com o cronômetro correndo conta até agora.
+    ///
+    /// Só entram as tarefas que NÃO estão concluídas: as horas de uma tarefa
+    /// concluída sobrevivem à exclusão (servidor/36), então não há o que
+    /// avisar sobre elas.
+    /// </summary>
+    public (int Registros, int Pessoas, TimeSpan Total) TempoDasTarefas(IEnumerable<Guid> tarefaIds)
+    {
+        var registros = 0;
+        var pessoas = new HashSet<Guid>();
+        var total = TimeSpan.Zero;
+
+        using var con = _banco.Abrir();
+        foreach (var id in tarefaIds)
+        {
+            using var cmd = con.CreateCommand();
+            cmd.CommandText = """
+                SELECT r.usuario_id, r.inicio, r.fim
+                  FROM registro_tempo r
+                  JOIN tarefa t ON t.id = r.tarefa_id
+                 WHERE r.tarefa_id = $t AND t.concluida_em IS NULL;
+                """;
+            cmd.Parameters.AddWithValue("$t", id.ToString());
+
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                registros++;
+                if (!r.IsDBNull(0) && Guid.TryParse(r.GetString(0), out var u)) pessoas.Add(u);
+
+                var inicio = LerDataHora(r, 1);
+                var fim = LerDataHoraOuNulo(r, 2) ?? DateTime.Now;
+                if (fim > inicio) total += fim - inicio;
+            }
+        }
+
+        return (registros, pessoas.Count, total);
+    }
+
     /// <summary>Quem está com o cronômetro correndo, e em quê.</summary>
-    public sealed record QuemTrabalha(string Nome, string Iniciais, string Tarefa);
+    public sealed record QuemTrabalha(string Nome, string Iniciais, string Tarefa, string UsuarioId = "");
 
     /// <summary>
     /// As pessoas do escritório que estão trabalhando agora.
@@ -168,7 +217,8 @@ public sealed partial class Repositorio
             if (nome.Length == 0) nome = "Alguém do escritório";
             var iniciais = r2.GetString(2);
             if (iniciais.Length == 0) iniciais = Iniciar(nome);
-            gente.Add(new QuemTrabalha(nome, iniciais, r2.GetString(3)));
+            gente.Add(new QuemTrabalha(nome, iniciais, r2.GetString(3),
+                                       r2.IsDBNull(0) ? "" : r2.GetString(0)));
         }
         return gente;
     }
@@ -193,7 +243,7 @@ public sealed partial class Repositorio
     /// faria o segundo ser recusado em silêncio — o trabalho contado sumiria
     /// sem ninguém ver.
     /// </summary>
-    public Guid IniciarTempo(Guid tarefaId, Guid usuarioId, string descricao = "")
+    public Guid IniciarTempo(Guid tarefaId, Guid usuarioId, string descricao = "", bool presencial = true)
     {
         var agora = DateTime.Now;
         var id = Guid.NewGuid();
@@ -215,8 +265,8 @@ public sealed partial class Repositorio
         {
             cmd.Transaction = tx;
             cmd.CommandText = """
-                INSERT INTO registro_tempo (id, tarefa_id, usuario_id, inicio, fim, descricao, criado_em)
-                VALUES ($id, $tarefa, $usuario, $inicio, NULL, $descricao, $criado);
+                INSERT INTO registro_tempo (id, tarefa_id, usuario_id, inicio, fim, descricao, criado_em, presencial)
+                VALUES ($id, $tarefa, $usuario, $inicio, NULL, $descricao, $criado, $presencial);
                 """;
             cmd.Parameters.AddWithValue("$id", id.ToString());
             cmd.Parameters.AddWithValue("$tarefa", tarefaId.ToString());
@@ -224,6 +274,7 @@ public sealed partial class Repositorio
             cmd.Parameters.AddWithValue("$inicio", agora.ToString("o"));
             cmd.Parameters.AddWithValue("$descricao", descricao);
             cmd.Parameters.AddWithValue("$criado", agora.ToString("o"));
+            cmd.Parameters.AddWithValue("$presencial", presencial ? 1 : 0);
             cmd.ExecuteNonQuery();
         }
 
@@ -242,7 +293,7 @@ public sealed partial class Repositorio
     /// e "09h daqui" parecia anterior a "12h de lá" — o mesmo instante. A
     /// gravação não encontrava nenhuma linha e não reclamava de nada.
     /// </summary>
-    public void PararTempo(Guid id, DateTime? fim = null)
+    public void PararTempo(Guid id, DateTime? fim = null, bool paraSemana = false)
     {
         var quando = fim ?? DateTime.Now;
 
@@ -261,22 +312,24 @@ public sealed partial class Repositorio
         }
 
         using var cmd = con.CreateCommand();
-        cmd.CommandText = "UPDATE registro_tempo SET fim = $fim WHERE id = $id AND fim IS NULL;";
+        cmd.CommandText =
+            "UPDATE registro_tempo SET fim = $fim, para_semana = $semana WHERE id = $id AND fim IS NULL;";
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$fim", quando.ToString("o"));
+        cmd.Parameters.AddWithValue("$semana", paraSemana ? 1 : 0);
         cmd.ExecuteNonQuery();
     }
 
     /// <summary>Um intervalo já trabalhado, digitado depois do fato.</summary>
     public Guid LancarTempo(Guid tarefaId, Guid usuarioId,
-                            DateTime inicio, DateTime fim, string descricao = "")
+                            DateTime inicio, DateTime fim, string descricao = "", bool presencial = true)
     {
         var id = Guid.NewGuid();
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            INSERT INTO registro_tempo (id, tarefa_id, usuario_id, inicio, fim, descricao, criado_em)
-            VALUES ($id, $tarefa, $usuario, $inicio, $fim, $descricao, $criado);
+            INSERT INTO registro_tempo (id, tarefa_id, usuario_id, inicio, fim, descricao, criado_em, presencial)
+            VALUES ($id, $tarefa, $usuario, $inicio, $fim, $descricao, $criado, $presencial);
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
         cmd.Parameters.AddWithValue("$tarefa", tarefaId.ToString());
@@ -285,19 +338,21 @@ public sealed partial class Repositorio
         cmd.Parameters.AddWithValue("$fim", fim.ToString("o"));
         cmd.Parameters.AddWithValue("$descricao", descricao);
         cmd.Parameters.AddWithValue("$criado", DateTime.Now.ToString("o"));
+        cmd.Parameters.AddWithValue("$presencial", presencial ? 1 : 0);
         cmd.ExecuteNonQuery();
         return id;
     }
 
     /// <summary>Correção de um registro já lançado.</summary>
     public void AtualizarTempo(Guid id, Guid tarefaId,
-                               DateTime inicio, DateTime? fim, string descricao)
+                               DateTime inicio, DateTime? fim, string descricao, bool presencial = true)
     {
         using var con = _banco.Abrir();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
             UPDATE registro_tempo
-               SET tarefa_id = $tarefa, inicio = $inicio, fim = $fim, descricao = $descricao
+               SET tarefa_id = $tarefa, inicio = $inicio, fim = $fim, descricao = $descricao,
+                   presencial = $presencial
              WHERE id = $id;
             """;
         cmd.Parameters.AddWithValue("$id", id.ToString());
@@ -305,6 +360,30 @@ public sealed partial class Repositorio
         cmd.Parameters.AddWithValue("$inicio", inicio.ToString("o"));
         cmd.Parameters.AddWithValue("$fim", (object?)fim?.ToString("o") ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$descricao", descricao);
+        cmd.Parameters.AddWithValue("$presencial", presencial ? 1 : 0);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// A correção que qualquer pessoa pode fazer: a tarefa, a descrição e o local
+    /// (presencial ou remoto) de uma hora. Não toca no dia, no início nem no fim —
+    /// esses são de administrador (servidor/46_bloqueio_lancamento_de_horas.sql). É
+    /// um método à parte, e não o <see cref="AtualizarTempo"/> com os mesmos valores,
+    /// para a tela de quem não é administrador NÃO TER como mexer no horário.
+    /// </summary>
+    public void AtualizarTarefaDescricaoELocal(Guid id, Guid tarefaId, string descricao, bool presencial)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            UPDATE registro_tempo
+               SET tarefa_id = $tarefa, descricao = $descricao, presencial = $presencial
+             WHERE id = $id;
+            """;
+        cmd.Parameters.AddWithValue("$id", id.ToString());
+        cmd.Parameters.AddWithValue("$tarefa", tarefaId.ToString());
+        cmd.Parameters.AddWithValue("$descricao", descricao);
+        cmd.Parameters.AddWithValue("$presencial", presencial ? 1 : 0);
         cmd.ExecuteNonQuery();
     }
 

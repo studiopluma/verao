@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Verao.App.ViewModels;
@@ -87,8 +88,28 @@ public partial class ProjetosView : UserControl
 
     private void FecharPainel_Click(object? sender, RoutedEventArgs e) => Modelo?.FecharPainel();
 
-    private void AplicarModelo_Click(object? sender, RoutedEventArgs e) =>
-        Modelo?.Edicao?.AplicarModelo();
+    private void CriarPastaDrive_Click(object? sender, RoutedEventArgs e) =>
+        Modelo?.Edicao?.CriarPastaDoProjeto();
+
+    private void ResumoReuniao_LostFocus(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is ReuniaoItemViewModel item) item.ConfirmarResumo();
+    }
+
+    /// <summary>Copia o e-mail mensal e avisa para quem é (cliente e projeto), para conferir antes de colar.</summary>
+    private async void CopiarEmail_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo?.Edicao?.Acompanhamento is not { } acompanhamento) return;
+
+        var area = TopLevel.GetTopLevel(this)?.Clipboard;
+        if (area is null) return;
+
+        await area.SetTextAsync(acompanhamento.EmailMensal);
+        acompanhamento.AvisarCopiado();
+    }
+
+    private void VincularPasta_Click(object? sender, RoutedEventArgs e) =>
+        Modelo?.Edicao?.VincularPastaExistente();
 
     private async void ExcluirProjeto_Click(object? sender, RoutedEventArgs e)
     {
@@ -125,10 +146,12 @@ public partial class ProjetosView : UserControl
     private void Nome_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.Edicao?.ConfirmarNome();
     private void Codigo_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.Edicao?.ConfirmarCodigo();
     private void Cliente_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.Edicao?.ConfirmarCliente();
+    private void Area_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.Edicao?.ConfirmarArea();
 
     private void Nome_KeyDown(object? sender, KeyEventArgs e) => AoTeclar(e, () => Modelo?.Edicao?.ConfirmarNome());
     private void Codigo_KeyDown(object? sender, KeyEventArgs e) => AoTeclar(e, () => Modelo?.Edicao?.ConfirmarCodigo());
     private void Cliente_KeyDown(object? sender, KeyEventArgs e) => AoTeclar(e, () => Modelo?.Edicao?.ConfirmarCliente());
+    private void Area_KeyDown(object? sender, KeyEventArgs e) => AoTeclar(e, () => Modelo?.Edicao?.ConfirmarArea());
 
     private static void AoTeclar(KeyEventArgs e, Action confirmar)
     {

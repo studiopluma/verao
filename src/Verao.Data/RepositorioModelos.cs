@@ -332,6 +332,11 @@ public sealed partial class Repositorio
     /// </summary>
     public ResumoAplicacao AplicarModelo(Guid modeloId, Guid projetoId, DateOnly inicio)
     {
+        // A regra do M4 vale aqui, e não só na tela: quem contratou só a Fase 1 não recebe os
+        // templates da Fase 3, venha o pedido de onde vier.
+        if (!PodeAplicarModelo(projetoId, modeloId))
+            throw new InvalidOperationException("Este template é de uma fase que o projeto não contratou.");
+
         var tarefas = ListarTarefasDoModelo(modeloId);
         if (tarefas.Count == 0) return new ResumoAplicacao(0, 0);
 
@@ -373,6 +378,86 @@ public sealed partial class Repositorio
             SalvarTarefa(tarefa);
         }
 
+        // Fora de SalvarTarefa de propósito: aquele método é o caminho da
+        // edição normal, e não deve ter como gravar uma origem — só a
+        // aplicação do template marca isto, uma vez, na criação.
+        MarcarOrigemDoModelo(equivalente.Values, modeloId);
+
         return new ResumoAplicacao(tarefas.Count, itens);
+    }
+
+    private void MarcarOrigemDoModelo(IEnumerable<Guid> tarefaIds, Guid modeloId)
+    {
+        using var con = _banco.Abrir();
+        using var tx = con.BeginTransaction();
+
+        foreach (var id in tarefaIds)
+        {
+            using var cmd = con.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "UPDATE tarefa SET modelo_origem_id = $modelo WHERE id = $id;";
+            cmd.Parameters.AddWithValue("$modelo", modeloId.ToString());
+            cmd.Parameters.AddWithValue("$id", id.ToString());
+            cmd.ExecuteNonQuery();
+        }
+
+        tx.Commit();
+    }
+
+    // ---------------------------------------------------- vários no mesmo projeto
+
+    /// <summary>Quais templates já têm ao menos uma tarefa neste projeto —
+    /// para a ficha do projeto saber quais caixas marcar.</summary>
+    public HashSet<Guid> ModelosAplicados(Guid projetoId)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            SELECT DISTINCT modelo_origem_id FROM tarefa
+             WHERE projeto_id = $projeto AND modelo_origem_id IS NOT NULL;
+            """;
+        cmd.Parameters.AddWithValue("$projeto", projetoId.ToString());
+
+        var conjunto = new HashSet<Guid>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            conjunto.Add(Guid.Parse(r.GetString(0)));
+        return conjunto;
+    }
+
+    /// <summary>
+    /// Só é seguro tirar um template do projeto enquanto nenhuma das tarefas
+    /// dele tem tempo registrado — "iniciada" aqui quer dizer isso, e não
+    /// "editada": título, checklist e coluna podem ter mudado à vontade.
+    /// </summary>
+    public bool PodeRemoverModelo(Guid projetoId, Guid modeloId)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            SELECT COUNT(*) FROM registro_tempo r
+              JOIN tarefa t ON t.id = r.tarefa_id
+             WHERE t.projeto_id = $projeto AND t.modelo_origem_id = $modelo;
+            """;
+        cmd.Parameters.AddWithValue("$projeto", projetoId.ToString());
+        cmd.Parameters.AddWithValue("$modelo", modeloId.ToString());
+        return Convert.ToInt32(cmd.ExecuteScalar()) == 0;
+    }
+
+    /// <summary>
+    /// Apaga do projeto todas as tarefas que vieram deste template — o
+    /// chamador já confirmou com <see cref="PodeRemoverModelo"/> antes.
+    /// Devolve quantas tarefas saíram, para a mensagem da tela.
+    /// </summary>
+    public int RemoverModelo(Guid projetoId, Guid modeloId)
+    {
+        using var con = _banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = """
+            DELETE FROM tarefa WHERE projeto_id = $projeto AND modelo_origem_id = $modelo;
+            """;
+        cmd.Parameters.AddWithValue("$projeto", projetoId.ToString());
+        cmd.Parameters.AddWithValue("$modelo", modeloId.ToString());
+        return cmd.ExecuteNonQuery();
     }
 }

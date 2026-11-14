@@ -7,7 +7,19 @@ namespace Verao.App.Views;
 
 public partial class TempoView : UserControl
 {
-    public TempoView() => InitializeComponent();
+    public TempoView()
+    {
+        InitializeComponent();
+        DataContextChanged += (_, _) => LigarConfirmacao();
+    }
+
+    /// <summary>O play de uma linha pergunta antes de trocar uma contagem em andamento; a caixa é daqui.</summary>
+    private void LigarConfirmacao()
+    {
+        if (Modelo is not { } m) return;
+        m.Confirmar = (titulo, mensagem, confirmar) =>
+            Janela is { } j ? AvisoDialog.Perguntar(j, titulo, mensagem, confirmar) : Task.FromResult(true);
+    }
 
     private TempoViewModel? Modelo => DataContext as TempoViewModel;
 
@@ -69,10 +81,45 @@ public partial class TempoView : UserControl
 
         var confirmou = await AvisoDialog.Perguntar(Janela,
             "Excluir este lançamento?",
-            $"{linha.DuracaoTexto} em “{linha.Tarefa}”, {linha.DiaTexto}. Esta ação não pode ser desfeita.",
+            $"{linha.DuracaoTexto} em “{linha.Tarefa}”, {linha.DiaTexto}"
+                + (linha.Meu ? "" : $" ({linha.Pessoa})") + ". Esta ação não pode ser desfeita.",
             "Excluir");
 
         if (confirmou)
             Modelo.Excluir(linha.Id);
+    }
+
+    // --- a meta pessoal da semana, na própria caixa ---
+
+    private void CampoMeta_GotFocus(object? sender, RoutedEventArgs e) => Modelo?.ComecarEdicaoDaMeta();
+
+    // Sair do campo confirma, como o Enter: quem digita e clica noutro lugar espera que valha.
+    private void CampoMeta_LostFocus(object? sender, RoutedEventArgs e) => Modelo?.ConfirmarMetaCommand.Execute(null);
+
+    private void CampoMeta_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        Modelo?.ConfirmarMetaCommand.Execute(null);
+        e.Handled = true;
+    }
+
+    private void Presencial_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is not null) Modelo.Presencial = true;
+    }
+
+    private void Remoto_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is not null) Modelo.Presencial = false;
+    }
+
+    private void PresencialFormulario_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is not null) Modelo.PresencialDoFormulario = true;
+    }
+
+    private void RemotoFormulario_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Modelo is not null) Modelo.PresencialDoFormulario = false;
     }
 }

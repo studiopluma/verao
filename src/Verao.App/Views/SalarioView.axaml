@@ -1,0 +1,165 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="800"
+             x:Class="Verao.App.Views.SalarioView"
+             x:DataType="vm:SalarioViewModel">
+
+    <DockPanel Margin="6,6,0,0">
+
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Salário" Classes="tituloModulo" />
+                <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Foreground="{DynamicResource SobreMarcaFraca}"
+                           IsVisible="{Binding EhAdministrador}"
+                           Text="Quanto cada pessoa tem a receber desde o último pagamento, com o PIX pronto para pagar." />
+                <TextBlock Classes="dica" TextWrapping="Wrap" Margin="0,4,0,0"
+                           Foreground="{DynamicResource SobreMarcaFraca}"
+                           IsVisible="{Binding !EhAdministrador}"
+                           Text="Quanto você tem a receber desde o último pagamento." />
+            </StackPanel>
+        </Border>
+
+        <Panel>
+
+            <Border Classes="bento" Margin="0,0,18,18" Padding="40"
+                    IsVisible="{Binding !TemLinhas}" VerticalAlignment="Top">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nada para mostrar aqui ainda" Classes="tituloSecao"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Classes="dica" HorizontalAlignment="Center" TextWrapping="Wrap"
+                               Text="O valor por hora de cada pessoa vem do Financeiro → Custo Fixo Inicial, Passo 2. Sem uma linha de produtividade cadastrada lá, não há o que calcular aqui." />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding TemLinhas}">
+                <ItemsControl ItemsSource="{Binding Linhas}" Margin="0,0,18,18">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SalarioLinhaViewModel">
+                            <Border Classes="bento" Padding="20,18">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+
+                                    <Border Grid.Column="0" Classes="avatarGrande" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Iniciais}" Classes="avatarTextoGrande" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Spacing="12">
+
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Nome}" FontSize="15" FontWeight="Bold"
+                                                       Foreground="{DynamicResource Texto}" />
+                                            <TextBlock Text="{Binding Cargo}" FontSize="12.5"
+                                                       Foreground="{DynamicResource Texto2}"
+                                                       IsVisible="{Binding Cargo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        </StackPanel>
+
+                                        <WrapPanel>
+                                            <StackPanel Spacing="2" Width="200" Margin="0,0,12,8">
+                                                <TextBlock Classes="rotulo" Text="A RECEBER" />
+                                                <TextBlock Classes="algarismo" FontSize="20" FontWeight="Bold"
+                                                           Foreground="{DynamicResource Marca}"
+                                                           Text="{Binding AReceberTexto}"
+                                                           IsVisible="{Binding TemValor}" />
+                                                <TextBlock Classes="dica" Text="sem valor por hora cadastrado"
+                                                           IsVisible="{Binding !TemValor}" />
+                                                <!-- Quando já se pagou uma parte, o que falta é o que aparece acima. -->
+                                                <TextBlock Classes="dica" Text="{Binding ParcialJaPagoTexto}"
+                                                           IsVisible="{Binding TemParcialJaPago}" />
+                                            </StackPanel>
+                                            <StackPanel Spacing="2" Width="220" Margin="0,0,12,8">
+                                                <TextBlock Classes="rotulo" Text="PAGAMENTO" />
+                                                <TextBlock Text="{Binding UltimoPagamentoTexto}" FontSize="13" />
+                                            </StackPanel>
+                                        </WrapPanel>
+
+                                        <Grid ColumnDefinitions="150,170" ColumnSpacing="12"
+                                              IsVisible="{Binding PodeEditarChavePix}">
+                                            <StackPanel Grid.Column="0" Spacing="4">
+                                                <TextBlock Classes="rotulo" Text="TIPO DA CHAVE" />
+                                                <ComboBox Classes="campo" HorizontalAlignment="Stretch"
+                                                          ItemsSource="{Binding TiposDeChave}"
+                                                          SelectedItem="{Binding TipoChave, Mode=TwoWay}"
+                                                          SelectionChanged="TipoChave_SelectionChanged">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Classes="itemChave" Text="{Binding}" />
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                <TextBlock Classes="rotulo" Text="SUA CHAVE PIX" />
+                                                <TextBox Classes="linha" Text="{Binding ChavePixTexto, Mode=TwoWay}"
+                                                         PlaceholderText="sem espaço nem pontuação"
+                                                         LostFocus="ChavePix_LostFocus" KeyDown="ChavePix_KeyDown" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Spacing="4" Width="320"
+                                                    IsVisible="{Binding !PodeEditarChavePix}">
+                                            <TextBlock Classes="rotulo" Text="CHAVE PIX" />
+                                            <TextBlock Text="{Binding ChavePixTexto}" FontSize="13"
+                                                       Foreground="{DynamicResource Texto2}" />
+                                        </StackPanel>
+
+                                        <TextBlock Classes="aviso" TextWrapping="Wrap"
+                                                   Text="{Binding Recado}" IsVisible="{Binding TemRecado}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Spacing="10" HorizontalAlignment="Right"
+                                                IsVisible="{Binding MostrarQrEBotao}">
+                                        <!-- Fundo branco fixo, não "Fundo" do tema: o leitor de QR
+                                             de qualquer banco espera contraste alto, e um QR escuro
+                                             sobre fundo escuro (modo noite) não escaneia. -->
+                                        <Border Width="150" Height="150" Background="White"
+                                                CornerRadius="8" HorizontalAlignment="Center"
+                                                IsVisible="{Binding TemQrCode}">
+                                            <!-- Sem suavização: borrar o preto/branco por causa de um
+                                                 redimensionamento é o tipo de defeito que passa
+                                                 despercebido no olho e derruba o leitor de QR do banco. -->
+                                            <Image Source="{Binding QrCode}" Width="130" Height="130"
+                                                   RenderOptions.BitmapInterpolationMode="None" />
+                                        </Border>
+                                        <TextBlock Classes="dica" TextWrapping="Wrap" Width="150"
+                                                   HorizontalAlignment="Center" TextAlignment="Center"
+                                                   Text="{Binding ValorDoQrTexto}"
+                                                   IsVisible="{Binding TemQrCode}" />
+                                        <TextBlock Classes="dica" TextWrapping="Wrap" Width="150"
+                                                   HorizontalAlignment="Center" TextAlignment="Center"
+                                                   Text="{Binding SemQrTexto}"
+                                                   IsVisible="{Binding !TemQrCode}" />
+
+                                        <!-- Pagar só uma parte: o QR passa a cobrar o valor digitado, e o
+                                             botão registra um pagamento parcial — não reinicia a contagem
+                                             das horas, só abate do que falta. -->
+                                        <CheckBox Content="Pagar só uma parte" HorizontalAlignment="Center"
+                                                  IsChecked="{Binding ParcialMarcado, Mode=TwoWay}" />
+                                        <TextBox Classes="linha" Width="150" TextAlignment="Right"
+                                                 PlaceholderText="valor a pagar (R$)"
+                                                 IsVisible="{Binding ParcialMarcado}"
+                                                 Text="{Binding ValorParcialTexto, Mode=TwoWay}" />
+
+                                        <Button Classes="primario" Content="{Binding TextoDoBotao}"
+                                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                Click="PagamentoFeito_Click" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+        </Panel>
+    </DockPanel>
+</UserControl>

@@ -92,8 +92,9 @@ public sealed class Tranca(Sessao sessao) : IDisposable
                     await sessao.RpcAsync<string>(
                         "travar", new { p_tabela = minha.Tabela, p_linha = minha.Linha }, ct);
                 }
-                catch
+                catch (Exception ex_)
                 {
+                    global::Verao.Data.Registro.Erro("Tranca", ex_);
                     // A próxima volta tenta de novo. Se a rede não voltar a
                     // tempo, a trava vence e outra pessoa assume — que é o
                     // comportamento certo para quem sumiu.

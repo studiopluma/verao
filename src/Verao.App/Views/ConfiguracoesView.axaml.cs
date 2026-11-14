@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Verao.App.ViewModels;
@@ -28,5 +29,20 @@ public partial class ConfiguracoesView : UserControl
         if (Vm is not null) await Vm.SalvarAsync();
     }
 
+    private async void SalvarWhatsapp_Click(object? sender, RoutedEventArgs e)
+    {
+        if (Vm is not null) await Vm.SalvarWhatsappAsync();
+    }
+
     private void Sair_Click(object? sender, RoutedEventArgs e) => Vm?.Sair();
+
+    private void NovoNomeVerificacao_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) Vm?.AdicionarNomeVerificacaoCommand.Execute(null);
+    }
+
+    private void NovoNumeroPermitido_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) Vm?.AdicionarNumeroPermitidoCommand.Execute(null);
+    }
 }

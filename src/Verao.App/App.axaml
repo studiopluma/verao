@@ -14,6 +14,15 @@
             <!-- Tipografia -->
             <conv:Menos x:Key="Menos" />
 
+            <!-- Prévia do Briefing: tema do formulário público em pincel/raio de verdade -->
+            <conv:CorHex x:Key="CorHex" />
+            <conv:CorHexValor x:Key="CorHexValor" />
+            <conv:RaioUniforme x:Key="RaioUniforme" />
+            <conv:Nao x:Key="Nao" />
+            <conv:NomeDoArquivo x:Key="NomeDoArquivo" />
+            <conv:CaminhoParaImagem x:Key="CaminhoParaImagem" />
+            <conv:CorFundoEscurecida x:Key="CorFundoEscurecida" />
+
             <!-- Três famílias, três serviços. A Poppins que estava aqui é
                  geométrica: círculos perfeitos, largura constante, fria. O
                  alvo é o oposto — letra que ainda lembra o movimento da mão.
@@ -92,6 +101,79 @@
             <SolidColorBrush x:Key="Atencao"        Color="#8B6A27" /><!-- 4,5 -->
             <SolidColorBrush x:Key="Bom"            Color="#59775D" /><!-- 4,5 -->
 
+            <!-- Escala de temperatura do lead (Acompanhamento e Briefing): só
+                 esta chave é nova. "Frio" reaproveita Bom, "morno" é neutro
+                 (Texto3), "quente" reaproveita Atencao e "muito quente"
+                 reaproveita Alerta — só faltava um tom para "muito frio". -->
+            <SolidColorBrush x:Key="Gelo"           Color="#3D6E9E" /><!-- 4,8 -->
+
+            <!-- As vinte cores de separar coisas: categorias do Financeiro (as
+                 dez primeiras), tarefas e projetos (as vinte). Preenchimento, não
+                 texto: o mínimo é 3,0 sobre o Fundo. Quem guarda a cor de alguma
+                 coisa guarda o número, de 1 a 20 — o tom muda com a hora do dia
+                 (ver Paleta.cs). A lista de verdade mora em CoresDoAplicativo.cs;
+                 estes valores são só os de partida, antes do relógio rodar. -->
+            <SolidColorBrush x:Key="Cat1" Color="#A65B44" /><!-- terracota -->
+            <SolidColorBrush x:Key="Cat2" Color="#0084E5" /><!-- azul -->
+            <SolidColorBrush x:Key="Cat3" Color="#009550" /><!-- verde -->
+            <SolidColorBrush x:Key="Cat4" Color="#92277B" /><!-- ameixa -->
+            <SolidColorBrush x:Key="Cat5" Color="#1D5D67" /><!-- petróleo -->
+            <SolidColorBrush x:Key="Cat6" Color="#8A8409" /><!-- oliva -->
+            <SolidColorBrush x:Key="Cat7" Color="#987792" /><!-- malva -->
+            <SolidColorBrush x:Key="Cat8" Color="#838360" /><!-- cáqui -->
+            <SolidColorBrush x:Key="Cat9" Color="#DB4F76" /><!-- rosa -->
+            <SolidColorBrush x:Key="Cat10" Color="#946ED1" /><!-- lilás -->
+            <SolidColorBrush x:Key="Cat11" Color="#B7711D" /><!-- âmbar -->
+            <SolidColorBrush x:Key="Cat12" Color="#42528A" /><!-- índigo -->
+            <SolidColorBrush x:Key="Cat13" Color="#3A5E09" /><!-- musgo -->
+            <SolidColorBrush x:Key="Cat14" Color="#24917C" /><!-- turquesa -->
+            <SolidColorBrush x:Key="Cat15" Color="#2889BA" /><!-- céu -->
+            <SolidColorBrush x:Key="Cat16" Color="#883C52" /><!-- vinho -->
+            <SolidColorBrush x:Key="Cat17" Color="#A2232C" /><!-- carmim -->
+            <SolidColorBrush x:Key="Cat18" Color="#6C501B" /><!-- bronze -->
+            <SolidColorBrush x:Key="Cat19" Color="#923804" /><!-- ferrugem -->
+            <SolidColorBrush x:Key="Cat20" Color="#2E4EAC" /><!-- cobalto -->
+
+            <!-- Sobrescreve a cor de destaque padrão do WINDOWS (SystemAccentColor)
+                 — é nela que o FluentTheme se baseia por baixo dos panos pra
+                 colorir controles sem estilo próprio (Slider, o "check" de
+                 CheckBox/RadioButton, etc.), então sem isto qualquer máquina
+                 com o acento do sistema configurado em outra cor (o "verde"
+                 relatado) pinta esses controles com a cor do Windows em vez
+                 da marca do Verão. As variantes Light/Dark são o mesmo tom
+                 clareado/escurecido — o FluentTheme troca entre elas conforme
+                 o estado do controle (passar o mouse, pressionado). -->
+            <Color x:Key="SystemAccentColor">#FFA65B44</Color>
+            <Color x:Key="SystemAccentColorLight1">#FFB97158</Color>
+            <Color x:Key="SystemAccentColorLight2">#FFCC8C74</Color>
+            <Color x:Key="SystemAccentColorLight3">#FFDFA893</Color>
+            <Color x:Key="SystemAccentColorDark1">#FF8A4736</Color>
+            <Color x:Key="SystemAccentColorDark2">#FF6E3A2A</Color>
+            <Color x:Key="SystemAccentColorDark3">#FF522A1F</Color>
+
+            <!-- A borda grossa e escura que sobra ao redor do popup da lista
+                 suspensa (ComboBox) não vem do Background/BorderBrush do
+                 controle em si — é o contêiner do próprio popup, que o
+                 FluentTheme pinta com estas chaves de recurso à parte. Como
+                 esse contêiner não é um "template part" comum, não dá pra
+                 mirar por instância como fizemos com o Slider/botão acima;
+                 a saída é sobrescrever aqui de vez, com um tom neutro do
+                 próprio app (Superfície/Linha) em vez do cinza-escuro
+                 padrão do tema, pra parar de destoar da prévia do Briefing
+                 e de qualquer outro ComboBox do sistema. -->
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFCF7" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#E7E0D8" />
+            <Thickness x:Key="ComboBoxDropDownBorderThickness">1</Thickness>
+
+            <!-- Texto dos itens do mesmo popup — precisa ser fixo pelo mesmo
+                 motivo do fundo acima: "Texto" muda de tom conforme a hora do
+                 relógio (claro à tarde, quase branco de noite), mas o fundo
+                 deste popup é sempre o creme claro de cima. Um item que
+                 herdasse "Texto" ficava ilegível sempre que o relógio
+                 estivesse em modo noite — texto quase branco sobre creme. -->
+            <SolidColorBrush x:Key="ComboBoxDropDownForeground" Color="#3A332C" /><!-- 11 sobre #FFFCF7 -->
+
+
             <!-- Hachura diagonal dos dias sem trabalho -->
             <DrawingBrush x:Key="Hachura"
                           TileMode="Tile"
@@ -111,6 +193,11 @@
 
     <Application.Styles>
         <FluentTheme />
+        <!-- O tema visual da roda de cores do Briefing (ColorView, dentro do
+             pacote Avalonia.Controls.ColorPicker) não vem junto do FluentTheme
+             — sem esta linha o controle existe mas não desenha nada, e o
+             popover do botão "editor completo" parece não abrir. -->
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
         <StyleInclude Source="avares://Verao/Themes/Shell.axaml" />
     </Application.Styles>
 </Application>

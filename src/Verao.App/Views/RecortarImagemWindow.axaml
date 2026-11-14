@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Verao.App.Views.RecortarImagemWindow"
+        Title="Verão"
+        Width="520"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource Fundo}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        WindowDecorations="BorderOnly">
+
+    <Panel>
+
+        <Border Margin="16" Classes="bento" Padding="26,24">
+            <StackPanel Spacing="14">
+
+                <StackPanel Spacing="3">
+                    <TextBlock Text="Recortar imagem" Classes="tituloSecao" />
+                    <TextBlock FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Texto2}"
+                               Text="Arraste o quadrado para escolher a parte da imagem que vai aparecer no formulário. O recorte vira um arquivo novo — o original não é alterado, e nada é copiado pra dentro do app." />
+                </StackPanel>
+
+                <Border Width="440" Height="440"
+                        Background="{DynamicResource Fundo}"
+                        BorderBrush="{DynamicResource Linha}" BorderThickness="1"
+                        CornerRadius="9" ClipToBounds="True"
+                        HorizontalAlignment="Center">
+                    <Canvas x:Name="Palco">
+                        <Image x:Name="ImagemFonte" Stretch="Fill" />
+                        <Border x:Name="Selecao"
+                                BorderBrush="{DynamicResource Marca}" BorderThickness="2"
+                                Background="Transparent"
+                                Cursor="SizeAll"
+                                PointerPressed="Selecao_PointerPressed"
+                                PointerMoved="Selecao_PointerMoved"
+                                PointerReleased="Selecao_PointerReleased" />
+                    </Canvas>
+                </Border>
+
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="rotulo" Text="TAMANHO DO RECORTE" />
+                    <Slider x:Name="SliderTamanho" Minimum="40"
+                            ValueChanged="SliderTamanho_ValueChanged" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="9"
+                            HorizontalAlignment="Right" Margin="0,6,0,0">
+                    <Button Classes="secundario" Content="Cancelar" Click="Cancelar_Click" />
+                    <Button Classes="primario" Content="Cortar e usar" Click="Confirmar_Click" />
+                </StackPanel>
+
+            </StackPanel>
+        </Border>
+    </Panel>
+</Window>

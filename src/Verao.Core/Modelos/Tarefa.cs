@@ -53,6 +53,12 @@ public sealed class Tarefa
     public DateTime CriadaEm { get; set; } = DateTime.Now;
     public DateTime? ConcluidaEm { get; set; }
 
+    /// <summary>De qual template esta tarefa veio, quando veio de um —
+    /// ver servidor/27_modelo_origem_tarefa.sql. Gravado só na criação
+    /// (RepositorioModelos.AplicarModelo); editar a tarefa depois não muda
+    /// isto, e por isso não faz parte de SalvarTarefa.</summary>
+    public Guid? ModeloOrigemId { get; set; }
+
     /// <summary>Vencida e ainda não concluída.</summary>
     public bool EstaAtrasada(DateOnly hoje) =>
         ConcluidaEm is null && Prazo is { } p && p < hoje;
