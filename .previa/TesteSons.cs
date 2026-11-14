@@ -70,6 +70,10 @@ public static class TesteSons
             Confere($"2  {som}: arquivo {Sons.NomeDoArquivo(som)} existe", existe);
             if (!existe) continue;
 
+            // O que faltava: o arquivo existir no disco não prova que o aplicativo o ACHA. O endereço de
+            // recurso errado (Verao.App em vez do nome do assembly, Verao) deixou o app mudo sem a prova notar.
+            Confere($"2a {som}: o aplicativo acha o arquivo embutido no endereço que usa", Sons.RecursoExiste(som));
+
             var wav = File.ReadAllBytes(caminho);
             var (canais, bits, _, pico) = LerWav(wav);
             Confere($"2b {som}: WAV PCM de 16 bits com som dentro", bits == 16 && canais is 1 or 2 && pico > 0,

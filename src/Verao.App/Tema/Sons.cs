@@ -37,6 +37,13 @@ public static class Sons
     /// <summary>Quanto das amostras originais (0 a 1). Baixo de propósito: som de fundo, não alerta.</summary>
     public const double Volume = 0.35;
 
+    /// <summary>
+    /// O endereço usa o nome do ASSEMBLY (<c>Verao</c>, o do <c>Verao.exe</c>), e não o do projeto
+    /// (<c>Verao.App</c>). Com o nome do projeto o arquivo nunca era achado, o erro era engolido de
+    /// propósito (som não derruba nada) e nenhum som tocou: a prova passava porque não carregava nada.
+    /// </summary>
+    public const string Recursos = "avares://Verao/Assets/Sons/";
+
     private static string Arquivo = Path.Combine(PastaDoAplicativo.Raiz(), "sons.txt");
 
     private static bool? _ligado;
@@ -114,6 +121,9 @@ public static class Sons
     /// <summary>O nome do recurso (para a prova conferir que todos existem).</summary>
     public static string NomeDoArquivo(Som som) => NomeBase(som) + ".wav";
 
+    /// <summary>O arquivo do som está embutido no aplicativo, no endereço que <see cref="Tocar"/> usa? (para a prova)</summary>
+    public static bool RecursoExiste(Som som) => AssetLoader.Exists(new Uri($"{Recursos}{NomeDoArquivo(som)}"));
+
     /// <summary>Toca o som, se estiver ligado. Nunca lança.</summary>
     public static void Tocar(Som som)
     {
@@ -144,7 +154,7 @@ public static class Sons
         {
             if (Cache.TryGetValue(som, out var pronto)) return pronto;
 
-            using var s = AssetLoader.Open(new Uri($"avares://Verao.App/Assets/Sons/{NomeDoArquivo(som)}"));
+            using var s = AssetLoader.Open(new Uri($"{Recursos}{NomeDoArquivo(som)}"));
             using var ms = new MemoryStream();
             s.CopyTo(ms);
             var bytes = ms.ToArray();
