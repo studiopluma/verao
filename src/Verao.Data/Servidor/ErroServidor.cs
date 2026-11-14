@@ -52,6 +52,13 @@ public sealed class ErroServidor : Exception
     public static ErroServidor DeRede(Exception e) =>
         new(0, null, "Sem conexão com o servidor. Verifique a internet e tente de novo.");
 
+    /// <summary>O primeiro número que aparece na mensagem ("at least 8 characters" -> "8").</summary>
+    private static string? NumeroDe(string mensagem)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(mensagem, @"\d+");
+        return m.Success ? m.Value : null;
+    }
+
     /// <summary>Transforma a resposta do servidor numa mensagem legível.</summary>
     public static ErroServidor Da(int status, string? codigo, string? mensagem)
     {
@@ -70,8 +77,16 @@ public sealed class ErroServidor : Exception
                 => "E-mail ou senha incorretos.",
             (_, { } m) when m.Contains("User already registered")
                 => "Já existe uma conta com esse e-mail.",
-            (_, { } m) when m.Contains("Password should be")
-                => "A senha precisa ter pelo menos 6 caracteres.",
+            // Regras de senha do servidor (Authentication > Email no painel). O número NÃO é escrito aqui: o
+            // dono muda o mínimo no painel, e uma frase fixa passaria a mentir (era "6" quando já valia 8).
+            (_, { } m) when m.Contains("Password should be at least")
+                => $"A senha precisa ter pelo menos {NumeroDe(m) ?? "8"} caracteres.",
+            (_, { } m) when m.Contains("Password should contain")
+                => "A senha precisa misturar letras e números (e, se o servidor exigir, símbolos).",
+            ("weak_password", _)
+                => "Essa senha é conhecida por ter vazado ou é fácil de adivinhar. Escolha outra.",
+            (_, { } m) when m.Contains("known to be weak") || m.Contains("easy to guess")
+                => "Essa senha é conhecida por ter vazado ou é fácil de adivinhar. Escolha outra.",
             (_, { } m) when !string.IsNullOrWhiteSpace(m) => m,
             _ => $"O servidor recusou a operação (código {status})."
         };

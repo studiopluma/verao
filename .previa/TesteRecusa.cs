@@ -186,6 +186,20 @@ public static class TesteRecusa
     {
         _falhas = 0;
 
+        // S. Mensagens de senha do servidor: o número vem do servidor, nunca de uma frase fixa.
+        {
+            string T(string m, string? cod = null) => ErroServidor.Da(422, cod, m).Message;
+            Confere("S1 mínimo de 8 mostra 8 (não mais o 6 fixo)",
+                T("Password should be at least 8 characters.").Contains("8 caracteres"), T("Password should be at least 8 characters."));
+            Confere("S2 mínimo de 12 mostra 12", T("Password should be at least 12 characters.").Contains("12 caracteres"));
+            Confere("S3 exigência de letra e número tem frase própria",
+                T("Password should contain at least one character of each: abc, 123.").Contains("letras e números"));
+            Confere("S4 senha vazada tem frase própria (por texto)",
+                T("Password is known to be weak and easy to guess, please choose a different one.").Contains("vazado"));
+            Confere("S5 senha vazada tem frase própria (por código)", T("qualquer coisa", "weak_password").Contains("vazado"));
+            Confere("S6 e-mail ou senha incorretos continua igual", T("Invalid login credentials") == "E-mail ou senha incorretos.");
+        }
+
         // A. Permissão negada em linha NOVA: desfaz, avisa, fila vazia, sem renovar o login.
         using (var c = await MontarAsync())
         {

@@ -629,6 +629,8 @@ public sealed class Sessao : IDisposable
 
             if (raiz.TryGetProperty("code", out var c) && c.ValueKind == JsonValueKind.String)
                 codigo = c.GetString();
+            else if (raiz.TryGetProperty("error_code", out var ec) && ec.ValueKind == JsonValueKind.String)
+                codigo = ec.GetString();   // GoTrue (login e senha): o "code" dele é o número HTTP
 
             foreach (var campo in new[] { "message", "msg", "error_description", "error" })
             {
