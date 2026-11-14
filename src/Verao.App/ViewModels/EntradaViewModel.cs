@@ -20,7 +20,10 @@ public enum PassoEntrada
     Escritorio,
 
     /// <summary>Esqueceu a senha e pediu o código.</summary>
-    Recuperar
+    Recuperar,
+
+    /// <summary>A conta participa de mais de um escritório: escolhe em qual vai trabalhar agora.</summary>
+    Escolher
 }
 
 /// <summary>
@@ -175,6 +178,8 @@ public partial class EntradaViewModel : ViewModelBase
         PassoEntrada.Entrar => "Entrar",
         PassoEntrada.Cadastrar => "Criar conta",
         PassoEntrada.Recuperar => "Nova senha",
+        PassoEntrada.Escolher => "Qual escritório?",
+        _ when PodeVoltarParaLista => TemConvite ? "Entrar em outro escritório" : "Outro escritório",
         _ => TemConvite ? "Entrar no escritório" : "Seu escritório"
     };
 
@@ -185,6 +190,7 @@ public partial class EntradaViewModel : ViewModelBase
         PassoEntrada.Recuperar when CodigoEnviado
             => "Enviei um código para o seu e-mail. Ele vale por uma hora.",
         PassoEntrada.Recuperar => "Diga o e-mail da conta e eu mando um código.",
+        PassoEntrada.Escolher => "Sua conta participa de mais de um. Cada escritório é separado dos outros.",
         _ => TemConvite
             ? "Cole o código que chegou no seu e-mail."
             : "Estes dados aparecem nos documentos que o Verão gera."
@@ -211,6 +217,17 @@ public partial class EntradaViewModel : ViewModelBase
     public bool MostrandoPedidoCodigo => Passo == PassoEntrada.Recuperar && !CodigoEnviado;
     public bool MostrandoTrocaSenha => Passo == PassoEntrada.Recuperar && CodigoEnviado;
     public bool MostrandoEscritorio => Passo == PassoEntrada.Escritorio;
+
+    /// <summary>A lista "Qual escritório?" (conta com dois ou mais).</summary>
+    public bool MostrandoEscolha => Passo == PassoEntrada.Escolher;
+
+    public bool MostrandoBotaoPrincipal => Passo != PassoEntrada.Escolher;
+
+    /// <summary>Os escritórios da conta, para escolher.</summary>
+    public IReadOnlyList<EscritorioDaConta> Escritorios => _sessao.Escritorios;
+
+    /// <summary>Quem criou ou entrou num escritório novo pode desistir e voltar à lista.</summary>
+    public bool PodeVoltarParaLista => Passo == PassoEntrada.Escritorio && _sessao.Escritorios.Count > 0;
     public bool MostrandoNovoEscritorio => Passo == PassoEntrada.Escritorio && !TemConvite;
     public bool MostrandoConvite => Passo == PassoEntrada.Escritorio && TemConvite;
     public bool TemRecado => !string.IsNullOrEmpty(Recado);
@@ -244,6 +261,10 @@ public partial class EntradaViewModel : ViewModelBase
         OnPropertyChanged(nameof(MostrandoConta));
         OnPropertyChanged(nameof(MostrandoCadastro));
         OnPropertyChanged(nameof(MostrandoEscritorio));
+        OnPropertyChanged(nameof(MostrandoEscolha));
+        OnPropertyChanged(nameof(MostrandoBotaoPrincipal));
+        OnPropertyChanged(nameof(PodeVoltarParaLista));
+        OnPropertyChanged(nameof(Escritorios));
         OnPropertyChanged(nameof(MostrandoNovoEscritorio));
         OnPropertyChanged(nameof(MostrandoConvite));
         OnPropertyChanged(nameof(MostrandoEsqueci));
@@ -275,6 +296,71 @@ public partial class EntradaViewModel : ViewModelBase
     public void Alternar() =>
         Passo = Passo == PassoEntrada.Entrar ? PassoEntrada.Cadastrar : PassoEntrada.Entrar;
 
+    /// <summary>
+    /// Para onde vai quem entrou mas ainda não tem escritório escolhido: a lista, se a conta já participa de algum
+    /// (escolher, criar outro ou entrar por convite); senão direto o cadastro do primeiro.
+    /// </summary>
+    private PassoEntrada PassoSemEscritorio()
+    {
+        if (_sessao.Escritorios.Count > 0) return PassoEntrada.Escolher;
+        if (string.IsNullOrWhiteSpace(NomeUsuario) && !string.IsNullOrWhiteSpace(_sessao.NomeDaConta))
+            NomeUsuario = _sessao.NomeDaConta!;
+        return PassoEntrada.Escritorio;
+    }
+
+    /// <summary>A pessoa escolheu um escritório da lista. Daqui em diante todo pedido leva o aviso dele.</summary>
+    public async Task EscolherAsync(EscritorioDaConta escritorio)
+    {
+        if (Ocupado) return;
+        Recado = "";
+        Ocupado = true;
+        try
+        {
+            await _sessao.UsarEscritorioAsync(escritorio.Id);
+        }
+        catch (ErroServidor e)
+        {
+            Recado = e.Message;
+            return;
+        }
+        catch (Exception ex_)
+        {
+            global::Verao.Data.Registro.Erro("EntradaViewModel", ex_);
+            Recado = "Não consegui falar com o servidor. Verifique a conexão.";
+            return;
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+
+        ComecarEtapa(1);
+        Concluiu?.Invoke();
+    }
+
+    /// <summary>Da lista, para criar outro escritório ou entrar em um por convite.</summary>
+    public void NovoEscritorio(bool porConvite)
+    {
+        TemConvite = porConvite;
+        if (string.IsNullOrWhiteSpace(NomeUsuario) && !string.IsNullOrWhiteSpace(_sessao.NomeDaConta))
+            NomeUsuario = _sessao.NomeDaConta!;
+        Passo = PassoEntrada.Escritorio;
+    }
+
+    public void VoltarParaLista()
+    {
+        TemConvite = false;
+        Passo = PassoEntrada.Escolher;
+    }
+
+    /// <summary>"Não sou eu": sai da conta e volta ao formulário de entrada.</summary>
+    public void UsarOutraConta()
+    {
+        _sessao.Sair();
+        Email = "";
+        VoltarParaEntrar();
+    }
+
     // ------------------------------------------------------------------ ações
 
     /// <summary>
@@ -304,7 +390,7 @@ public partial class EntradaViewModel : ViewModelBase
         if (_sessao.PrecisaEscolherEscritorio)
         {
             Abrindo = false;
-            Passo = PassoEntrada.Escritorio;
+            Passo = PassoSemEscritorio();
             return false;
         }
 
@@ -313,7 +399,7 @@ public partial class EntradaViewModel : ViewModelBase
 
     public async Task ConfirmarAsync()
     {
-        if (Ocupado) return;
+        if (Ocupado || Passo == PassoEntrada.Escolher) return;
         Recado = "";
 
         var problema = Validar();
@@ -373,7 +459,7 @@ public partial class EntradaViewModel : ViewModelBase
 
         if (_sessao.PrecisaEscolherEscritorio)
         {
-            Passo = PassoEntrada.Escritorio;
+            Passo = PassoSemEscritorio();
             return;
         }
 

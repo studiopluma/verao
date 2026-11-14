@@ -32,6 +32,20 @@ public partial class JanelaEntrada : Window
 
     private void Alternar_Click(object? sender, RoutedEventArgs e) => Vm?.Alternar();
 
+    private async void Escritorio_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: Verao.Data.Servidor.EscritorioDaConta escritorio } && Vm is not null)
+            await Vm.EscolherAsync(escritorio);
+    }
+
+    private void NovoEscritorio_Click(object? sender, RoutedEventArgs e) => Vm?.NovoEscritorio(porConvite: false);
+
+    private void Convite_Click(object? sender, RoutedEventArgs e) => Vm?.NovoEscritorio(porConvite: true);
+
+    private void VoltarParaLista_Click(object? sender, RoutedEventArgs e) => Vm?.VoltarParaLista();
+
+    private void OutraConta_Click(object? sender, RoutedEventArgs e) => Vm?.UsarOutraConta();
+
     private void Esqueci_Click(object? sender, RoutedEventArgs e) => Vm?.EsqueciSenha();
 
     private void Voltar_Click(object? sender, RoutedEventArgs e) => Vm?.VoltarParaEntrar();

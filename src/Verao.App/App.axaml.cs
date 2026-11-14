@@ -92,7 +92,7 @@ public partial class App : Application
     /// troca de conta. O espelho do escritório anterior fica no disco — quem
     /// voltar a entrar nele encontra tudo onde deixou.
     /// </summary>
-    private void Reiniciar(IClassicDesktopStyleApplicationLifetime desktop)
+    private void Reiniciar(IClassicDesktopStyleApplicationLifetime desktop, bool manterLogin = false)
     {
         var anterior = desktop.MainWindow;
         desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -112,6 +112,17 @@ public partial class App : Application
 
         janela.Show();
         anterior?.Close();
+
+        // Trocar de escritório não é sair da conta: a sessão guardada é retomada e a pessoa cai direto na
+        // lista "Qual escritório?" (a conta tem mais de um), sem digitar a senha de novo.
+        if (manterLogin)
+        {
+            _ = Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (await entrada.TentarEntrarSozinhoAsync())
+                    await AbrirAplicativoAsync(desktop, janela);
+            });
+        }
     }
 
     private static string Contar(int quantos, string singular, string plural) =>
@@ -150,7 +161,8 @@ public partial class App : Application
         passos?.ComecarEtapa(2);
 
         var modelo = new MainViewModel(_abertura.Repositorio!, _abertura.Sessao,
-                                       aoSair: () => Reiniciar(desktop), espelho: _abertura.Espelho);
+                                       aoSair: () => Reiniciar(desktop), espelho: _abertura.Espelho,
+                                       aoTrocarDeEscritorio: () => Reiniciar(desktop, manterLogin: true));
 
         var principal = new MainWindow { DataContext = modelo };
 

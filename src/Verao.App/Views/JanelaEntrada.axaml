@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Verao.App.ViewModels"
         xmlns:tema="using:Verao.App.Tema"
+        xmlns:srv="using:Verao.Data.Servidor"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="460" d:DesignHeight="620"
@@ -120,9 +121,34 @@
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Center"
                                     Height="42"
+                                    IsVisible="{Binding MostrandoBotaoPrincipal}"
                                     IsEnabled="{Binding !Ocupado}"
                                     Content="{Binding TextoBotao}"
                                     Click="Confirmar_Click" />
+
+                            <Button Classes="link"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{Binding MostrandoEscolha}"
+                                    Content="Criar outro escritório"
+                                    Click="NovoEscritorio_Click" />
+
+                            <Button Classes="link"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{Binding MostrandoEscolha}"
+                                    Content="Tenho um código de convite"
+                                    Click="Convite_Click" />
+
+                            <Button Classes="link"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{Binding MostrandoEscolha}"
+                                    Content="Não sou eu: usar outra conta"
+                                    Click="OutraConta_Click" />
+
+                            <Button Classes="link"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{Binding PodeVoltarParaLista}"
+                                    Content="Voltar para a lista de escritórios"
+                                    Click="VoltarParaLista_Click" />
 
                             <Button Classes="link"
                                     HorizontalAlignment="Center"
@@ -279,6 +305,26 @@
                                 </TextBox>
                                 <TextBlock Classes="dica" Text="Pelo menos 8 caracteres." />
                             </StackPanel>
+
+                            <!-- ===== Qual escritório? (conta em mais de um) ===== -->
+                            <ItemsControl IsVisible="{Binding MostrandoEscolha}"
+                                          ItemsSource="{Binding Escritorios}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="srv:EscritorioDaConta">
+                                        <Button Classes="secundario" Margin="0,0,0,8"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left"
+                                                Padding="16,12"
+                                                Click="Escritorio_Click">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="{Binding Nome}" FontSize="14" FontWeight="SemiBold"
+                                                           TextWrapping="Wrap" />
+                                                <TextBlock Classes="dica" Text="{Binding Papel}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
                             <!-- ===== Escritório ===== -->
                             <StackPanel Spacing="6" IsVisible="{Binding MostrandoEscritorio}">

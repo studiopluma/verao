@@ -165,6 +165,8 @@ sai do escritório **não** leva as horas junto: o trabalho aconteceu, então
 Nenhuma das duas é impedimento técnico. Ficaram de fora por decisão, e o
 motivo importa mais que a decisão.
 
+**(Feito em 14/11/2026: SQL 56, ver `CLAUDE.md`. O texto abaixo é o plano original, mantido pelo porquê.)**
+
 **Uma conta em mais de um escritório.** Hoje `perfil` liga uma conta a
 exatamente uma empresa, e `empresa_do_usuario()` devolve um único valor. É por
 isso que toda política é uma comparação de igualdade — e regra simples é regra

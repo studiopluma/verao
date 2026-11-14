@@ -260,6 +260,37 @@ Bloqueia depois de oito segundos — Wi-Fi oscila, e travar a cada piscada seria
 pior que o problema. A barra de título continua viva: fechar o aplicativo tem
 de funcionar sempre.
 
+
+---
+
+## Uma conta em vários escritórios (SQL 56, 14/11/2026)
+
+O mesmo e-mail e senha entra em mais de um escritório, cada um **completamente isolado**. O desenho não reescreve as
+regras de acesso, e é por isso que as dezenas de `empresa_id = empresa_do_usuario()` e a trava do SQL 54 seguem valendo:
+
+- **`participacao (usuario, escritório, admin)`** é a lista de escritórios de cada pessoa, com o papel dela em CADA um.
+  O aplicativo só lê; quem grava são as funções do servidor. `perfil` continua sendo a PESSOA (nome); o `empresa_id` e o
+  `admin` dele são o "escritório de origem" e um gatilho os mantém em dia com a participação (inclusive quando o dono
+  corrige `perfil.admin` à mão no SQL Editor).
+- **`empresa_do_usuario()` continua devolvendo UM escritório.** O aplicativo manda o cabeçalho `X-Empresa` em TODO pedido
+  (`Sessao.ExecutarAsync`) e a função confere que a pessoa PARTICIPA dele; se não participa, devolve nada. O cabeçalho é de
+  cada janela, não da conta: um estado global no banco mandaria dado de um escritório para o espelho do outro.
+- **Sem cabeçalho: só vale com UM escritório** (é o que mantém o aplicativo antigo funcionando). Com dois ou mais, nada.
+  **Nunca adivinha** — adivinhar errado mostraria um escritório dentro do outro.
+- **Ao abrir, com 2 ou mais, a pessoa escolhe SEMPRE** (decisão do dono; `PassoEntrada.Escolher`). Com um só, entra direto.
+  "trocar" (menu, ao lado de "sair") larga o escritório SEM sair da conta: refaz a janela e retoma a sessão guardada.
+  Criar outro escritório e aceitar convite por quem já tem conta passam pela mesma lista.
+- **O papel e o nome são por escritório.** `tornar/remover_administrador` mexem na participação do escritório ATIVO;
+  cada escritório tem o próprio `membro` da pessoa, com o nome que ela escolheu ali.
+- **Arquivos do Briefing (Storage)** passaram a conferir "participa do escritório dono da pasta", e não "é o ativo": o
+  Storage não repassa cabeçalhos próprios de forma confiável.
+- **Limitação conhecida: o aviso em tempo real (Realtime) não recebe o cabeçalho.** Quem participa de 2 ou mais
+  escritórios não recebe o aviso imediato e vê o que os colegas fizeram na volta de segurança (5 min). Quem tem um só
+  não perde nada. Se isso incomodar, o caminho é um canal por escritório com aviso por `realtime.send`.
+- **Servidor sem o SQL 56:** o aplicativo cai no jeito antigo (`perfil`); a prova `multi-escritorio` cobre isso.
+- Provas: `servidor/teste_multi_escritorio.py` (o isolamento, no Postgres) e `dotnet run -c Release -- multi-escritorio`
+  (o aplicativo, com servidor simulado). **Não houve prova de ponta a ponta com login real no Supabase.**
+
 ---
 
 ## O servidor
@@ -378,9 +409,8 @@ Documentos (modelos .docx preenchidos com dados do cliente e do projeto; ver a s
 
 ### Coisas conhecidas e adiadas
 
-- **Uma conta pertence a um escritório só.** Permitir dois é possível e está
-  descrito em `servidor/LEIA-ME.md`, mas apaga a regra de acesso que foi
-  provada — exige refazer `teste_isolamento.py` inteiro.
+- **(Resolvido em 14/11/2026, SQL 56)** Uma conta já pode participar de vários
+  escritórios: ver "Uma conta em vários escritórios".
 - **Convite não vai por e-mail.** Precisa de Edge Function e provedor de SMTP.
 - **A coluna `prazo` continua no banco** com o último valor escrito antes de o
   prazo virar calculado. Ninguém a lê para exibir.

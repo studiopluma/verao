@@ -21,6 +21,13 @@ public sealed record TutorialVisto(
     [property: JsonPropertyName("tela")] string Tela,
     [property: JsonPropertyName("versao")] int Versao);
 
+/// <summary>Um escritório de que a conta participa, e o papel dela NELE (servidor/56).</summary>
+public sealed record EscritorioDaConta(Guid Id, string Nome, bool Admin)
+{
+    /// <summary>O papel dela neste escritório, como aparece na lista de escolha.</summary>
+    public string Papel => Admin ? "Administrador" : "Integrante";
+}
+
 public sealed record PerfilDoEscritorio(
     [property: JsonPropertyName("id")] Guid Id,
     [property: JsonPropertyName("nome")] string? Nome,
@@ -55,6 +62,16 @@ public sealed class Sessao : IDisposable
     public bool EhAdministrador { get; private set; }
 
     public bool PrecisaEscolherEscritorio => Autenticado && EmpresaId is null;
+
+    /// <summary>
+    /// Os escritórios de que esta conta participa (servidor/56: a mesma conta pode estar em vários, cada um
+    /// completamente isolado). Com um só, ele é escolhido sozinho; com dois ou mais a pessoa escolhe, TODA vez
+    /// que o aplicativo abre (decisão do dono). Vazio: conta nova, ainda sem escritório.
+    /// </summary>
+    public IReadOnlyList<EscritorioDaConta> Escritorios { get; private set; } = [];
+
+    /// <summary>O nome da pessoa no perfil dela (para sugerir ao entrar num escritório novo).</summary>
+    public string? NomeDaConta { get; private set; }
 
     /// <summary>
     /// Que horas eram no servidor na última resposta. O sincronismo precisa
@@ -181,8 +198,51 @@ public sealed class Sessao : IDisposable
         EmpresaId = null;
         NomeEmpresa = null;
         NomeUsuario = null;
+        NomeDaConta = null;
+        Escritorios = [];
         EhAdministrador = false;
     }
+
+    /// <summary>
+    /// Larga o escritório de agora SEM sair da conta: a pessoa continua logada e volta à escolha. Depois disto
+    /// nenhum pedido leva o aviso de escritório, então o servidor não devolve dado de nenhum.
+    /// </summary>
+    public void SairDoEscritorio()
+    {
+        EmpresaId = null;
+        NomeEmpresa = null;
+        NomeUsuario = null;
+        EhAdministrador = false;
+    }
+
+    /// <summary>
+    /// Passa a trabalhar num dos escritórios da conta. A partir daqui TODO pedido ao servidor leva o aviso
+    /// <c>X-Empresa</c>; o servidor confere que a pessoa participa e só então devolve dado daquele escritório.
+    /// </summary>
+    public async Task UsarEscritorioAsync(Guid id, CancellationToken ct = default)
+    {
+        var e = Escritorios.FirstOrDefault(x => x.Id == id)
+                ?? throw new InvalidOperationException("Este escritório não é da sua conta.");
+
+        EmpresaId = e.Id;
+        NomeEmpresa = e.Nome;
+        EhAdministrador = e.Admin;
+        NomeUsuario = NomeDaConta;
+
+        // O nome da pessoa pode ser outro em cada escritório (ela o escolhe ao entrar): vem do integrante dela.
+        try
+        {
+            var m = await EnviarAsync<List<NomeLido>>(
+                HttpMethod.Get, $"/membro?select=nome&usuario_id=eq.{Usuario!.Id}&limit=1", null, ct);
+            if (m is { Count: > 0 } && !string.IsNullOrWhiteSpace(m[0].Nome)) NomeUsuario = m[0].Nome;
+        }
+        catch (ErroServidor ex_) when (!ex_.SemConexao)
+        {
+            global::Verao.Data.Registro.Erro("Sessao", ex_);   // fica o nome do perfil; não impede de entrar
+        }
+    }
+
+    private sealed record NomeLido([property: JsonPropertyName("nome")] string? Nome);
 
     // ------------------------------------------------------- escritório
 
@@ -199,6 +259,7 @@ public sealed class Sessao : IDisposable
         }, ct);
 
         await CarregarPerfilAsync(ct);
+        await UsarEscritorioAsync(id, ct);   // quem acabou de criar entra nele, mesmo tendo outros
         return id;
     }
 
@@ -212,6 +273,7 @@ public sealed class Sessao : IDisposable
         }, ct);
 
         await CarregarPerfilAsync(ct);
+        await UsarEscritorioAsync(id, ct);   // idem: entra no escritório do convite
         return id;
     }
 
@@ -230,9 +292,33 @@ public sealed class Sessao : IDisposable
     /// política "perfil_ler" já deixa qualquer colega ver esta lista — só a
     /// gravação de "admin" é travada.
     /// </summary>
-    public async Task<List<PerfilDoEscritorio>> ListarPerfisAsync(CancellationToken ct = default) =>
-        await EnviarAsync<List<PerfilDoEscritorio>>(
+    public async Task<List<PerfilDoEscritorio>> ListarPerfisAsync(CancellationToken ct = default)
+    {
+        // O papel é POR ESCRITÓRIO (servidor/56): vem da participação no escritório ativo, não do perfil.
+        if (EmpresaId is { } empresa)
+        {
+            try
+            {
+                var linhas = await EnviarAsync<List<ParticipacaoDoColega>>(
+                    HttpMethod.Get,
+                    $"/participacao?select=usuario_id,admin,perfil(nome)&empresa_id=eq.{empresa}", null, ct) ?? [];
+                return linhas.Select(l => new PerfilDoEscritorio(l.UsuarioId, l.Perfil?.Nome, l.Admin)).ToList();
+            }
+            catch (ErroServidor e) when (SemParticipacao(e)) { /* servidor sem o 56: cai no perfil */ }
+        }
+
+        return await EnviarAsync<List<PerfilDoEscritorio>>(
             HttpMethod.Get, "/perfil?select=id,nome,admin", null, ct) ?? [];
+    }
+
+    private sealed record ParticipacaoDoColega(
+        [property: JsonPropertyName("usuario_id")] Guid UsuarioId,
+        [property: JsonPropertyName("admin")] bool Admin,
+        [property: JsonPropertyName("perfil")] NomeLido? Perfil);
+
+    /// <summary>Servidor que ainda não conhece a tabela de participação (SQL 56 não rodado): cai no jeito antigo.</summary>
+    private static bool SemParticipacao(ErroServidor e) =>
+        e.Status == 404 || e.Codigo is "PGRST205" or "42P01";
 
     /// <summary>
     /// Promove um colega a administrador. Passa pela RPC "tornar_administrador"
@@ -393,6 +479,7 @@ public sealed class Sessao : IDisposable
             using var req = new HttpRequestMessage(HttpMethod.Get,
                 $"{_config.Url.TrimEnd('/')}/storage/v1/object/{bucket}/{caminhoNoBucket}");
             req.Headers.TryAddWithoutValidation("apikey", _config.ChavePublica);
+
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _acesso ?? _config.ChavePublica);
 
             HttpResponseMessage resp;
@@ -554,32 +641,67 @@ public sealed class Sessao : IDisposable
     /// </summary>
     private async Task CarregarPerfilAsync(CancellationToken ct)
     {
+        // Quem já está dentro de um escritório e só relê o perfil (trocou o nome, por exemplo) continua nele.
+        var ativo = EmpresaId;
+
         EmpresaId = null;
         NomeEmpresa = null;
         NomeUsuario = null;
+        NomeDaConta = null;
         EhAdministrador = false;
+        Escritorios = [];
 
         if (Usuario is null)
             return;
 
+        // Esta leitura não pode levar o aviso de escritório: ela é que diz quais existem.
         var perfis = await EnviarAsync<List<PerfilLido>>(
             HttpMethod.Get,
             $"/perfil?select=empresa_id,admin,nome,empresa(nome)&id=eq.{Usuario.Id}",
             null, ct);
+        NomeDaConta = perfis is { Count: > 0 } ? perfis[0].Nome : null;
 
-        if (perfis is { Count: > 0 })
+        // Sem aviso de escritório (ainda não há escolhido): o servidor devolve só as participações da própria conta.
+        List<ParticipacaoLida>? partes;
+        try
         {
-            EmpresaId = perfis[0].EmpresaId;
-            EhAdministrador = perfis[0].Admin;
-            NomeUsuario = perfis[0].Nome;
-            NomeEmpresa = perfis[0].Empresa?.Nome;
+            partes = await EnviarAsync<List<ParticipacaoLida>>(
+                HttpMethod.Get,
+                $"/participacao?select=empresa_id,admin,empresa(nome)&usuario_id=eq.{Usuario.Id}&order=criado_em", null, ct);
         }
+        catch (ErroServidor e) when (SemParticipacao(e))
+        {
+            // Servidor sem o SQL 56: a conta tem um escritório só, o do perfil.
+            partes = perfis is { Count: > 0 }
+                ? [new ParticipacaoLida(perfis[0].EmpresaId, perfis[0].Admin, perfis[0].Empresa)]
+                : [];
+        }
+
+        Escritorios = (partes ?? [])
+            .Select(p => new EscritorioDaConta(p.EmpresaId, p.Empresa?.Nome ?? "Escritório", p.Admin))
+            .ToList();
+
+        // Um escritório só: entra direto. Dois ou mais: a pessoa escolhe (o ativo de antes, se ainda vale, fica).
+        if (ativo is { } a && Escritorios.Any(e => e.Id == a))
+            await UsarEscritorioAsync(a, ct);
+        else if (Escritorios.Count == 1)
+            await UsarEscritorioAsync(Escritorios[0].Id, ct);
     }
+
+    private sealed record ParticipacaoLida(
+        [property: JsonPropertyName("empresa_id")] Guid EmpresaId,
+        [property: JsonPropertyName("admin")] bool Admin,
+        [property: JsonPropertyName("empresa")] EmpresaLida? Empresa);
 
     private async Task<T?> ExecutarAsync<T>(HttpRequestMessage req, CancellationToken ct,
                                             bool semToken = false)
     {
         req.Headers.TryAddWithoutValidation("apikey", _config.ChavePublica);
+        // Diz ao servidor em qual escritório ESTA janela está (servidor/56). Ele confere a participação; sem
+        // isto, com dois escritórios, nada é lido nem gravado. Vai em todo pedido: é desta janela, e não um
+        // estado guardado na conta — duas janelas em escritórios diferentes não se atrapalham.
+        if (EmpresaId is { } escritorio)
+            req.Headers.TryAddWithoutValidation("X-Empresa", escritorio.ToString());
         req.Headers.Authorization = new AuthenticationHeaderValue(
             "Bearer", semToken || _acesso is null ? _config.ChavePublica : _acesso);
 

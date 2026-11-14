@@ -800,6 +800,15 @@ if (args.Contains("documentos-reais"))
     return;
 }
 
+if (args.Contains("multi-escritorio"))
+{
+    // Uma conta em mais de um escritório: escolha, aviso em todo pedido, trocar, criar outro (ver TesteMultiEscritorio.cs).
+    Directory.CreateDirectory(pasta);
+    Environment.ExitCode = await TesteMultiEscritorio.RodarAsync(pasta) ? 0 : 1;
+    Console.WriteLine($"Capturas em {pasta}");
+    return;
+}
+
 if (args.Contains("fases"))
 {
     // Grupos de templates (fases), fases contratadas e a regra do M4 (ver TesteFases.cs).

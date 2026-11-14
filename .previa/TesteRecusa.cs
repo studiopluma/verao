@@ -68,6 +68,12 @@ public static class TesteRecusa
                     "[{\"empresa_id\":\"22222222-2222-2222-2222-222222222222\",\"admin\":false,"
                     + "\"nome\":\"Ana\",\"empresa\":{\"nome\":\"Escritório de teste\"}}]");
 
+            // Desde o SQL 56 a conta lê a lista de escritórios dela em /participacao.
+            if (caminho.EndsWith("/participacao"))
+                return Json(HttpStatusCode.OK,
+                    "[{\"empresa_id\":\"22222222-2222-2222-2222-222222222222\",\"admin\":false,"
+                    + "\"empresa\":{\"nome\":\"Escritório de teste\"}}]");
+
             if (caminho.Contains("/rpc/"))
                 return Json(HttpStatusCode.NotFound, "{\"code\":\"PGRST202\",\"message\":\"sem função\"}");
 

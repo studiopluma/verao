@@ -63,9 +63,24 @@ public partial class MainViewModel : ViewModelBase
 
     private readonly Sessao? _sessao;
     private readonly Action? _aoSair;
+    private readonly Action? _aoTrocarDeEscritorio;
 
     /// <summary>Sem servidor não há de onde sair: é o caso do pré-visualizador.</summary>
     public bool PodeSair => _sessao is not null;
+
+    /// <summary>Só aparece para quem tem mais de um escritório (servidor/56).</summary>
+    public bool PodeTrocarDeEscritorio => _sessao is { Escritorios.Count: > 1 } && _aoTrocarDeEscritorio is not null;
+
+    /// <summary>
+    /// Volta à lista de escritórios SEM sair da conta: a janela é refeita e a pessoa escolhe de novo. Nada do
+    /// escritório de agora fica na tela (o banco local de cada escritório já é separado em disco).
+    /// </summary>
+    [RelayCommand]
+    private void TrocarDeEscritorio()
+    {
+        _sessao?.SairDoEscritorio();
+        _aoTrocarDeEscritorio?.Invoke();
+    }
 
     /// <summary>
     /// O mesmo caminho do botão em Configurações. Aqui ele existe porque sair
@@ -114,8 +129,10 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel() : this(NovoRepositorioPadrao()) { }
 
-    public MainViewModel(Repositorio repo, Sessao? sessao = null, Action? aoSair = null, Espelho? espelho = null)
+    public MainViewModel(Repositorio repo, Sessao? sessao = null, Action? aoSair = null, Espelho? espelho = null,
+                         Action? aoTrocarDeEscritorio = null)
     {
+        _aoTrocarDeEscritorio = aoTrocarDeEscritorio;
         // O nome do escritório e o de quem está usando vêm do servidor, que é
         // quem sabe a resposta. O banco local só responde no pré-visualizador
         // do editor, que abre sem sessão nenhuma.
