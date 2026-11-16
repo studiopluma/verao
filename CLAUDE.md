@@ -1450,6 +1450,11 @@ contrata fases (`projeto_fase`, id FIXO por projeto e fase: `Repositorio.IdDaFas
 só na tela. Template sem fase sempre pode. O ESTADO da fase (falta, em andamento, executada) é CALCULADO
 das tarefas (`Fases.Estado`), nunca gravado. Desmarcar a fase NÃO apaga tarefas que já existem. Apagar a
 fase NÃO apaga os templates (ficam sem fase). Prova: `dotnet run -c Release -- fases`.
+**Renomear a fase não refaz a lista de fases** (`ModelosViewModel.RenomearFase`): o nome é confirmado de DENTRO da caixa de texto
+(Enter ou sair do campo), e refazer a lista nesse momento destrói a caixa que está tratando a tecla — o Avalonia lançava
+`NullReferenceException` e o Verão fechava (16/11/2026). Regra geral: **um manipulador de tecla ou de foco dentro de um item de
+lista não pode esvaziar e reencher a lista a que o item pertence.** Os casos 8a-8d da prova chamavam `ConfirmarNome` direto e nunca
+viram isso; 8j-8m apertam Enter e saem do campo NA TELA.
 
 
 ## Editor de documentos dentro do Verão (1.0)

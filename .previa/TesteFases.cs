@@ -221,6 +221,64 @@ public static class TesteFases
         excluir.ExcluirCommand.Execute(null);
         Confere("8i apagar a fase da tela: sai da lista e os templates ficam", repo.ListarGruposDeModelo().Count == 2 && repo.ListarModelos().Count == 3);
 
+        // 8j-8l O caso REAL: criar a fase e renomear digitando e apertando Enter NA TELA. Os casos 8a a 8d chamavam
+        // ConfirmarNome direto, sem a tela, e por isso não viram o Verão fechar: refazer a lista de fases no meio do
+        // KeyDown da caixa que acabou de ser digitada derrubava o aplicativo (NullReferenceException do Avalonia).
+        {
+            var vm = new ModelosViewModel(repo);
+            var janela = new Window { Width = 1280, Height = 800, Content = new ModelosView { DataContext = vm } };
+            janela.Show();
+            vm.NovaFaseCommand.Execute(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            TextBox Caixa(string texto) => Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(janela)
+                .OfType<TextBox>().First(t => t.Text == texto);
+
+            var caixa = Caixa("Nova fase");
+            caixa.Focus();
+            caixa.Text = "Fase 9 — Teste do Enter";
+            var estourou = false;
+            try
+            {
+                janela.KeyPress(Avalonia.Input.Key.Enter, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Enter, "\r");
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+            catch (Exception ex)
+            {
+                estourou = true;
+                Console.WriteLine("      " + ex.GetType().Name + ": " + ex.Message);
+            }
+            Confere("8j renomear a fase com Enter na tela NÃO derruba o aplicativo", !estourou);
+            Confere("8k o novo nome foi gravado, uma vez só, e a lista mostra o nome novo",
+                repo.ListarGruposDeModelo().Count(g => g.Nome == "Fase 9 — Teste do Enter") == 1
+                && vm.Fases.Count(f => f.Nome == "Fase 9 — Teste do Enter") == 1
+                && !vm.Fases.Any(f => f.Nome == "Nova fase"));
+            Confere("8l a caixa de escolha de fase do template (as opções) também mostra o nome novo",
+                vm.OpcoesDeFase.Any(o => o.Nome == "Fase 9 — Teste do Enter"));
+
+            // Sair do campo (clicar em outro lugar) também grava, sem derrubar.
+            vm.NovaFaseCommand.Execute(null);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var outra = Caixa("Nova fase");
+            outra.Focus();
+            outra.Text = "Fase 10 — Saindo do campo";
+            var estourou2 = false;
+            try
+            {
+                var qualquer = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(janela).OfType<TextBox>().First(t => t.Text == "Fase 9 — Teste do Enter");
+                qualquer.Focus();   // tira o foco da outra: dispara o LostFocus dela
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            }
+            catch (Exception ex)
+            {
+                estourou2 = true;
+                Console.WriteLine("      " + ex.GetType().Name + ": " + ex.Message);
+            }
+            Confere("8m sair do campo grava o nome e não derruba o aplicativo",
+                !estourou2 && repo.ListarGruposDeModelo().Any(g => g.Nome == "Fase 10 — Saindo do campo"));
+            janela.Close();
+        }
+
         Console.WriteLine(_falhas == 0 ? "TODOS OS CASOS PASSARAM" : $"{_falhas} CASO(S) FALHARAM");
         return _falhas == 0;
     }

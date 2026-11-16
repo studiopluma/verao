@@ -145,6 +145,12 @@ public partial class ModelosViewModel : ViewModelBase
                                                   RenomearFase, ExcluirFase));
         OnPropertyChanged(nameof(TemFases));
 
+        CarregarOpcoesDeFase(grupos);
+    }
+
+    /// <summary>"Sem fase" mais as fases, na caixa de escolha do template aberto. Não mexe na lista de fases da tela.</summary>
+    private void CarregarOpcoesDeFase(List<ModeloGrupo> grupos)
+    {
         _silenciosoFase = true;
         OpcoesDeFase.Clear();
         OpcoesDeFase.Add(new OpcaoDeFase(null, "Sem fase"));
@@ -167,10 +173,15 @@ public partial class ModelosViewModel : ViewModelBase
         Carregar();
     }
 
+    /// <summary>
+    /// Chamado de DENTRO do campo de nome da fase (Enter ou sair do campo). A lista de fases NÃO se refaz aqui: refazê-la
+    /// destrói a caixa de texto que está tratando a tecla, e o Avalonia derrubava o aplicativo (NullReferenceException).
+    /// O nome novo já está na linha da tela; só as opções da caixa de escolha de fase do template precisam saber dele.
+    /// </summary>
     private void RenomearFase(Guid id, string nome)
     {
         _repo.RenomearGrupoDeModelo(id, nome);
-        Carregar();
+        CarregarOpcoesDeFase(_repo.ListarGruposDeModelo());
     }
 
     private void ExcluirFase(Guid id)
@@ -414,7 +425,7 @@ public sealed partial class FaseDoTemplateViewModel : ViewModelBase
 {
     private readonly Action<Guid, string> _renomear;
     private readonly Action<Guid> _excluir;
-    private readonly string _nomeGravado;
+    private string _nomeGravado;
 
     public FaseDoTemplateViewModel(ModeloGrupo grupo, int templates, Action<Guid, string> renomear, Action<Guid> excluir)
     {
@@ -435,7 +446,11 @@ public sealed partial class FaseDoTemplateViewModel : ViewModelBase
     {
         var nome = Nome.Trim();
         if (nome.Length == 0) { Nome = _nomeGravado; return; }
-        if (nome != _nomeGravado) _renomear(Id, nome);
+        if (nome == _nomeGravado) return;
+
+        _renomear(Id, nome);
+        _nomeGravado = nome;
+        if (Nome != nome) Nome = nome;   // sem os espaços das pontas
     }
 
     [RelayCommand]
