@@ -344,6 +344,113 @@ public static class TesteTelaConversa
             m.CampoDeTextoComCursor = null;
         }
 
+        // ---------------------------------------------------------------- 6. avisos do Windows (o mostrador é de mentira)
+        {
+            PreferenciasDeAvisos.UsarArquivo(Path.Combine(arquivos, "avisos.txt"));
+            var mostrador = new MostradorFalso();
+            m.Mostrador = mostrador;
+            m.CampoDeTextoComCursor = null;
+            var tarefasSecao = m.Sections.First(s => s.Title == "Tarefas");
+            var projetosSecao = m.Sections.First(s => s.Title == "Projetos");
+            m.SelectedSection = tarefasSecao;
+            m.JanelaAtiva = false;
+            m.RecarregarTudo();   // passa o que ficou da seção anterior
+            mostrador.Avisos.Clear();
+
+            repo.EnviarMensagem(Conversa.Geral, Caio, "Reunião adiada para quinta");
+            m.RecarregarTudo();
+            Confere("6a chat, janela fora de foco: um aviso do Windows com o nome e o texto",
+                mostrador.Avisos.Count == 1 && mostrador.Avisos[0].Titulo == "Caio Mendes" && mostrador.Avisos[0].Texto == "Reunião adiada para quinta"
+                && mostrador.Avisos[0].Chave == "geral", string.Join(" | ", mostrador.Avisos.Select(a => a.Titulo + ":" + a.Texto)));
+            m.RecarregarTudo();
+            Confere("6b sincronizar de novo, com a mensagem ainda sem ler, NÃO avisa outra vez", mostrador.Avisos.Count == 1);
+
+            mostrador.Avisos.Clear();
+            m.SelectedSection = conversa;   // abre o chat: marca tudo como lido
+            m.JanelaAtiva = true;
+            repo.EnviarMensagem(Conversa.Geral, Bia, "Estou vendo a conversa agora");
+            repo.EnviarMensagem(Conversa.Geral, Caio, "@Ana Lima olha isto", [Eu]);
+            m.RecarregarTudo();
+            Confere("6c com o chat aberto e a janela em uso, nem a menção avisa (ela está lendo)", mostrador.Avisos.Count == 0);
+
+            m.SelectedSection = tarefasSecao;
+            repo.EnviarMensagem(Conversa.Geral, Bia, "E agora, em outra tela");
+            m.RecarregarTudo();
+            Confere("6d com a janela em uso mas em outra tela, o chat avisa", mostrador.Avisos.Count == 1 && mostrador.Avisos[0].Titulo == "Bia Souza");
+
+            // os níveis
+            mostrador.Avisos.Clear();
+            PreferenciasDeAvisos.Nivel = NivelDeAviso.SoMencoes;
+            repo.EnviarMensagem(Conversa.Geral, Caio, "mensagem comum");
+            m.RecarregarTudo();
+            Confere("6e 'só menções': mensagem comum não avisa, mas o som e o selo continuam", mostrador.Avisos.Count == 0 && Sons.UltimoPedido == Som.MensagemNova);
+            repo.EnviarMensagem(Conversa.Geral, Caio, "@Ana Lima agora é com você", [Eu]);
+            m.RecarregarTudo();
+            Confere("6f 'só menções': a menção avisa", mostrador.Avisos.Count == 1 && mostrador.Avisos[0].Titulo == "Caio Mendes mencionou você");
+
+            mostrador.Avisos.Clear();
+            PreferenciasDeAvisos.Nivel = NivelDeAviso.Desligado;
+            var pedidosSom = Sons.Pedidos;
+            repo.EnviarMensagem(Conversa.Geral, Caio, "@Ana Lima urgente", [Eu]);
+            m.RecarregarTudo();
+            Confere("6g desligado: nenhum aviso do Windows, nem de menção; o som do Verão continua", mostrador.Avisos.Count == 0 && Sons.Pedidos == pedidosSom + 1 && Sons.UltimoPedido == Som.Mencao);
+
+            PreferenciasDeAvisos.Nivel = NivelDeAviso.Todas;
+            PreferenciasDeAvisos.MostrarTexto = false;
+            repo.EnviarMensagem(Conversa.Geral, Caio, "valor do contrato: 80 mil");
+            m.RecarregarTudo();
+            Confere("6h sem 'mostrar o texto', o aviso chega sem o conteúdo", mostrador.Avisos.Count == 1 && !mostrador.Avisos[0].Texto.Contains("contrato"));
+            PreferenciasDeAvisos.MostrarTexto = true;
+
+            // projeto e tarefa
+            mostrador.Avisos.Clear();
+            var colunaA = repo.CriarColuna("Fazer avisos");
+            var projetoA = repo.CriarProjeto("Reforma Alfa", "RFA");
+            var tarefaA = repo.CriarTarefa("Medir o terreno", colunaA, projetoA);
+            ((ProjetosViewModel)projetosSecao.Conteudo!).Carregar();
+            ((TarefasViewModel)tarefasSecao.Conteudo!).Carregar();
+            m.RecarregarTudo();
+            mostrador.Avisos.Clear();
+
+            repo.EnviarMensagem(Conversa.DoProjeto(projetoA), Caio, "comentário comum no projeto");
+            repo.EnviarMensagem(Conversa.DaTarefa(tarefaA), Caio, "comentário comum na tarefa");
+            m.RecarregarTudo();
+            Confere("6i comentário de projeto e de tarefa sem menção NÃO avisa", mostrador.Avisos.Count == 0);
+
+            repo.EnviarMensagem(Conversa.DoProjeto(projetoA), Caio, "@Ana Lima confirma a data?", [Eu]);
+            m.RecarregarTudo();
+            Confere("6j comentário de projeto que me menciona avisa, com o projeto no contexto",
+                mostrador.Avisos.Count == 1 && mostrador.Avisos[0].Contexto == "Projeto Reforma Alfa" && mostrador.Avisos[0].Chave == $"projeto:{projetoA:D}",
+                string.Join(" | ", mostrador.Avisos.Select(a => a.Contexto)));
+
+            // clicar no aviso
+            var trouxe = 0;
+            m.TrazerJanela += () => trouxe++;
+            m.AbrirConversa(Conversa.Geral.Chave);
+            Confere("6k clicar no aviso do chat: traz a janela e abre a Conversa", trouxe == 1 && ReferenceEquals(m.SelectedSection, conversa));
+
+            m.AbrirConversa($"projeto:{projetoA:D}");
+            var projetosVm = (ProjetosViewModel)projetosSecao.Conteudo!;
+            Confere("6l clicar no aviso do projeto: abre o projeto, na aba Conversa",
+                trouxe == 2 && ReferenceEquals(m.SelectedSection, projetosSecao) && projetosVm.Edicao?.Id == projetoA && projetosVm.Edicao.NaAbaConversa);
+            projetosVm.FecharPainel();
+
+            m.AbrirConversa($"tarefa:{tarefaA:D}");
+            var tarefasVm = (TarefasViewModel)tarefasSecao.Conteudo!;
+            Confere("6m clicar no aviso da tarefa: abre o painel da tarefa", trouxe == 3 && ReferenceEquals(m.SelectedSection, tarefasSecao) && tarefasVm.Edicao is not null);
+            tarefasVm.FecharPainel();
+
+            var secaoAntes = m.SelectedSection;
+            m.AbrirConversa("coisa-que-nao-existe");
+            m.AbrirConversa($"projeto:{Guid.NewGuid():D}");
+            Confere("6n chave que não existe só traz a janela, sem estourar", trouxe == 5 && m.SelectedSection is not null);
+
+            Confere("6o sem mostrador (as provas, ou quem não tem avisos) nada estoura",
+                Sobrevive(() => { m.Mostrador = null; repo.EnviarMensagem(Conversa.Geral, Caio, "sem mostrador"); m.RecarregarTudo(); }));
+            m.Mostrador = null;
+            PreferenciasDeAvisos.UsarArquivo(Path.Combine(Path.GetTempPath(), $"verao-avisos-{Guid.NewGuid():N}.txt"));
+        }
+
         // ---------------------------------------------------------------- 4. sem sessão (pré-visualizador)
         var semSessao = new MainViewModel(repo);
         Confere("4  sem alguém logado o menu não oferece a Conversa (mensagem precisa de autor)", semSessao.Sections.All(s => s.Title != "Conversa"));
@@ -354,6 +461,18 @@ public static class TesteTelaConversa
     }
 
     private static Guid Ana() => Eu;
+
+    private static bool Sobrevive(Action acao)
+    {
+        try { acao(); return true; }
+        catch { return false; }
+    }
+
+    private sealed class MostradorFalso : IMostradorDeAvisos
+    {
+        public readonly List<AvisoDeConversa> Avisos = [];
+        public void Mostrar(AvisoDeConversa aviso) => Avisos.Add(aviso);
+    }
 
     private static Banco NovoBanco(string pasta)
     {

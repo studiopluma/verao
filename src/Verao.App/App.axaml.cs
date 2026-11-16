@@ -214,8 +214,28 @@ public partial class App : Application
 
         principal.Closing += (_, _) => _ = _abertura.DespedirAsync();
 
+        // Avisos do Windows da conversa. A janela diz ao modelo se está em uso (sem aviso do que a pessoa já está lendo),
+        // e o clique no aviso traz a janela de volta, na conversa certa.
+        modelo.Mostrador = new MostradorDeAvisosDoWindows();
+        principal.Activated += (_, _) => modelo.JanelaAtiva = true;
+        principal.Deactivated += (_, _) => modelo.JanelaAtiva = false;
+        modelo.TrazerJanela += () => Dispatcher.UIThread.Post(() =>
+        {
+            if (principal.WindowState == WindowState.Minimized) principal.WindowState = WindowState.Normal;
+            principal.Activate();
+        });
+        MostradorDeAvisosDoWindows.AoClicar = chave => Dispatcher.UIThread.Post(() => modelo.AbrirConversa(chave));
+        principal.Closed += (_, _) => MostradorDeAvisosDoWindows.AoClicar = null;
+
         principal.Show();
         entrada.Close();
+
+        // O aviso foi clicado com o Verão FECHADO: o Windows o abriu, e o clique esperou a janela existir.
+        if (MostradorDeAvisosDoWindows.ChaveDoCliquePendente is { } clicada)
+        {
+            MostradorDeAvisosDoWindows.ChaveDoCliquePendente = null;
+            modelo.AbrirConversa(clicada);
+        }
 
         if (_abertura.Importado is { } veio)
             await AvisoDialog.Informar(principal, "Seus dados vieram junto",

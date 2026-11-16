@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Verao.App.Tema;
 using Verao.Data;
 using System;
 using System.Globalization;
@@ -28,6 +29,9 @@ sealed class Program
             Registro.Erro("tarefa esquecida", e.Exception);
             e.SetObserved();
         };
+
+        // Inscreve-se cedo nos cliques dos avisos do Windows: se o aplicativo foi aberto POR um clique, ele chega logo depois.
+        MostradorDeAvisosDoWindows.Inscrever();
 
         // Datas e números em português, independente do idioma do Windows.
         var brasil = new CultureInfo("pt-BR");

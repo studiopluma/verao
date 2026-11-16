@@ -107,11 +107,14 @@ public partial class ProjetosViewModel : ViewModelBase
             };
     }
 
-    public void Abrir(ProjetoCardViewModel cartao)
+    public void Abrir(ProjetoCardViewModel cartao) => AbrirPorId(cartao.Id);
+
+    /// <summary>Abre o painel do projeto. É também por onde o aviso do Windows leva à conversa dele.</summary>
+    public void AbrirPorId(Guid id)
     {
         Edicao?.Encerrar();
 
-        var projeto = _repo.ObterProjeto(cartao.Id);
+        var projeto = _repo.ObterProjeto(id);
         if (projeto is null)
         {
             Carregar();
@@ -123,7 +126,7 @@ public partial class ProjetosViewModel : ViewModelBase
             UsarModeloNoProjeto = UsarModeloNoProjeto,
             AoAbrirConversa = () => AoAbrirConversa?.Invoke()
         };
-        _ = Trava.AbrirAsync(cartao.Id);
+        _ = Trava.AbrirAsync(id);
     }
 
     public void FecharPainel()

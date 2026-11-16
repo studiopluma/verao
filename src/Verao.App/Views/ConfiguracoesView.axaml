@@ -181,6 +181,35 @@
                     </StackPanel>
                 </Border>
 
+                <!-- ===== Avisos do Windows =====
+                     Só neste computador. Cobrem a conversa (chat da equipe, comentários): o aviso aparece no canto da tela
+                     mesmo com o Verão minimizado, e só enquanto o Verão estiver aberto. -->
+                <Border Classes="bento" Padding="24,20">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Avisos do Windows" Classes="tituloSecao"
+                                   Foreground="{DynamicResource Texto}" />
+                        <TextBlock Classes="dica" TextWrapping="Wrap"
+                                   Text="Um aviso no canto da tela quando chega mensagem na conversa, mesmo com o Verão minimizado. Só aparece enquanto o Verão estiver aberto, e vale só para este computador." />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" Margin="0,6,0,0">
+                            <RadioButton Grid.Column="0" Classes="nivel" GroupName="avisos" Content="Menções e conversa da equipe"
+                                         IsChecked="{Binding AvisosTodas, Mode=OneWay}"
+                                         Command="{Binding EscolherNivelDeAvisoCommand}" CommandParameter="Todas" />
+                            <RadioButton Grid.Column="1" Classes="nivel" GroupName="avisos" Content="Só quando me mencionam"
+                                         IsChecked="{Binding AvisosSoMencoes, Mode=OneWay}"
+                                         Command="{Binding EscolherNivelDeAvisoCommand}" CommandParameter="SoMencoes" />
+                            <RadioButton Grid.Column="2" Classes="nivel" GroupName="avisos" Content="Desligados"
+                                         IsChecked="{Binding AvisosDesligados, Mode=OneWay}"
+                                         Command="{Binding EscolherNivelDeAvisoCommand}" CommandParameter="Desligado" />
+                        </Grid>
+                        <CheckBox Classes="chipClaro" Content="Mostrar o texto da mensagem no aviso"
+                                  IsChecked="{Binding AvisoMostraTexto, Mode=TwoWay}"
+                                  IsVisible="{Binding AvisosAtivos}"
+                                  Margin="0,6,0,0" />
+                        <TextBlock Classes="dica" TextWrapping="Wrap" IsVisible="{Binding AvisosAtivos}"
+                                   Text="Sem o texto, o aviso só diz que chegou mensagem. Bom se outras pessoas costumam ver a sua tela. O selo e o som do Verão não mudam." />
+                    </StackPanel>
+                </Border>
+
                 <!-- ===== Contador de dinheiro =====
                      Interruptor do escritório inteiro. Quem vê o valor de
                      quem continua sendo decidido pelo servidor (só admin, ou

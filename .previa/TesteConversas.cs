@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using Verao.Core.Modelos;
 using Verao.Data;
 using Verao.Data.Servidor;
@@ -201,6 +201,102 @@ public static class TesteConversas
         var idEmoji = repo.EnviarMensagem(Conversa.Geral, Ana, "Obra liberada 🏗️✅ 👍🏽");
         Confere("8m emoji vai e volta do banco inteiro (a mensagem guarda o texto como escrito)",
             idEmoji is not null && repo.ListarMensagens(Conversa.Geral).First(m => m.Id == idEmoji).Texto == "Obra liberada 🏗️✅ 👍🏽");
+
+        // ---------------------------------------------------------------- 9. avisos do Windows: a regra (pura)
+        {
+            var g = Conversa.Geral;
+            var p = Conversa.DoProjeto(Guid.NewGuid());
+            var t = Conversa.DaTarefa(Guid.NewGuid());
+            var hora = DateTimeOffset.Parse("2026-11-16T10:00:00Z");
+            MensagemNaoLida M(Conversa c, string autor, string texto, bool menciona = false, int min = 0) =>
+                new(Guid.NewGuid(), c, autor, texto, menciona, hora.AddMinutes(min),
+                    c.Escopo == EscopoDaConversa.Geral ? "Conversa da equipe" : c.Escopo == EscopoDaConversa.Projeto ? "Projeto Casa Lima" : "Tarefa Levantamento");
+            bool Nunca(Conversa _) => false;
+
+            var chat = new[] { M(g, "Caio", "Vi sim! Mando o PDF já.") };
+            var a1 = AvisosDeConversa.Decidir(chat, NivelDeAviso.Todas, true, false, Nunca);
+            Confere("9a mensagem do chat, nível Todas, janela fora de foco: um aviso com o nome e o texto",
+                a1.Count == 1 && a1[0].Titulo == "Caio" && a1[0].Texto == "Vi sim! Mando o PDF já." && a1[0].Contexto == "Conversa da equipe" && a1[0].Chave == "geral");
+            Confere("9b Desligado não avisa nada, nem menção",
+                AvisosDeConversa.Decidir([M(g, "Caio", "oi", true)], NivelDeAviso.Desligado, true, false, Nunca).Count == 0);
+            Confere("9c 'Só menções' não avisa mensagem comum do chat",
+                AvisosDeConversa.Decidir(chat, NivelDeAviso.SoMencoes, true, false, Nunca).Count == 0);
+            var a2 = AvisosDeConversa.Decidir([M(g, "Caio", "@Ana pode ver?", true)], NivelDeAviso.SoMencoes, true, false, Nunca);
+            Confere("9d 'Só menções' avisa a menção, e o título diz isso", a2.Count == 1 && a2[0].Titulo == "Caio mencionou você" && a2[0].Mencao);
+            Confere("9e conversa que a pessoa está VENDO, com a janela em uso: nada de aviso (nem menção)",
+                AvisosDeConversa.Decidir([M(g, "Caio", "oi", true), M(g, "Bia", "oi")], NivelDeAviso.Todas, true, true, c => c == g).Count == 0);
+            Confere("9f a mesma conversa à vista, mas a janela FORA de foco: avisa (ela não está olhando)",
+                AvisosDeConversa.Decidir(chat, NivelDeAviso.Todas, true, false, c => c == g).Count == 1);
+            Confere("9g com a janela em uso mas em outra tela, o chat avisa",
+                AvisosDeConversa.Decidir(chat, NivelDeAviso.Todas, true, true, Nunca).Count == 1);
+            Confere("9h comentário de projeto ou de tarefa SEM menção não avisa (fica o selo e o som)",
+                AvisosDeConversa.Decidir([M(p, "Caio", "ok"), M(t, "Bia", "ok")], NivelDeAviso.Todas, true, false, Nunca).Count == 0);
+            var a3 = AvisosDeConversa.Decidir([M(p, "Caio", "@Ana prazo?", true)], NivelDeAviso.Todas, true, false, Nunca);
+            Confere("9i comentário de projeto que MENCIONA avisa, com o projeto na linha de contexto",
+                a3.Count == 1 && a3[0].Contexto == "Projeto Casa Lima" && a3[0].Chave == p.Chave);
+            var a4 = AvisosDeConversa.Decidir([M(g, "Caio", "um", min: 0), M(g, "Bia", "dois", min: 1), M(g, "Caio", "três", min: 2)], NivelDeAviso.Todas, true, false, Nunca);
+            Confere("9j três mensagens da mesma conversa viram UM aviso, com a última", a4.Count == 1 && a4[0].Titulo == "3 mensagens novas" && a4[0].Texto.Contains("três") && a4[0].Quantidade == 3);
+            var a5 = AvisosDeConversa.Decidir([M(g, "Caio", "um"), M(g, "Bia", "@Ana oi", true, 1)], NivelDeAviso.Todas, true, false, Nunca);
+            Confere("9k se uma delas menciona, o aviso único diz", a5[0].Titulo.Contains("uma menciona você") && a5[0].Mencao);
+            var a6 = AvisosDeConversa.Decidir([M(g, "Caio", "comum"), M(p, "Bia", "@Ana oi", true)], NivelDeAviso.Todas, true, false, Nunca);
+            Confere("9l a conversa com menção vem primeiro", a6.Count == 2 && a6[0].Mencao && !a6[1].Mencao);
+            var a7 = AvisosDeConversa.Decidir([M(g, "Caio", "segredo do cliente: R$ 80 mil")], NivelDeAviso.Todas, false, false, Nunca);
+            Confere("9m sem 'mostrar o texto' o aviso não diz o que a mensagem diz", a7.Count == 1 && !a7[0].Texto.Contains("segredo") && !a7[0].Titulo.Contains("segredo"));
+            var a8 = AvisosDeConversa.Decidir([M(g, "Caio", "linha um\n\n   linha   dois\t" + new string('x', 300))], NivelDeAviso.Todas, true, false, Nunca);
+            Confere("9n o texto vira uma linha só e é aparado (sem passar de 141 caracteres)",
+                !a8[0].Texto.Contains('\n') && a8[0].Texto.StartsWith("linha um linha dois") && a8[0].Texto.Length <= AvisosDeConversa.LimiteDoTexto + 1 && a8[0].Texto.EndsWith("…"));
+            var emojis = AvisosDeConversa.Aparar(new string('a', AvisosDeConversa.LimiteDoTexto - 1) + "🏗️ fim");
+            Confere("9o cortar no meio de um emoji não deixa metade dele", !char.IsHighSurrogate(emojis.TrimEnd('…')[^1]));
+
+            // As preferências (neste computador): padrão, gravar e reler
+            var arquivo = Path.Combine(Path.GetTempPath(), $"verao-avisos-{Guid.NewGuid():N}.txt");
+            Verao.App.Tema.PreferenciasDeAvisos.UsarArquivo(arquivo);
+            Confere("9p sem arquivo, o padrão é: todas e com texto",
+                Verao.App.Tema.PreferenciasDeAvisos.Nivel == NivelDeAviso.Todas && Verao.App.Tema.PreferenciasDeAvisos.MostrarTexto);
+            Verao.App.Tema.PreferenciasDeAvisos.Nivel = NivelDeAviso.SoMencoes;
+            Verao.App.Tema.PreferenciasDeAvisos.MostrarTexto = false;
+            Verao.App.Tema.PreferenciasDeAvisos.UsarArquivo(arquivo);   // "fechou e abriu o aplicativo"
+            Confere("9q a escolha sobrevive a fechar o aplicativo",
+                Verao.App.Tema.PreferenciasDeAvisos.Nivel == NivelDeAviso.SoMencoes && !Verao.App.Tema.PreferenciasDeAvisos.MostrarTexto);
+            Verao.App.Tema.PreferenciasDeAvisos.Nivel = NivelDeAviso.Desligado;
+            Verao.App.Tema.PreferenciasDeAvisos.UsarArquivo(arquivo);
+            Confere("9r desligar também sobrevive", Verao.App.Tema.PreferenciasDeAvisos.Nivel == NivelDeAviso.Desligado);
+            File.WriteAllText(arquivo, "lixo sem sentido");
+            Verao.App.Tema.PreferenciasDeAvisos.UsarArquivo(arquivo);
+            Confere("9s arquivo ilegível volta ao padrão em vez de estourar",
+                Verao.App.Tema.PreferenciasDeAvisos.Nivel == NivelDeAviso.Todas && Verao.App.Tema.PreferenciasDeAvisos.MostrarTexto);
+            File.Delete(arquivo);
+            Verao.App.Tema.PreferenciasDeAvisos.UsarArquivo(Path.Combine(Path.GetTempPath(), $"verao-avisos-{Guid.NewGuid():N}.txt"));
+
+            // A leitura das não lidas: o mesmo que o selo conta, com o nome e o contexto de cada uma
+            var idEu = Guid.NewGuid();
+            var idCaio = Guid.NewGuid();
+            var colunaAv = repo.CriarColuna("A fazer");
+            var projAv = repo.CriarProjeto("Casa Lima", "CL");
+            var tarAv = repo.CriarTarefa("Levantamento", colunaAv, projAv);
+            using (var con = banco.Abrir())
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = "INSERT INTO membro (id, usuario_id, nome, iniciais, cor) VALUES ($i, $u, 'Caio Mendes', 'CM', 2);";
+                cmd.Parameters.AddWithValue("$i", Guid.NewGuid().ToString());
+                cmd.Parameters.AddWithValue("$u", idCaio.ToString());
+                cmd.ExecuteNonQuery();
+            }
+            repo.EnviarMensagem(Conversa.Geral, idCaio, "no chat");
+            repo.EnviarMensagem(Conversa.DoProjeto(projAv), idCaio, "no projeto", [idEu]);
+            repo.EnviarMensagem(Conversa.DaTarefa(tarAv), idCaio, "na tarefa");
+            var lidas = repo.ListarNaoLidas(idEu);
+            var nossas = lidas.Where(l => l.Texto is "no chat" or "no projeto" or "na tarefa").ToList();   // as de seções anteriores também são "não lidas" para uma pessoa nova
+            Confere("9t a lista traz as três, com o nome de quem escreveu e o contexto (projeto e tarefa pelo nome)",
+                nossas.Count == 3 && nossas.All(l => l.AutorNome == "Caio Mendes")
+                && nossas.Any(l => l.Contexto == "Projeto Casa Lima" && l.MencionaEu)
+                && nossas.Any(l => l.Contexto == "Tarefa Levantamento" && !l.MencionaEu)
+                && nossas.Any(l => l.Contexto == "Conversa da equipe"));
+            var contagem = repo.ContarNaoLidas(idEu);
+            Confere("9u e a contagem do selo sai da mesma lista (nunca discordam)",
+                contagem.Values.Sum(v => v.Total) == lidas.Count && contagem[Conversa.DoProjeto(projAv).Chave].Mencoes == 1
+                && Repositorio.Contar(lidas).Count == contagem.Count);
+        }
 
         Console.WriteLine(_falhas == 0 ? "\nTODOS OS CASOS PASSARAM" : $"\n{_falhas} CASO(S) FALHARAM");
         return _falhas == 0;

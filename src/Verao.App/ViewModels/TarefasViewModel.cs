@@ -460,11 +460,14 @@ public partial class TarefasViewModel : ViewModelBase
 
     // ------------------------------------------------------------ painel lateral
 
-    public void AbrirTarefa(TarefaViewModel cartao)
+    public void AbrirTarefa(TarefaViewModel cartao) => AbrirTarefaPorId(cartao.Id);
+
+    /// <summary>Abre o painel da tarefa. É também por onde o aviso do Windows leva à conversa dela.</summary>
+    public void AbrirTarefaPorId(Guid id)
     {
         Edicao?.Encerrar();
 
-        var tarefa = _repo.ObterTarefa(cartao.Id);
+        var tarefa = _repo.ObterTarefa(id);
         if (tarefa is null)
         {
             Carregar();

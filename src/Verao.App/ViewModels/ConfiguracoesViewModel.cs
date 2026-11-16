@@ -127,6 +127,28 @@ public partial class ConfiguracoesViewModel : ViewModelBase
 
     partial void OnSonsLigadosChanged(bool value) => Verao.App.Tema.Sons.Ligado = value;
 
+    // ------------------------------------------------- avisos do Windows (só neste computador)
+
+    public bool AvisosTodas => Verao.App.Tema.PreferenciasDeAvisos.Nivel == Verao.Core.Modelos.NivelDeAviso.Todas;
+    public bool AvisosSoMencoes => Verao.App.Tema.PreferenciasDeAvisos.Nivel == Verao.Core.Modelos.NivelDeAviso.SoMencoes;
+    public bool AvisosDesligados => Verao.App.Tema.PreferenciasDeAvisos.Nivel == Verao.Core.Modelos.NivelDeAviso.Desligado;
+    public bool AvisosAtivos => !AvisosDesligados;
+
+    [RelayCommand]
+    private void EscolherNivelDeAviso(string qual)
+    {
+        if (!Enum.TryParse<Verao.Core.Modelos.NivelDeAviso>(qual, out var nivel)) return;
+        Verao.App.Tema.PreferenciasDeAvisos.Nivel = nivel;
+        foreach (var n in new[] { nameof(AvisosTodas), nameof(AvisosSoMencoes), nameof(AvisosDesligados), nameof(AvisosAtivos) })
+            OnPropertyChanged(n);
+    }
+
+    /// <summary>Se o aviso mostra o texto da mensagem. Desligue se a tela costuma ser vista por outras pessoas.</summary>
+    [ObservableProperty]
+    public partial bool AvisoMostraTexto { get; set; } = Verao.App.Tema.PreferenciasDeAvisos.MostrarTexto;
+
+    partial void OnAvisoMostraTextoChanged(bool value) => Verao.App.Tema.PreferenciasDeAvisos.MostrarTexto = value;
+
     public bool TemRecado => !string.IsNullOrEmpty(Recado);
     partial void OnRecadoChanged(string value) => OnPropertyChanged(nameof(TemRecado));
 

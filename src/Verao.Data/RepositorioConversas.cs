@@ -89,11 +89,11 @@ public sealed partial class Repositorio
     }
 
     /// <summary>
-    /// Quantas mensagens a pessoa ainda não leu, por conversa. Só conta mensagem de OUTRA pessoa, não apagada, depois do
-    /// marcador de leitura (sem marcador: todas — conversa que ela nunca abriu). Conversa de projeto ou de tarefa que
-    /// já não existe aqui não conta.
+    /// As mensagens que a pessoa ainda não leu: de OUTRA pessoa, não apagadas, depois do marcador de leitura (sem marcador:
+    /// todas — conversa que ela nunca abriu). Conversa de projeto ou de tarefa que já não existe aqui não conta.
+    /// É daqui que saem o selo (<see cref="ContarNaoLidas"/>) e o aviso do Windows, para os dois nunca discordarem.
     /// </summary>
-    public Dictionary<string, NaoLidas> ContarNaoLidas(Guid usuarioId)
+    public List<MensagemNaoLida> ListarNaoLidas(Guid usuarioId)
     {
         using var con = _banco.Abrir();
 
@@ -106,10 +106,13 @@ public sealed partial class Repositorio
             while (rm.Read()) marcadores[rm.GetString(0)] = LerInstante(rm.GetString(1));
         }
 
-        var resultado = new Dictionary<string, NaoLidas>();
+        var resultado = new List<MensagemNaoLida>();
         using var cmd = con.CreateCommand();
         cmd.CommandText = """
-            SELECT m.escopo, m.projeto_id, m.tarefa_id, m.criada_em, m.mencoes
+            SELECT m.id, m.escopo, m.projeto_id, m.tarefa_id, m.criada_em, m.mencoes, m.texto,
+                   (SELECT nome   FROM membro  WHERE usuario_id = m.autor_id LIMIT 1),
+                   (SELECT nome   FROM projeto WHERE id = m.projeto_id),
+                   (SELECT titulo FROM tarefa  WHERE id = m.tarefa_id)
               FROM mensagem m
              WHERE m.apagada = 0
                AND (m.autor_id IS NULL OR m.autor_id <> $u)
@@ -119,24 +122,47 @@ public sealed partial class Repositorio
             """;
         cmd.Parameters.AddWithValue("$u", usuarioId.ToString());
 
-        var eu = usuarioId;
         using var r = cmd.ExecuteReader();
         while (r.Read())
         {
-            var chave = r.GetString(0) switch
+            var conversa = r.GetString(1) switch
             {
-                "projeto" => $"projeto:{Guid.Parse(r.GetString(1)):D}",
-                "tarefa" => $"tarefa:{Guid.Parse(r.GetString(2)):D}",
-                _ => "geral",
+                "projeto" => Conversa.DoProjeto(Guid.Parse(r.GetString(2))),
+                "tarefa" => Conversa.DaTarefa(Guid.Parse(r.GetString(3))),
+                _ => Conversa.Geral,
             };
 
-            if (marcadores.TryGetValue(chave, out var lidaAte) && LerInstante(r.GetString(3)) <= lidaAte) continue;
+            var criada = LerInstante(r.GetString(4));
+            if (marcadores.TryGetValue(conversa.Chave, out var lidaAte) && criada <= lidaAte) continue;
 
-            var antes = resultado.GetValueOrDefault(chave);
-            var mencionaEu = Mencoes.Separar(r.GetString(4)).Contains(eu);
-            resultado[chave] = new NaoLidas(antes.Total + 1, antes.Mencoes + (mencionaEu ? 1 : 0));
+            var contexto = conversa.Escopo switch
+            {
+                EscopoDaConversa.Projeto => "Projeto " + (r.IsDBNull(8) ? "" : r.GetString(8)),
+                EscopoDaConversa.Tarefa => "Tarefa " + (r.IsDBNull(9) ? "" : r.GetString(9)),
+                _ => "Conversa da equipe",
+            };
+
+            resultado.Add(new MensagemNaoLida(
+                Guid.Parse(r.GetString(0)), conversa,
+                r.IsDBNull(7) ? "Alguém da equipe" : r.GetString(7),
+                r.GetString(6), Mencoes.Separar(r.GetString(5)).Contains(usuarioId), criada, contexto.TrimEnd()));
         }
 
+        return resultado;
+    }
+
+    /// <summary>Quantas mensagens a pessoa ainda não leu, por conversa (ver <see cref="ListarNaoLidas"/>).</summary>
+    public Dictionary<string, NaoLidas> ContarNaoLidas(Guid usuarioId) => Contar(ListarNaoLidas(usuarioId));
+
+    /// <summary>A mesma conta, sobre uma lista que quem chama já tem (para não ler o banco duas vezes).</summary>
+    public static Dictionary<string, NaoLidas> Contar(IEnumerable<MensagemNaoLida> naoLidas)
+    {
+        var resultado = new Dictionary<string, NaoLidas>();
+        foreach (var m in naoLidas)
+        {
+            var antes = resultado.GetValueOrDefault(m.Conversa.Chave);
+            resultado[m.Conversa.Chave] = new NaoLidas(antes.Total + 1, antes.Mencoes + (m.MencionaEu ? 1 : 0));
+        }
         return resultado;
     }
 

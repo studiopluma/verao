@@ -79,7 +79,10 @@ public static class Atualizador
         // de instalar" que o Velopack trata: não há o que preparar.
         if (EmPacoteDaLoja) return;
 
-        VelopackApp.Build().Run();
+        // Ao desinstalar, tira do registro do Windows o que os avisos da conversa gravaram para ter identidade.
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ => Tema.MostradorDeAvisosDoWindows.Desinstalar())
+            .Run();
     }
 
     /// <summary>

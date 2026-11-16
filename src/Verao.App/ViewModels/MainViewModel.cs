@@ -716,7 +716,8 @@ public partial class MainViewModel : ViewModelBase
         if (_tarefas?.ConversaVisivel is { } ct) visiveis.Add(ct);
         foreach (var v in visiveis) v.Carregar();
 
-        var agora = _repo.ContarNaoLidas(eu.Id);
+        var naoLidas = _repo.ListarNaoLidas(eu.Id);
+        var agora = Repositorio.Contar(naoLidas);
 
         if (_naoLidasAnteriores is { } antes)
         {
@@ -724,7 +725,12 @@ public partial class MainViewModel : ViewModelBase
             var mencionou = agora.Any(p => p.Value.Mencoes > antes.GetValueOrDefault(p.Key).Mencoes);
             if (mencionou) Sons.Tocar(Som.Mencao);
             else if (cresceu) Sons.Tocar(Som.MensagemNova);
+
+            AvisarDoWindows(naoLidas, aberta, visiveis);
         }
+
+        // As que já existiam (ou já foram avisadas) nunca avisam de novo, mesmo que continuem sem ler.
+        foreach (var m in naoLidas) _avisadas.Add(m.Id);
 
         // O que a pessoa está vendo conta como lido (só grava se avançou o marcador).
         var gravou = aberta && _repo.MarcarConversaComoLida(Verao.Core.Modelos.Conversa.Geral, eu.Id);
@@ -740,6 +746,70 @@ public partial class MainViewModel : ViewModelBase
             conversaDoProjeto.NaoLidas = agora.GetValueOrDefault(conversaDoProjeto.Conversa.Chave).Total;
         if (_tarefas?.Edicao is { Conversa: { } conversaDaTarefa })
             conversaDaTarefa.NaoLidas = agora.GetValueOrDefault(conversaDaTarefa.Conversa.Chave).Total;
+    }
+
+    // ------------------------------------------------------------ aviso do Windows
+
+    /// <summary>Quem põe o aviso na tela. Nulo (as provas, sem Windows) = nenhum aviso.</summary>
+    public IMostradorDeAvisos? Mostrador { get; set; }
+
+    /// <summary>
+    /// A janela do Verão é a que a pessoa está usando agora? A janela principal atualiza isto ao ganhar e perder o foco.
+    /// Enquanto estiver à vista a conversa que chegou, não há aviso do Windows: ela já está lendo.
+    /// </summary>
+    public bool JanelaAtiva { get; set; } = true;
+
+    /// <summary>A janela principal precisa vir para a frente (a pessoa clicou num aviso do Windows).</summary>
+    public event Action? TrazerJanela;
+
+    /// <summary>As mensagens que já existiam (ou já foram avisadas): só o que aparece depois delas pode avisar.</summary>
+    private readonly HashSet<Guid> _avisadas = [];
+
+    private void AvisarDoWindows(List<Verao.Core.Modelos.MensagemNaoLida> naoLidas, bool chatAberto, List<ConversaViewModel> visiveis)
+    {
+        if (Mostrador is null) return;
+
+        var novas = naoLidas.Where(m => !_avisadas.Contains(m.Id)).ToList();
+        if (novas.Count == 0) return;
+
+        var avisos = Verao.Core.Modelos.AvisosDeConversa.Decidir(
+            novas, PreferenciasDeAvisos.Nivel, PreferenciasDeAvisos.MostrarTexto, JanelaAtiva,
+            conversa => (conversa == Verao.Core.Modelos.Conversa.Geral && chatAberto)
+                        || visiveis.Any(v => v.Conversa == conversa));
+
+        foreach (var aviso in avisos) Mostrador.Mostrar(aviso);
+    }
+
+    /// <summary>
+    /// Leva à conversa de um aviso do Windows: traz a janela para a frente e abre a conversa (a da equipe, ou o projeto ou
+    /// a tarefa na aba/bloco de conversa). Chave desconhecida só traz a janela.
+    /// </summary>
+    public void AbrirConversa(string chave)
+    {
+        TrazerJanela?.Invoke();
+
+        if (chave == Verao.Core.Modelos.Conversa.Geral.Chave)
+        {
+            if (_secaoConversa is not null) SelectedSection = _secaoConversa;
+            return;
+        }
+
+        var partes = chave.Split(':', 2);
+        if (partes.Length != 2 || !Guid.TryParse(partes[1], out var id)) return;
+
+        if (partes[0] == "projeto" && _projetos is not null
+            && Sections.FirstOrDefault(s => s.Title == "Projetos") is { } secaoProjetos)
+        {
+            SelectedSection = secaoProjetos;
+            _projetos.AbrirPorId(id);
+            _projetos.Edicao?.SelecionarAbaCommand.Execute("conversa");
+        }
+        else if (partes[0] == "tarefa" && _tarefas is not null
+                 && Sections.FirstOrDefault(s => s.Title == "Tarefas") is { } secaoTarefas)
+        {
+            SelectedSection = secaoTarefas;
+            _tarefas.AbrirTarefaPorId(id);
+        }
     }
 
     /// <summary>Quem chega numa tela que ficou para trás a atualiza agora.</summary>

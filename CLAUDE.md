@@ -1351,7 +1351,7 @@ Aba **Acompanhamento** da tela do projeto: reuniões, propostas de layout e e-ma
 ## Conversas: chat da equipe e comentários (N1, SQL 58, 1.0)
 
 **Feito: o chat geral ("Conversa", em Gestão de Equipe) e os comentários do projeto (aba "Conversa") e da tarefa (bloco
-"Conversa" no painel).** Emojis: feitos (abaixo). **Anexos: decidido NÃO ter (16/11, dono): a conversa é só texto.** Janela de 90 dias: feita (abaixo). **GIF: decidido FICAR FORA da 1.0 (16/11, dono).** Ainda NÃO feita: notificação do Windows
+"Conversa" no painel).** Emojis: feitos (abaixo). **Anexos: decidido NÃO ter (16/11, dono): a conversa é só texto.** Janela de 90 dias: feita (abaixo). **GIF: decidido FICAR FORA da 1.0 (16/11, dono).** Aviso do Windows: feito (abaixo). Nada mais pendente do chat da 1.0
 (ver `PLANO-1.0.md`, seções 15 e 17). O painel da tarefa que abre pelo **Cronograma não tem conversa** (aquela tela não
 conhece quem está logado); o do quadro de Tarefas tem.
 
@@ -1408,6 +1408,34 @@ conhece quem está logado); o do quadro de Tarefas tem.
   ao abrir o escritório; nulo (as provas) = sem botão de buscar. Consequência que não se enxerga: quem passa mais de 90 dias
   sem abrir o aplicativo só vê como "não lida" o que veio nos últimos 90 dias. Prova: `dotnet run -c Release -- janela-mensagens`
   (servidor simulado; o pedido real ao PostgREST não foi exercido contra o Supabase, só a forma dele).
+- **Avisos do Windows** (`Verao.Core/Modelos/AvisosDeConversa.cs` decide; `Verao.App/Tema/AvisosDoWindows.cs` mostra;
+  `MainViewModel.AvisarDoWindows` liga as duas). A regra (pura, provada em `-- conversas` 9a-9u e `-- conversa-tela` 6a-6o):
+  **Desligado** não avisa nada, nem menção; **menção** a mim sempre avisa, em qualquer conversa, EXCETO se a conversa está
+  na minha frente (janela em uso E conversa aberta); **mensagem comum** só avisa se for do chat da equipe, o nível for
+  "Todas" e eu não a estiver vendo; **comentário de projeto ou de tarefa sem menção NÃO avisa** (fica o selo e o som);
+  várias mensagens da mesma conversa viram UM aviso. Escolhas em Configurações > "Avisos do Windows", **só neste computador**
+  (`avisos.txt`, como os sons): três níveis (todas, só menções, desligados) e "mostrar o texto" (desligado, o aviso não diz o
+  que a mensagem diz). O selo e o som do Verão NÃO mudam com isso, e o aviso do Windows é mudo para não tocar duas vezes.
+  Detalhes que não se enxergam:
+  * **A identidade.** O Windows só entrega aviso a quem tem identidade. O Velopack 1.2 dá ao Verão instalado
+    `velopack.StudioPluma.Verao` (processo e atalho do menu Iniciar), e o pacote `Microsoft.Toolkit.Uwp.Notifications` faz o
+    resto (grava a identidade em `HKCU\Software\Classes\AppUserModelId` e um ativador COM que aponta para o `Verao.exe`;
+    o desinstalador do Velopack chama `MostradorDeAvisosDoWindows.Desinstalar` para limpar). Rodando por `dotnet run` não há
+    atalho e o aviso sai com o nome do executável de desenvolvimento.
+  * **O projeto passou a ser `net10.0-windows10.0.17763.0`** (e a `.previa` também, senão ela não referencia o app). O pacote
+    puxa `System.Drawing.Common` 4.7.0, que o NuGet acusa como vulnerabilidade crítica (NU1904): o `Verao.App.csproj` fixa a
+    10.0.0, que vence a dele. **Se um dia o aviso 1904 voltar, é aqui.**
+  * **O clique** chega por `MostradorDeAvisosDoWindows.AoClicar` (uma PROPRIEDADE, não um evento: só a janela principal de agora
+    escuta; com evento, cada janela refeita ao trocar de escritório deixaria a antiga escutando). A inscrição é cedo,
+    em `Program.Main`, porque um aviso clicado com o Verão FECHADO abre o executável e o clique chega logo depois; ele espera em
+    `ChaveDoCliquePendente` até a janela existir. `MainViewModel.AbrirConversa(chave)` abre a conversa (chat, projeto na aba
+    Conversa, ou painel da tarefa) e traz a janela à frente.
+  * **Só avisa com o Verão aberto** (inclusive minimizado). Fechado, nada chega: não há envio do servidor para o computador.
+    Quem está em mais de um escritório só recebe na volta de segurança de 5 min (o Realtime não recebe o cabeçalho).
+  * **Prova: a regra, não a tela.** O Avalonia sem janela não tem aviso do Windows; `-- aviso-real [instalado] [manter]` na
+    `.previa` mostra UM aviso de verdade pelo mesmo código e desfaz o registro. Quem confirma que ele chegou é o registro de
+    eventos (`Microsoft-Windows-PushNotification-Platform/Operational`: "Toast ... is delivered to velopack.StudioPluma.Verao"),
+    não a chave de configurações de notificação, que não aparece de forma confiável.
 - **Lista limitada a 150 mensagens** na tela, com "Ver mensagens mais antigas": a lista não é virtualizada (altura variável).
 - Lições do servidor aplicadas: chave primária própria nas duas tabelas (a composta derrubou a entrada no 56) e
   `instalar_conferencia_de_pais()` (a mensagem não aponta para projeto de outro escritório).

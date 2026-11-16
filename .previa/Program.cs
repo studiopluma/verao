@@ -816,6 +816,27 @@ if (args.Contains("conversa-tela"))
     return;
 }
 
+if (args.Contains("aviso-real"))
+{
+    // Mostra UM aviso do Windows de verdade, pelo mesmo código do Verão, e desfaz o que ele gravou no registro.
+    // Com "instalado" usa a identidade do Verão instalado (o atalho dele existe no menu Iniciar); sem, o aviso sai com o
+    // nome deste executável. "manter" não desfaz o registro no fim. Quem confirma que o aviso chegou é o registro de eventos
+    // do Windows (Microsoft-Windows-PushNotification-Platform/Operational: "Toast ... is delivered to <identidade>").
+    // Com a identidade que o Velopack dá ao Verão instalado (o atalho dele existe no menu Iniciar desta máquina).
+    if (args.Contains("instalado")) SetCurrentProcessExplicitAppUserModelID("velopack.StudioPluma.Verao");
+    var clicou = new TaskCompletionSource<string>();
+    Verao.App.Tema.MostradorDeAvisosDoWindows.AoClicar = c => clicou.TrySetResult(c);
+    Verao.App.Tema.MostradorDeAvisosDoWindows.Inscrever();
+    new Verao.App.Tema.MostradorDeAvisosDoWindows().Mostrar(new Verao.Core.Modelos.AvisoDeConversa(
+        "geral", "Caio Mendes mencionou você", "Ana, pode ver a planta nova quando der? (aviso de teste)", "Conversa da equipe", true, 1));
+    Console.WriteLine("falha ao mostrar: " + (Verao.App.Tema.MostradorDeAvisosDoWindows.UltimaFalha?.ToString() ?? "nenhuma"));
+    Console.WriteLine("aviso enviado; esperando 20 s por um clique");
+    Task.WaitAny(clicou.Task, Task.Delay(20000));   // bloqueia de propósito: o contexto de tela do Avalonia não roda aqui
+    Console.WriteLine(clicou.Task.IsCompleted ? "clique recebido: " + clicou.Task.Result : "sem clique");
+    if (!args.Contains("manter")) Verao.App.Tema.MostradorDeAvisosDoWindows.Desinstalar();
+    return;
+}
+
 if (args.Contains("janela-mensagens"))
 {
     // A janela de 90 dias das mensagens: o que desce, o que fica no servidor, buscar sob demanda e podar (ver TesteJanelaMensagens.cs).
@@ -1277,6 +1298,16 @@ if (args.Contains("configuracoes"))
 {
     Capturar("configuracoes-contador",
              new ConfiguracoesView { DataContext = new ConfiguracoesViewModel() });
+
+    // A janela baixa: o bloco "Avisos do Windows" fica depois de Sons e não cabe nos 820 px de cima.
+    var janelaAlta = new Window
+    {
+        Width = 1280, Height = 1500, Background = Avalonia.Media.Brushes.WhiteSmoke,
+        Content = new ConfiguracoesView { DataContext = new ConfiguracoesViewModel() }
+    };
+    janelaAlta.Show();
+    janelaAlta.CaptureRenderedFrame()?.Save(Path.Combine(pasta, "configuracoes-avisos.png"), new PngBitmapEncoderOptions());
+    janelaAlta.Close();
     Console.WriteLine($"Capturas em {pasta}");
     return;
 }
@@ -4082,3 +4113,6 @@ void Capturar(string nome, Control conteudo)
     janela.CaptureRenderedFrame()?.Save(Path.Combine(pasta, nome + ".png"), new PngBitmapEncoderOptions());
     janela.Close();
 }
+
+[System.Runtime.InteropServices.DllImport("shell32.dll")]
+static extern void SetCurrentProcessExplicitAppUserModelID([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] string appId);
