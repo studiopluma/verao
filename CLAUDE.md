@@ -1351,7 +1351,7 @@ Aba **Acompanhamento** da tela do projeto: reuniões, propostas de layout e e-ma
 ## Conversas: chat da equipe e comentários (N1, SQL 58, 1.0)
 
 **Feito: o chat geral ("Conversa", em Gestão de Equipe) e os comentários do projeto (aba "Conversa") e da tarefa (bloco
-"Conversa" no painel).** Emojis: feitos (abaixo). Ainda NÃO feitos: anexos, busca de GIF, janela de 90 dias e notificação do Windows
+"Conversa" no painel).** Emojis: feitos (abaixo). **Anexos: decidido NÃO ter (16/11, dono): a conversa é só texto.** Ainda NÃO feitos: busca de GIF, janela de 90 dias e notificação do Windows
 (ver `PLANO-1.0.md`, seções 15 e 17). O painel da tarefa que abre pelo **Cronograma não tem conversa** (aquela tela não
 conhece quem está logado); o do quadro de Tarefas tem.
 
