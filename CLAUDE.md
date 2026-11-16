@@ -288,6 +288,16 @@ regras de acesso, e é por isso que as dezenas de `empresa_id = empresa_do_usuar
   escritórios não recebe o aviso imediato e vê o que os colegas fizeram na volta de segurança (5 min). Quem tem um só
   não perde nada. Se isso incomodar, o caminho é um canal por escritório com aviso por `realtime.send`.
 - **Servidor sem o SQL 56:** o aplicativo cai no jeito antigo (`perfil`); a prova `multi-escritorio` cobre isso.
+- **O 56 derrubou a entrada de TODO MUNDO por dois dias (corrigido no 57, 16/11/2026).** `participacao` tinha chave
+  primária composta (usuario, escritório) e chaves estrangeiras para `perfil` e `empresa`; o PostgREST leu isso como
+  tabela-ponte e passou a ver DOIS caminhos de `perfil` para `empresa`, então o pedido `/perfil?select=...empresa(nome)`
+  — que TODA versão instalada faz ao entrar — respondia "Could not embed because more than one relationship was
+  found". Nenhuma prova pegou: elas provavam o isolamento no Postgres, e o erro mora no PostgREST, que não roda local.
+  **Regra:** tabela nova com chave estrangeira para duas tabelas que JÁ se relacionam não leva chave primária composta
+  por essas colunas (use `id` próprio + `unique`). **E depois de aplicar qualquer SQL de servidor que crie tabela ou
+  chave estrangeira, faça os pedidos reais do aplicativo contra o PostgREST** (os `select=` com embed de `Sessao.cs`),
+  nem que seja com a chave pública: erro de ambiguidade (PGRST201) aparece antes da permissão. Os embeds do app agora
+  dizem a chave (`empresa!perfil_empresa_id_fkey(nome)`), mas o aplicativo JÁ instalado não diz.
 - Provas: `servidor/teste_multi_escritorio.py` (o isolamento, no Postgres) e `dotnet run -c Release -- multi-escritorio`
   (o aplicativo, com servidor simulado). **Não houve prova de ponta a ponta com login real no Supabase.**
 

@@ -301,7 +301,7 @@ public sealed class Sessao : IDisposable
             {
                 var linhas = await EnviarAsync<List<ParticipacaoDoColega>>(
                     HttpMethod.Get,
-                    $"/participacao?select=usuario_id,admin,perfil(nome)&empresa_id=eq.{empresa}", null, ct) ?? [];
+                    $"/participacao?select=usuario_id,admin,perfil!participacao_usuario_id_fkey(nome)&empresa_id=eq.{empresa}", null, ct) ?? [];
                 return linhas.Select(l => new PerfilDoEscritorio(l.UsuarioId, l.Perfil?.Nome, l.Admin)).ToList();
             }
             catch (ErroServidor e) when (SemParticipacao(e)) { /* servidor sem o 56: cai no perfil */ }
@@ -657,7 +657,7 @@ public sealed class Sessao : IDisposable
         // Esta leitura não pode levar o aviso de escritório: ela é que diz quais existem.
         var perfis = await EnviarAsync<List<PerfilLido>>(
             HttpMethod.Get,
-            $"/perfil?select=empresa_id,admin,nome,empresa(nome)&id=eq.{Usuario.Id}",
+            $"/perfil?select=empresa_id,admin,nome,empresa!perfil_empresa_id_fkey(nome)&id=eq.{Usuario.Id}",
             null, ct);
         NomeDaConta = perfis is { Count: > 0 } ? perfis[0].Nome : null;
 
@@ -667,7 +667,7 @@ public sealed class Sessao : IDisposable
         {
             partes = await EnviarAsync<List<ParticipacaoLida>>(
                 HttpMethod.Get,
-                $"/participacao?select=empresa_id,admin,empresa(nome)&usuario_id=eq.{Usuario.Id}&order=criado_em", null, ct);
+                $"/participacao?select=empresa_id,admin,empresa!participacao_empresa_id_fkey(nome)&usuario_id=eq.{Usuario.Id}&order=criado_em", null, ct);
         }
         catch (ErroServidor e) when (SemParticipacao(e))
         {
