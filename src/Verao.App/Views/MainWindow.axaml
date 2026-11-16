@@ -187,9 +187,20 @@
                                         Classes.separado="{Binding SeparadoAcima}">
                                     <Border Classes="itemNav"
                                             Classes.rotuloGrupo="{Binding EhCabecalho}">
-                                        <TextBlock Text="{Binding Title}" FontSize="12.5"
-                                                   Classes.cabecalhoNav="{Binding EhCabecalho}"
-                                                   Classes.indentado="{Binding Indentado}" />
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Text="{Binding Title}" FontSize="12.5"
+                                                       Classes.cabecalhoNav="{Binding EhCabecalho}"
+                                                       Classes.indentado="{Binding Indentado}" />
+                                            <!-- O selo de mensagens não lidas: terracota com o número, só quando há. -->
+                                            <Border Grid.Column="1" MinWidth="20" Height="20" Padding="6,0" Margin="0,0,10,0"
+                                                    CornerRadius="10" VerticalAlignment="Center"
+                                                    Background="{DynamicResource Marca}"
+                                                    IsVisible="{Binding TemNaoLidas}">
+                                                <TextBlock Text="{Binding NaoLidasTexto}" FontSize="11" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource SobreMarca}" />
+                                            </Border>
+                                        </Grid>
                                     </Border>
                                 </Border>
                             </DataTemplate>

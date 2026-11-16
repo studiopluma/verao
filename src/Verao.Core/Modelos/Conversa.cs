@@ -99,6 +99,22 @@ public static class Mencoes
         return achados;
     }
 
+    /// <summary>
+    /// O jeito mais curto de mencionar esta pessoa: o primeiro nome se for único na equipe (e não for o nome inteiro de
+    /// outra), senão o nome inteiro. É o que o botão "@" escreve, e <see cref="Extrair"/> reconhece o mesmo.
+    /// </summary>
+    public static string Apelido(PessoaMencionavel pessoa, IEnumerable<PessoaMencionavel> todas)
+    {
+        var nome = pessoa.Nome.Trim();
+        var primeiro = nome.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+        if (primeiro.Length == nome.Length) return nome;
+
+        var outras = todas.Where(p => p.UsuarioId != pessoa.UsuarioId && !string.IsNullOrWhiteSpace(p.Nome)).ToList();
+        var repetido = outras.Any(p => p.Nome.Trim().Equals(primeiro, StringComparison.OrdinalIgnoreCase)
+            || p.Nome.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries)[0].Equals(primeiro, StringComparison.OrdinalIgnoreCase));
+        return repetido ? nome : primeiro;
+    }
+
     /// <summary>Como se guarda na mensagem: identificadores separados por vírgula.</summary>
     public static string Juntar(IEnumerable<Guid> ids) => string.Join(",", ids.Select(i => i.ToString("D")));
 

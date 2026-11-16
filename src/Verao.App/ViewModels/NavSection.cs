@@ -17,8 +17,18 @@ namespace Verao.App.ViewModels;
 /// leva o afastamento do cartão anterior — quem preenche isso é
 /// <see cref="MainViewModel"/>, depois de montar a lista.
 /// </summary>
-public class NavSection
+public partial class NavSection : ObservableObject
 {
+    /// <summary>Quantas mensagens não lidas esta tela tem (o selo ao lado do nome). Zero: sem selo.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemNaoLidas), nameof(NaoLidasTexto))]
+    public partial int NaoLidas { get; set; }
+
+    public bool TemNaoLidas => NaoLidas > 0;
+
+    /// <summary>"9+" para não alargar o menu quando a conversa acumula.</summary>
+    public string NaoLidasTexto => NaoLidas > 9 ? "9+" : NaoLidas.ToString();
+
     public required string Title { get; init; }
 
     /// <summary>Conteúdo mostrado ao selecionar. O ViewLocator escolhe a tela.

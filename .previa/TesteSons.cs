@@ -56,6 +56,7 @@ public static class TesteSons
     {
         _falhas = 0;
         Sons.Silenciado = true;
+        Verao.App.Tutoriais.Catalogo.Ligado = true;   // no aplicativo vem desligado; esta prova abre um tutorial para conferir o som
 
         var preferencia = Path.Combine(Path.GetTempPath(), $"gea-sons-{Guid.NewGuid():N}.txt");
         Sons.UsarArquivo(preferencia);

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -193,6 +193,16 @@ public partial class MainViewModel : ViewModelBase
         _equipe = equipe;
         Sections.Add(new NavSection { Title = "Equipe", Conteudo = equipe, Indentado = true, Grupo = grupoEquipe });
 
+        // A conversa da equipe (o mesmo componente servirá aos comentários de projeto e de tarefa).
+        // Só existe com alguém logado: mensagem precisa de autor.
+        if (sessao?.Usuario is { } eu)
+        {
+            _conversa = new ConversaViewModel(repo, eu.Id, Verao.Core.Modelos.Conversa.Geral, "Conversa da equipe",
+                "Todo o escritório lê. As mensagens são do escritório e de mais ninguém.");
+            _secaoConversa = new NavSection { Title = "Conversa", Conteudo = _conversa, Indentado = true, Grupo = grupoEquipe };
+            Sections.Add(_secaoConversa);
+        }
+
         _tempo = new TempoViewModel(repo, sessao);
         _tempo.CronometroMudou = ContarRevoada;
         Sections.Add(new NavSection { Title = "Tempo", Conteudo = _tempo, Indentado = true, Grupo = grupoEquipe });
@@ -326,6 +336,7 @@ public partial class MainViewModel : ViewModelBase
         _contatos = contatos;
 
         MarcarFormaDosGrupos();
+        AtualizarConversa();   // só guarda o ponto de partida: abrir o aplicativo não toca som
 
         // Tutoriais: o que a pessoa já viu vem do servidor, em segundo plano. Até chegar,
         // nada aparece sozinho (ver ServicoTutorial).
@@ -524,6 +535,11 @@ public partial class MainViewModel : ViewModelBase
     private SugestoesViewModel? _sugestoes;
     private SolicitacoesViewModel? _solicitacoes;
 
+    // A conversa da equipe e o aviso de mensagem nova (selo no menu e som).
+    private ConversaViewModel? _conversa;
+    private NavSection? _secaoConversa;
+    private Dictionary<string, Verao.Core.Modelos.NaoLidas>? _naoLidasAnteriores;
+
     /// <summary>
     /// Alguém está com uma ficha aberta e o cursor dentro dela. Refazer a tela
     /// nesse momento apagaria o que a pessoa está escrevendo — por menos que
@@ -622,6 +638,10 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     public void RecarregarTudo()
     {
+        // A conversa NÃO espera quem está digitando: ela só lê e nunca mexe na caixa de texto, e quem está num chat
+        // está sempre com o cursor na caixa. Sem esta exceção, mensagem nova só apareceria depois de a pessoa sair dela.
+        AtualizarConversa();
+
         if (AlguemEditando)
         {
             _recarregarAdiado = true;
@@ -670,6 +690,37 @@ public partial class MainViewModel : ViewModelBase
         Atualizar(_solicitacoes, "Solicitações", () => _solicitacoes!.Carregar());
 
         ContarRevoada();
+    }
+
+    /// <summary>
+    /// A conversa: relê a lista se ela está à vista, marca como lida o que a pessoa está vendo, atualiza o selo do menu e
+    /// toca o som quando chegou mensagem de OUTRA pessoa (o de menção, se foi para mim). Roda a cada sincronismo e ao
+    /// trocar de tela. A primeira conta só guarda o ponto de partida: abrir o aplicativo não toca som por mensagens que
+    /// já estavam lá.
+    /// </summary>
+    private void AtualizarConversa()
+    {
+        if (_repo is null || _conversa is null || _secaoConversa is null || _sessao?.Usuario is not { } eu) return;
+
+        var aberta = ReferenceEquals(SelectedSection?.Conteudo, _conversa);
+        if (aberta) _conversa.Carregar();
+
+        var agora = _repo.ContarNaoLidas(eu.Id);
+
+        if (_naoLidasAnteriores is { } antes)
+        {
+            var cresceu = agora.Any(p => p.Value.Total > antes.GetValueOrDefault(p.Key).Total);
+            var mencionou = agora.Any(p => p.Value.Mencoes > antes.GetValueOrDefault(p.Key).Mencoes);
+            if (mencionou) Sons.Tocar(Som.Mencao);
+            else if (cresceu) Sons.Tocar(Som.MensagemNova);
+        }
+
+        // O que a pessoa está vendo conta como lido (só grava se avançou o marcador).
+        if (aberta && _repo.MarcarConversaComoLida(Verao.Core.Modelos.Conversa.Geral, eu.Id))
+            agora = _repo.ContarNaoLidas(eu.Id);
+
+        _naoLidasAnteriores = agora;
+        _secaoConversa.NaoLidas = agora.GetValueOrDefault(Verao.Core.Modelos.Conversa.Geral.Chave).Total;
     }
 
     /// <summary>Quem chega numa tela que ficou para trás a atualiza agora.</summary>
@@ -807,6 +858,7 @@ public partial class MainViewModel : ViewModelBase
 
         _ultimaFolhaSelecionada = value;
         AvaliarTutorialDaTela();
+        AtualizarConversa();
 
         // Uma tela que ficou para trás num sincronismo se atualiza ao ser aberta.
         AtualizarSeAtrasada(value?.Conteudo);

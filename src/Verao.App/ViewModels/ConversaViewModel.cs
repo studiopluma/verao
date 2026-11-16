@@ -1,0 +1,246 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Verao.Core.Modelos;
+using Verao.Data;
+
+namespace Verao.App.ViewModels;
+
+/// <summary>Uma mensagem na lista, já escrita como a pessoa vai ler. Muda no lugar (editar, apagar) sem refazer a lista.</summary>
+public sealed partial class MensagemItem : ObservableObject
+{
+    public MensagemItem(Mensagem m, Guid eu)
+    {
+        Id = m.Id;
+        Eu = eu;
+        Aplicar(m);
+    }
+
+    private Guid Eu { get; }
+    public Guid Id { get; }
+    public Mensagem Mensagem { get; private set; } = null!;
+
+    [ObservableProperty] public partial string Texto { get; set; } = "";
+    [ObservableProperty] public partial bool Apagada { get; set; }
+    [ObservableProperty] public partial bool Editada { get; set; }
+    [ObservableProperty] public partial string AutorNome { get; set; } = "";
+    [ObservableProperty] public partial string Iniciais { get; set; } = "";
+    [ObservableProperty] public partial int Cor { get; set; }
+    [ObservableProperty] public partial bool Propria { get; set; }
+    [ObservableProperty] public partial bool MencionaMim { get; set; }
+    [ObservableProperty] public partial string Hora { get; set; } = "";
+
+    /// <summary>Só a própria mensagem, e só enquanto não foi apagada (decisão do dono: sem moderação).</summary>
+    public bool PodeMexer => Propria && !Apagada;
+
+    public void Aplicar(Mensagem m)
+    {
+        Mensagem = m;
+        Texto = m.Texto;
+        Apagada = m.Apagada;
+        Editada = m.Editada;
+        AutorNome = m.AutorNome.Length > 0 ? m.AutorNome : "Alguém";
+        Iniciais = m.AutorIniciais.Length > 0 ? m.AutorIniciais : "?";
+        Cor = m.AutorCor;
+        Propria = m.AutorId == Eu && Eu != Guid.Empty;
+        MencionaMim = !m.Apagada && Eu != Guid.Empty && m.MencionaA(Eu);
+
+        var local = m.CriadaEm.ToLocalTime();
+        Hora = local.Date == DateTime.Today ? $"{local:HH:mm}" : $"{local:dd/MM} {local:HH:mm}";
+        OnPropertyChanged(nameof(PodeMexer));
+    }
+}
+
+/// <summary>
+/// Uma conversa na tela: o chat da equipe agora, e (o mesmo componente) os comentários de projeto e de tarefa depois.
+/// Escrever, editar e apagar gravam no banco local e a mensagem aparece na hora; se o servidor recusar, o aplicativo
+/// desfaz e avisa (como toda gravação).
+///
+/// <see cref="Carregar"/> só LÊ e nunca mexe na caixa de texto: é por isso que o sincronismo pode atualizar a lista
+/// enquanto a pessoa digita, sem apagar o que ela escreve.
+/// </summary>
+public sealed partial class ConversaViewModel : ViewModelBase
+{
+    private const int Pagina = 150;
+
+    private readonly Repositorio _repo;
+    private readonly Guid _eu;
+    private readonly Conversa _conversa;
+    private int _limite = Pagina;
+    private List<PessoaMencionavel> _pessoas = [];
+
+    public ConversaViewModel(Repositorio repo, Guid usuarioId, Conversa conversa, string titulo, string subtitulo)
+    {
+        _repo = repo;
+        _eu = usuarioId;
+        _conversa = conversa;
+        Titulo = titulo;
+        Subtitulo = subtitulo;
+        Carregar();
+    }
+
+    public string Titulo { get; }
+    public string Subtitulo { get; }
+    public Conversa Conversa => _conversa;
+
+    public ObservableCollection<MensagemItem> Itens { get; } = [];
+
+    /// <summary>As pessoas que se pode mencionar (o botão "@").</summary>
+    public ObservableCollection<string> Apelidos { get; } = [];
+
+    /// <summary>Sem usuário (só o pré-visualizador) ninguém escreve.</summary>
+    public bool PodeEscrever => _eu != Guid.Empty;
+
+    /// <summary>Confirma uma pergunta (a tela entrega). Sem tela, confirma.</summary>
+    public Func<string, string, string, Task<bool>>? Confirmar { get; set; }
+
+    /// <summary>A lista ganhou mensagem no fim: a tela rola até lá.</summary>
+    public event Action? ChegouMensagem;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeEnviar), nameof(ContadorTexto), nameof(PertoDoLimite))]
+    public partial string Rascunho { get; set; } = "";
+
+    [ObservableProperty] public partial string Recado { get; set; } = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmEdicao), nameof(TextoDoBotao))]
+    public partial Guid? EditandoId { get; set; }
+
+    [ObservableProperty] public partial bool TemMaisAntigas { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(NaoTemItens))]
+    public partial bool TemItens { get; set; }
+
+    public bool NaoTemItens => !TemItens;
+    public bool EmEdicao => EditandoId is not null;
+    public string TextoDoBotao => EmEdicao ? "Salvar" : "Enviar";
+    public int Limite => Repositorio.LimiteDaMensagem;
+    public bool PodeEnviar => PodeEscrever && Rascunho.Trim().Length > 0 && Rascunho.Length <= Limite;
+    public bool PertoDoLimite => Rascunho.Length > Limite - 300;
+    public string ContadorTexto => $"{Rascunho.Length}/{Limite}";
+
+    /// <summary>Tem alguém digitando aqui agora? (O sincronismo não refaz a tela por cima de quem digita.)</summary>
+    public bool EstaEditando => Rascunho.Length > 0;
+
+    // ------------------------------------------------------------------ ler
+
+    /// <summary>Relê a conversa do banco local. Atualiza no lugar: mensagem nova entra no fim, editada ou apagada muda ali mesmo.</summary>
+    public void Carregar()
+    {
+        var todas = _repo.ListarMensagens(_conversa);
+        TemMaisAntigas = todas.Count > _limite;
+        var janela = todas.Count > _limite ? todas.Skip(todas.Count - _limite).ToList() : todas;
+
+        // Sai o que sumiu (o servidor levou por cascata um projeto ou tarefa apagados).
+        var ids = janela.Select(m => m.Id).ToHashSet();
+        for (var i = Itens.Count - 1; i >= 0; i--)
+            if (!ids.Contains(Itens[i].Id)) Itens.RemoveAt(i);
+
+        var existentes = Itens.ToDictionary(i => i.Id);
+        var chegouNova = false;
+        foreach (var m in janela)
+        {
+            if (existentes.TryGetValue(m.Id, out var item))
+            {
+                item.Aplicar(m);
+                continue;
+            }
+
+            var novo = new MensagemItem(m, _eu);
+            // Mais antigas (ao mostrar mais) entram no começo; as demais, no fim, na ordem.
+            if (Itens.Count > 0 && m.CriadaEm < Itens[0].Mensagem.CriadaEm) Itens.Insert(0, novo);
+            else { Itens.Add(novo); chegouNova = true; }
+        }
+
+        TemItens = Itens.Count > 0;
+
+        _pessoas = _repo.ListarPessoasMencionaveis();
+        var apelidos = _pessoas.Where(p => p.UsuarioId != _eu).Select(p => Mencoes.Apelido(p, _pessoas)).ToList();
+        if (!apelidos.SequenceEqual(Apelidos))
+        {
+            Apelidos.Clear();
+            foreach (var a in apelidos) Apelidos.Add(a);
+        }
+
+        if (chegouNova) ChegouMensagem?.Invoke();
+    }
+
+    [RelayCommand]
+    private void MostrarMaisAntigas()
+    {
+        _limite += Pagina;
+        Carregar();
+    }
+
+    // ------------------------------------------------------------------ escrever
+
+    [RelayCommand]
+    private void Enviar()
+    {
+        Recado = "";
+        if (!PodeEnviar) return;
+
+        var texto = Rascunho.Trim();
+        var mencoes = Mencoes.Extrair(texto, _pessoas);
+
+        if (EditandoId is { } id)
+        {
+            if (!_repo.EditarMensagem(id, _eu, texto, mencoes))
+                Recado = "Não deu para salvar a edição: a mensagem mudou ou não é sua.";
+        }
+        else if (_repo.EnviarMensagem(_conversa, _eu, texto, mencoes) is null)
+        {
+            Recado = $"A mensagem precisa ter texto e no máximo {Limite} caracteres.";
+            return;
+        }
+
+        Rascunho = "";
+        EditandoId = null;
+        Carregar();
+        ChegouMensagem?.Invoke();
+    }
+
+    [RelayCommand]
+    private void Editar(MensagemItem? item)
+    {
+        if (item is not { PodeMexer: true }) return;
+        EditandoId = item.Id;
+        Rascunho = item.Texto;
+        Recado = "";
+    }
+
+    [RelayCommand]
+    private void CancelarEdicao()
+    {
+        EditandoId = null;
+        Rascunho = "";
+        Recado = "";
+    }
+
+    [RelayCommand]
+    private async Task ApagarAsync(MensagemItem? item)
+    {
+        if (item is not { PodeMexer: true }) return;
+
+        var ok = Confirmar is null || await Confirmar(
+            "Apagar a mensagem?",
+            "Ela some da conversa para todo mundo e não volta. Só aparece \"mensagem apagada\".",
+            "Apagar");
+        if (!ok) return;
+
+        if (EditandoId == item.Id) CancelarEdicao();
+        _repo.ApagarMensagem(item.Id, _eu);
+        Carregar();
+    }
+
+    /// <summary>O botão "@": põe o nome na caixa, onde está o texto, com um espaço depois.</summary>
+    [RelayCommand]
+    private void Mencionar(string? apelido)
+    {
+        if (string.IsNullOrWhiteSpace(apelido)) return;
+        var separador = Rascunho.Length == 0 || char.IsWhiteSpace(Rascunho[^1]) ? "" : " ";
+        Rascunho += $"{separador}@{apelido} ";
+    }
+}

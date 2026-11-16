@@ -1,0 +1,239 @@
+﻿using System.Net;
+using System.Text;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Verao.App.Tema;
+using Verao.App.ViewModels;
+using Verao.App.Views;
+using Verao.Core.Modelos;
+using Verao.Data;
+using Verao.Data.Servidor;
+
+/// <summary>
+/// A tela da conversa da equipe: o que o ViewModel faz (enviar, editar, apagar, mencionar), o selo de não lidas e o som
+/// no menu (com uma sessão simulada), e as imagens. O SQL é provado em servidor/teste_conversas.py e as regras de dado em
+/// TesteConversas. Nada toca de verdade: o som só é contado e o servidor é de mentira.
+/// </summary>
+public static class TesteTelaConversa
+{
+    private static int _falhas;
+
+    private static void Confere(string nome, bool ok, string detalhe = "")
+    {
+        Console.WriteLine($"{(ok ? "ok    " : "FALHOU")}  {nome}{(detalhe.Length > 0 ? "  -> " + detalhe : "")}");
+        if (!ok) _falhas++;
+    }
+
+    private const string EuTexto = "11111111-1111-1111-1111-111111111111";
+    private static readonly Guid Eu = Guid.Parse(EuTexto);
+    private static readonly Guid Caio = Guid.Parse("c0000000-0000-0000-0000-000000000002");
+    private static readonly Guid Bia = Guid.Parse("b0000000-0000-0000-0000-000000000004");
+
+    /// <summary>O servidor de mentira: só deixa a conta entrar; todo o resto volta vazio.</summary>
+    private sealed class Servidor : HttpMessageHandler
+    {
+        private static HttpResponseMessage Json(string corpo)
+        {
+            var r = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(corpo, Encoding.UTF8, "application/json") };
+            r.Headers.Date = DateTimeOffset.UtcNow;
+            return r;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+        {
+            var caminho = req.RequestUri!.AbsolutePath;
+            if (caminho.StartsWith("/auth/v1/token"))
+                return Task.FromResult(Json($"{{\"access_token\":\"t\",\"refresh_token\":\"r\",\"expires_in\":3600,\"user\":{{\"id\":\"{EuTexto}\",\"email\":\"ana@teste.local\"}}}}"));
+            if (caminho.EndsWith("/perfil"))
+                return Task.FromResult(Json("[{\"empresa_id\":\"22222222-2222-2222-2222-222222222222\",\"admin\":true,\"nome\":\"Ana\",\"empresa\":{\"nome\":\"Escritório de teste\"}}]"));
+            if (caminho.EndsWith("/participacao"))
+                return Task.FromResult(Json("[{\"empresa_id\":\"22222222-2222-2222-2222-222222222222\",\"admin\":true,\"empresa\":{\"nome\":\"Escritório de teste\"}}]"));
+            return Task.FromResult(Json("[]"));
+        }
+    }
+
+    private static void Executar(Banco banco, string sql, params (string, object)[] ps)
+    {
+        using var con = banco.Abrir();
+        using var cmd = con.CreateCommand();
+        cmd.CommandText = sql;
+        foreach (var (n, v) in ps) cmd.Parameters.AddWithValue(n, v);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static void Foto(Window janela, string pasta, string nome)
+    {
+        Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+        janela.CaptureRenderedFrame()?.Save(Path.Combine(pasta, nome + ".png"), new PngBitmapEncoderOptions());
+    }
+
+    public static async Task<bool> RodarAsync(string pasta)
+    {
+        _falhas = 0;
+        Directory.CreateDirectory(pasta);
+        Sons.Silenciado = true;
+
+        var arquivos = Path.Combine(Path.GetTempPath(), $"verao-tela-conversa-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(arquivos);
+        var banco = new Banco(Path.Combine(arquivos, "espelho.db"));
+        using (var con = banco.Abrir()) EsquemaEspelho.Criar(con);
+        var repo = new Repositorio(banco);
+
+        Executar(banco, "INSERT INTO membro (id, usuario_id, nome, iniciais, cor) VALUES ($i, $u, 'Ana Lima', 'AL', 1);", ("$i", Guid.NewGuid().ToString()), ("$u", Eu.ToString()));
+        Executar(banco, "INSERT INTO membro (id, usuario_id, nome, iniciais, cor) VALUES ($i, $u, 'Caio Mendes', 'CM', 2);", ("$i", Guid.NewGuid().ToString()), ("$u", Caio.ToString()));
+        Executar(banco, "INSERT INTO membro (id, usuario_id, nome, iniciais, cor) VALUES ($i, $u, 'Bia Souza', 'BS', 3);", ("$i", Guid.NewGuid().ToString()), ("$u", Bia.ToString()));
+
+        // ---------------------------------------------------------------- 1. o que o ViewModel faz
+        var vm = new ConversaViewModel(repo, Eu, Conversa.Geral, "Conversa da equipe", "Todo o escritório lê.");
+        Confere("1a conversa vazia: sem itens", !vm.TemItens && vm.NaoTemItens);
+        Confere("1b os apelidos para mencionar não incluem a própria pessoa", vm.Apelidos.SequenceEqual(["Bia", "Caio"]), string.Join(",", vm.Apelidos));
+
+        vm.Rascunho = "   ";
+        Confere("1c texto em branco não envia", !vm.PodeEnviar);
+        vm.Rascunho = "Bom dia, @Caio! Viu a planta?";
+        Confere("1d texto com conteúdo envia", vm.PodeEnviar);
+        vm.EnviarCommand.Execute(null);
+        Confere("1e a mensagem aparece, a caixa esvazia", vm.Itens.Count == 1 && vm.Rascunho == "" && vm.Itens[0].Propria && vm.Itens[0].AutorNome == "Ana Lima");
+        Confere("1f a menção ao Caio foi guardada na mensagem", vm.Itens[0].Mensagem.Mencoes.SequenceEqual([Caio]));
+
+        var primeira = vm.Itens[0];
+        vm.EditarCommand.Execute(primeira);
+        Confere("1g editar leva o texto para a caixa e entra em modo de edição", vm.EmEdicao && vm.Rascunho == "Bom dia, @Caio! Viu a planta?" && vm.TextoDoBotao == "Salvar");
+        vm.Rascunho = "Bom dia, @Caio! Viu a planta nova?";
+        vm.EnviarCommand.Execute(null);
+        Confere("1h salvar a edição: mesma mensagem (a MESMA linha), marcada como editada, sai do modo de edição",
+            vm.Itens.Count == 1 && ReferenceEquals(vm.Itens[0], primeira) && primeira.Editada && primeira.Texto.EndsWith("planta nova?") && !vm.EmEdicao);
+
+        vm.EditarCommand.Execute(primeira);
+        vm.CancelarEdicaoCommand.Execute(null);
+        Confere("1i cancelar a edição limpa a caixa e não muda a mensagem", !vm.EmEdicao && vm.Rascunho == "" && primeira.Texto.EndsWith("planta nova?"));
+
+        repo.EnviarMensagem(Conversa.Geral, Caio, "Vi sim! Mando o PDF já.");
+        vm.Carregar();
+        Confere("1j mensagem de outra pessoa chega ao recarregar, no fim, sem refazer a lista", vm.Itens.Count == 2 && ReferenceEquals(vm.Itens[0], primeira) && !vm.Itens[1].Propria);
+        vm.EditarCommand.Execute(vm.Itens[1]);
+        Confere("1k não dá para editar a mensagem de outra pessoa (nem o administrador)", !vm.EmEdicao);
+        Confere("1l só a própria mensagem tem Editar e Apagar", primeira.PodeMexer && !vm.Itens[1].PodeMexer);
+
+        vm.Rascunho = "rascunho que não pode sumir";
+        repo.EnviarMensagem(Conversa.Geral, Bia, "Chegando!");
+        vm.Carregar();
+        Confere("1m recarregar a lista (o sincronismo) NÃO mexe no que a pessoa está digitando", vm.Rascunho == "rascunho que não pode sumir" && vm.Itens.Count == 3);
+        vm.Rascunho = "";
+
+        vm.Confirmar = (_, _, _) => Task.FromResult(false);
+        await vm.ApagarCommand.ExecuteAsync(primeira);
+        Confere("1n apagar e desistir na pergunta: nada muda", !primeira.Apagada && primeira.Texto.Length > 0);
+        vm.Confirmar = (_, _, _) => Task.FromResult(true);
+        await vm.ApagarCommand.ExecuteAsync(primeira);
+        Confere("1o apagar e confirmar: a mensagem fica como 'apagada', sem texto, sem Editar/Apagar",
+            primeira.Apagada && primeira.Texto == "" && !primeira.PodeMexer && vm.Itens.Count == 3);
+
+        vm.MencionarCommand.Execute("Caio");
+        Confere("1p o botão '@' escreve o nome na caixa", vm.Rascunho == "@Caio ");
+        vm.MencionarCommand.Execute("Bia");
+        Confere("1q o segundo nome entra depois do primeiro", vm.Rascunho == "@Caio @Bia ");
+        vm.Rascunho = new string('x', 4001);
+        Confere("1r passar de 4000 caracteres bloqueia o envio e mostra o contador", !vm.PodeEnviar && vm.PertoDoLimite);
+        vm.Rascunho = "";
+
+        // ---------------------------------------------------------------- 2. imagens da conversa
+        {
+            Executar(banco, "UPDATE mensagem SET criada_em = '2026-11-16T12:40:00+00:00' WHERE texto LIKE 'Chegando%';");
+            repo.EnviarMensagem(Conversa.Geral, Caio, "@Ana Lima pode me mandar o contrato do cliente de Vila Nova? Preciso revisar a cláusula de prazo antes da reunião das 15h, e se tiver a minuta anterior também ajuda muito.", [Eu]);
+            repo.EnviarMensagem(Conversa.Geral, Eu, "Já estou separando, te mando em dez minutos.");
+            vm.Carregar();
+
+            var janela = new Window { Width = 1100, Height = 760, Content = new ConversaView { DataContext = vm } };
+            janela.Show();
+            Foto(janela, pasta, "conversa-com-mensagens");
+
+            vm.EditarCommand.Execute(vm.Itens.First(i => i.Propria && !i.Apagada));
+            vm.Rascunho = "";
+            Foto(janela, pasta, "conversa-vazia-edicao");
+            vm.CancelarEdicaoCommand.Execute(null);
+            janela.Close();
+
+            var vazia = new ConversaViewModel(new Repositorio(NovoBanco(arquivos)), Eu, Conversa.Geral, "Conversa da equipe", "Todo o escritório lê.");
+            var j2 = new Window { Width = 1100, Height = 560, Content = new ConversaView { DataContext = vazia } };
+            j2.Show();
+            Foto(j2, pasta, "conversa-vazia");
+            j2.Close();
+        }
+
+        // ---------------------------------------------------------------- 3. o menu: selo de não lidas e som
+        var config = new ConfigServidor { Url = "http://servidor-falso.local", ChavePublica = "chave-de-teste" };
+        var sessao = new Sessao(config, new GuardaSessao(Path.Combine(arquivos, "sessao.dat")), new HttpClient(new Servidor()));
+        await sessao.EntrarAsync("ana@teste.local", "senha-de-teste");
+
+        // Tira o que o teste acima deixou e começa de novo: duas mensagens do Caio e da Bia que a Ana ainda não leu.
+        Executar(banco, "DELETE FROM mensagem; DELETE FROM leitura_conversa;");
+        repo.EnviarMensagem(Conversa.Geral, Caio, "Primeira, de antes de abrir o aplicativo");
+        repo.EnviarMensagem(Conversa.Geral, Bia, "Segunda, também de antes");
+
+        var pedidos0 = Sons.Pedidos;
+        var m = new MainViewModel(repo, sessao);
+        var conversa = m.Sections.FirstOrDefault(s => s.Title == "Conversa");
+        Confere("3a o menu tem 'Conversa', dentro de Gestão de Equipe", conversa is not null && conversa.Grupo?.Title == "Gestão de Equipe");
+        Confere("3b ao abrir o aplicativo o selo mostra as 2 não lidas", conversa!.NaoLidas == 2 && conversa.TemNaoLidas && conversa.NaoLidasTexto == "2");
+        Confere("3c e abrir o aplicativo NÃO toca som por mensagens que já estavam lá", Sons.Pedidos == pedidos0);
+
+        var janelaPrincipal = new MainWindow { DataContext = m, Width = 1280, Height = 800 };
+        janelaPrincipal.Show();
+        m.SelectedSection = m.Sections.First(s => s.Title == "Tarefas");
+        Foto(janelaPrincipal, pasta, "menu-com-selo");
+
+        m.SelectedSection = conversa;
+        Confere("3d abrir a Conversa marca como lida: o selo some", conversa.NaoLidas == 0 && !conversa.TemNaoLidas);
+        Foto(janelaPrincipal, pasta, "conversa-na-tela-principal");
+
+        m.SelectedSection = m.Sections.First(s => s.Title == "Tarefas");
+        repo.EnviarMensagem(Conversa.Geral, Caio, "Alguém aí?");
+        m.RecarregarTudo();
+        Confere("3e mensagem nova com a conversa fechada: selo 1 e o som de mensagem", conversa.NaoLidas == 1 && Sons.UltimoPedido == Som.MensagemNova);
+
+        repo.EnviarMensagem(Conversa.Geral, Caio, "@Ana Lima, me chama quando puder", [Eu]);
+        m.RecarregarTudo();
+        Confere("3f mensagem que MENCIONA a pessoa: selo 2 e o som de menção (mais marcante)", conversa.NaoLidas == 2 && Sons.UltimoPedido == Som.Mencao);
+
+        var antes = Sons.Pedidos;
+        m.RecarregarTudo();
+        Confere("3g sincronizar de novo sem nada novo não toca som nenhum", Sons.Pedidos == antes);
+
+        repo.EnviarMensagem(Conversa.Geral, Ana(), "Esta é minha");
+        m.RecarregarTudo();
+        Confere("3h mensagem minha não toca som nem vira não lida", Sons.Pedidos == antes && conversa.NaoLidas == 2);
+
+        // Com a conversa à vista e o cursor na caixa (o caso de quem está num chat): a lista TEM de atualizar.
+        m.SelectedSection = conversa;
+        m.CampoDeTextoComCursor = () => true;
+        var conv = (ConversaViewModel)conversa.Conteudo!;
+        var tamanho = conv.Itens.Count;
+        repo.EnviarMensagem(Conversa.Geral, Bia, "Chegou enquanto você digitava");
+        m.RecarregarTudo();
+        Confere("3i com a conversa aberta e o cursor na caixa, a mensagem nova APARECE (a recarga geral espera, a conversa não)",
+            conv.Itens.Count == tamanho + 1 && conv.Itens[^1].Texto == "Chegou enquanto você digitava");
+        Confere("3j e já conta como lida (a pessoa está vendo)", conversa.NaoLidas == 0);
+
+        // ---------------------------------------------------------------- 4. sem sessão (pré-visualizador)
+        var semSessao = new MainViewModel(repo);
+        Confere("4  sem alguém logado o menu não oferece a Conversa (mensagem precisa de autor)", semSessao.Sections.All(s => s.Title != "Conversa"));
+
+        janelaPrincipal.Close();
+        Console.WriteLine(_falhas == 0 ? "\nTODOS OS CASOS PASSARAM" : $"\n{_falhas} CASO(S) FALHARAM");
+        return _falhas == 0;
+    }
+
+    private static Guid Ana() => Eu;
+
+    private static Banco NovoBanco(string pasta)
+    {
+        var b = new Banco(Path.Combine(pasta, $"vazio-{Guid.NewGuid():N}.db"));
+        using var con = b.Abrir();
+        EsquemaEspelho.Criar(con);
+        return b;
+    }
+}

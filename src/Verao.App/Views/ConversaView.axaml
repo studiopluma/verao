@@ -1,0 +1,156 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:local="using:Verao.App.Views"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+             x:Class="Verao.App.Views.ConversaView"
+             x:DataType="vm:ConversaViewModel">
+
+    <UserControl.Styles>
+        <!-- A mensagem é minha: o tom suave da marca. Me mencionaram: a borda da marca, para achar de relance. -->
+        <Style Selector="Border.mensagem">
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="Background" Value="{DynamicResource Superficie}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.mensagem.propria">
+            <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        </Style>
+        <Style Selector="Border.mensagem.mencionaMim">
+            <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="6,6,0,0">
+
+        <!-- ===== Cabeçalho ===== -->
+        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Titulo}" Classes="tituloModulo" />
+                <TextBlock Text="{Binding Subtitulo}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource SobreMarcaFraca}" />
+            </StackPanel>
+        </Border>
+
+        <!-- ===== Escrever (preso embaixo) ===== -->
+        <Border Classes="bento" DockPanel.Dock="Bottom" Margin="0,14,18,18" Padding="18,14">
+            <StackPanel Spacing="8">
+
+                <Border Padding="12,8" CornerRadius="10" IsVisible="{Binding EmEdicao}"
+                        Background="{DynamicResource MarcaSuave}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Editando a sua mensagem" FontSize="12" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MarcaForte}" />
+                        <Button Grid.Column="1" Classes="link" Content="Cancelar" Padding="8,2"
+                                Command="{Binding CancelarEdicaoCommand}" />
+                    </Grid>
+                </Border>
+
+                <TextBox x:Name="Caixa" Classes="campo" AcceptsReturn="True" TextWrapping="Wrap"
+                         MinHeight="44" MaxHeight="130"
+                         PlaceholderText="Escreva uma mensagem. Enter envia, Shift+Enter pula linha, @ menciona alguém."
+                         Text="{Binding Rascunho, Mode=TwoWay}"
+                         IsEnabled="{Binding PodeEscrever}"
+                         KeyDown="Caixa_KeyDown" />
+
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                    <Button x:Name="BotaoMencionar" Grid.Column="0" Classes="secundario" Content="@  Mencionar"
+                            IsEnabled="{Binding PodeEscrever}"
+                            IsVisible="{Binding Apelidos.Count}">
+                        <Button.Flyout>
+                            <Flyout Placement="TopEdgeAlignedLeft">
+                                <ItemsControl ItemsSource="{Binding Apelidos}" MinWidth="180">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Button Classes="link" HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Left" Padding="8,6"
+                                                    Content="{Binding}" Click="Apelido_Click" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <TextBlock Grid.Column="1" Classes="dica" VerticalAlignment="Center" Text="{Binding Recado}" />
+
+                    <TextBlock Grid.Column="2" FontSize="11" VerticalAlignment="Center"
+                               IsVisible="{Binding PertoDoLimite}"
+                               Foreground="{DynamicResource Alerta}" Text="{Binding ContadorTexto}" />
+
+                    <Button Grid.Column="3" Classes="primario" Content="{Binding TextoDoBotao}"
+                            IsEnabled="{Binding PodeEnviar}" Command="{Binding EnviarCommand}" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- ===== A conversa ===== -->
+        <Panel>
+
+            <Border Classes="bento" Margin="0,0,18,0" Padding="40" VerticalAlignment="Top"
+                    IsVisible="{Binding NaoTemItens}">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <TextBlock Text="Nenhuma mensagem ainda" Classes="tituloSecao" HorizontalAlignment="Center" />
+                    <TextBlock Text="Escreva abaixo. Todo o escritório lê, e ninguém de fora."
+                               FontSize="12.5" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Texto2}" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer x:Name="Rolagem" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding TemItens}">
+                <StackPanel Margin="0,0,18,0">
+
+                    <Button Classes="link" HorizontalAlignment="Center" Margin="0,0,0,10"
+                            Content="Ver mensagens mais antigas"
+                            IsVisible="{Binding TemMaisAntigas}"
+                            Command="{Binding MostrarMaisAntigasCommand}" />
+
+                    <ItemsControl ItemsSource="{Binding Itens}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MensagemItem">
+                                <Border Classes="mensagem"
+                                        Classes.propria="{Binding Propria}"
+                                        Classes.mencionaMim="{Binding MencionaMim}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <local:TagDeCor Grid.Column="0" Quantidade="10"
+                                                        Texto="{Binding Iniciais}" Cor="{Binding Cor}"
+                                                        IsHitTestVisible="False" VerticalAlignment="Top" />
+
+                                        <StackPanel Grid.Column="1" Spacing="3">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding AutorNome}" FontWeight="SemiBold" FontSize="13" />
+                                                <TextBlock Text="{Binding Hora}" Classes="dica" VerticalAlignment="Center" />
+                                                <TextBlock Text="(editada)" Classes="dica" VerticalAlignment="Center"
+                                                           IsVisible="{Binding Editada}" />
+                                            </StackPanel>
+
+                                            <SelectableTextBlock Text="{Binding Texto}" TextWrapping="Wrap" FontSize="13.5"
+                                                                 IsVisible="{Binding !Apagada}" />
+                                            <TextBlock Text="mensagem apagada" Classes="dica" FontStyle="Italic"
+                                                       IsVisible="{Binding Apagada}" />
+
+                                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,0,0"
+                                                        IsVisible="{Binding PodeMexer}">
+                                                <Button Classes="link" Content="Editar" Padding="0,2,10,2" FontSize="11"
+                                                        Click="Editar_Click" />
+                                                <Button Classes="link" Content="Apagar" Padding="0,2,10,2" FontSize="11"
+                                                        Click="Apagar_Click" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>

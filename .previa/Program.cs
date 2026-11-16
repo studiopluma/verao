@@ -800,6 +800,15 @@ if (args.Contains("documentos-reais"))
     return;
 }
 
+if (args.Contains("conversa-tela"))
+{
+    // A tela da conversa da equipe, o selo de não lidas e o som (ver TesteTelaConversa.cs).
+    Directory.CreateDirectory(pasta);
+    Environment.ExitCode = await TesteTelaConversa.RodarAsync(pasta) ? 0 : 1;
+    Console.WriteLine($"Capturas em {pasta}");
+    return;
+}
+
 if (args.Contains("conversas"))
 {
     // Chat da equipe e comentários: menções, escrever, editar, apagar, não lidas e marcador (ver TesteConversas.cs).

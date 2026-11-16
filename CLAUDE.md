@@ -1348,6 +1348,37 @@ Aba **Acompanhamento** da tela do projeto: reuniões, propostas de layout e e-ma
 - Excluir projeto apaga reuniões e propostas **do espelho local** também (o espelho não repete a cascata do servidor).
 
 
+## Conversas: chat da equipe e comentários (N1, SQL 58, 1.0)
+
+**Feito: o chat geral ("Conversa", em Gestão de Equipe).** Ainda NÃO feitos: comentário no projeto e na tarefa (o
+componente `ConversaViewModel`/`ConversaView` já aceita `Conversa.DoProjeto/DaTarefa`, falta pendurá-lo nas telas),
+anexos, emoji, busca de GIF, janela de 90 dias e notificação do Windows (ver `PLANO-1.0.md`, seções 15 e 17).
+
+- **Uma tabela para as três conversas** (`mensagem`, com `escopo` = geral, projeto ou tarefa) e **um marcador de leitura
+  por pessoa e conversa** (`leitura_conversa`). "Não lida" = mensagem de OUTRA pessoa, não apagada, depois do marcador.
+- **Nunca se apaga a linha, nem no servidor nem aqui.** Apagar marca `apagada` e esvazia o texto; o servidor nem concede
+  DELETE. Um DELETE local entraria na fila, seria recusado, e o "desfazer" traria a mensagem de volta. Projeto e tarefa
+  apagados levam as mensagens por cascata NO SERVIDOR (e o aviso de remoção as tira daqui); enquanto isso nada as conta
+  ou lista, porque tudo parte de um projeto ou tarefa que ainda exista.
+- **Só o autor edita e apaga a própria** (decisão do dono: o administrador NÃO modera). Quem escreve "(editada)" é o
+  servidor (`mensagem_proteger`), não o relógio do computador. Moderação, se um dia for preciso: `update ... set apagada = true`
+  no SQL Editor, pelo dono do produto.
+- **Instantes não se comparam como texto** (mesma regra do cronômetro): a ordem, o "não lida" e o marcador são
+  conferidos em C#. O marcador de leitura tem **id fixo** por pessoa e conversa (`IdDaLeitura`) e **só grava se avança**:
+  abrir a conversa de novo, sem nada novo, não escreve (desenhar a tela não pode gravar).
+- **A conversa NÃO espera quem digita.** `RecarregarTudo` adia tudo enquanto há cursor numa caixa de texto, e quem está num
+  chat está sempre com o cursor na caixa; por isso `MainViewModel.AtualizarConversa` roda ANTES dessa espera.
+  `ConversaViewModel.Carregar` só lê e nunca toca no rascunho, e atualiza a lista no lugar (não a refaz).
+- **Aviso:** selo com o número no menu (`NavSection.NaoLidas`), som de mensagem (`Som.MensagemNova`) e, se foi para mim,
+  o de menção (`Som.Mencao`). A primeira conta ao abrir só guarda o ponto de partida: abrir o aplicativo não toca som.
+- **Menção** (`Mencoes.Extrair`, pura): `@Nome` inteiro, ou o primeiro nome SE for único; com duas "Ana", "@Ana" sozinho
+  não escolhe ninguém. Não vale no meio de palavra (e-mail não menciona). Os ids vão na própria mensagem.
+- **Lista limitada a 150 mensagens** na tela, com "Ver mensagens mais antigas": a lista não é virtualizada (altura variável).
+- Lições do servidor aplicadas: chave primária própria nas duas tabelas (a composta derrubou a entrada no 56) e
+  `instalar_conferencia_de_pais()` (a mensagem não aponta para projeto de outro escritório).
+- Provas: `servidor/teste_conversas.py` (o servidor), `-- conversas` (regras, menções, não lidas, fusos) e
+  `-- conversa-tela` (o ViewModel, o selo, o som e as imagens).
+
 ## Fases = grupos de templates (M4, 1.0)
 
 Uma FASE é um grupo de templates (`modelo_grupo`; o template aponta por `modelo.grupo_id`). O projeto
