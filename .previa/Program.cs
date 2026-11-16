@@ -800,6 +800,13 @@ if (args.Contains("documentos-reais"))
     return;
 }
 
+if (args.Contains("emoji-vista"))
+{
+    // O Avalonia desenha emoji colorido aqui? (ver PreviaEmoji.cs)
+    PreviaEmoji.Rodar(pasta);
+    return;
+}
+
 if (args.Contains("conversa-tela"))
 {
     // A tela da conversa da equipe, o selo de não lidas e o som (ver TesteTelaConversa.cs).

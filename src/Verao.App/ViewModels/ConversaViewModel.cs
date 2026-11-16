@@ -69,8 +69,15 @@ public sealed partial class ConversaViewModel : ViewModelBase
     private int _limite = Pagina;
     private List<PessoaMencionavel> _pessoas = [];
 
+    /// <summary>
+    /// Os emojis usados por último, para TODAS as conversas deste computador. Quem monta o aplicativo põe o arquivo aqui uma
+    /// vez; nas provas fica nulo e nada é gravado em disco.
+    /// </summary>
+    public static EmojisRecentes? RecentesDoAplicativo { get; set; }
+
     public ConversaViewModel(Repositorio repo, Guid usuarioId, Conversa conversa, string titulo, string subtitulo)
     {
+        Seletor = new SeletorDeEmojiViewModel(RecentesDoAplicativo);
         _repo = repo;
         _eu = usuarioId;
         _conversa = conversa;
@@ -81,6 +88,9 @@ public sealed partial class ConversaViewModel : ViewModelBase
 
     public string Titulo { get; }
     public string Subtitulo { get; }
+
+    /// <summary>O seletor de emojis (o botão ao lado do "@ Mencionar").</summary>
+    public SeletorDeEmojiViewModel Seletor { get; }
     public Conversa Conversa => _conversa;
 
     public ObservableCollection<MensagemItem> Itens { get; } = [];
@@ -245,6 +255,9 @@ public sealed partial class ConversaViewModel : ViewModelBase
         _repo.ApagarMensagem(item.Id, _eu);
         Carregar();
     }
+
+    /// <summary>Põe o emoji no fim da caixa (a tela, que sabe onde está o cursor, o põe lá; isto é para quando não há tela).</summary>
+    public void InserirEmoji(string emoji) => Rascunho += emoji;
 
     /// <summary>O botão "@": põe o nome na caixa, onde está o texto, com um espaço depois.</summary>
     [RelayCommand]

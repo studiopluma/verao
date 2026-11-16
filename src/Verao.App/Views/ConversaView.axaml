@@ -59,7 +59,7 @@
                          IsEnabled="{Binding PodeEscrever}"
                          KeyDown="Caixa_KeyDown" />
 
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
                     <Button x:Name="BotaoMencionar" Grid.Column="0" Classes="secundario" Content="@  Mencionar"
                             IsEnabled="{Binding PodeEscrever}"
                             IsVisible="{Binding Apelidos.Count}">
@@ -78,13 +78,21 @@
                         </Button.Flyout>
                     </Button>
 
-                    <TextBlock Grid.Column="1" Classes="dica" VerticalAlignment="Center" Text="{Binding Recado}" />
+                    <!-- O seletor de emojis. O conteúdo é montado no código (ver ConversaView.axaml.cs), para os
+                         bindings do seletor não dependerem de herdar o DataContext por dentro do menu. -->
+                    <Button x:Name="BotaoEmoji" Grid.Column="1" Classes="secundario"
+                            Content="🙂" FontSize="16" MinWidth="48"
+                            FontFamily="Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji"
+                            IsEnabled="{Binding PodeEscrever}"
+                            ToolTip.Tip="Emojis (o seletor do Windows, tecla Windows + ponto, também funciona na caixa)" />
 
-                    <TextBlock Grid.Column="2" FontSize="11" VerticalAlignment="Center"
+                    <TextBlock Grid.Column="2" Classes="dica" VerticalAlignment="Center" Text="{Binding Recado}" />
+
+                    <TextBlock Grid.Column="3" FontSize="11" VerticalAlignment="Center"
                                IsVisible="{Binding PertoDoLimite}"
                                Foreground="{DynamicResource Alerta}" Text="{Binding ContadorTexto}" />
 
-                    <Button Grid.Column="3" Classes="primario" Content="{Binding TextoDoBotao}"
+                    <Button Grid.Column="4" Classes="primario" Content="{Binding TextoDoBotao}"
                             IsEnabled="{Binding PodeEnviar}" Command="{Binding EnviarCommand}" />
                 </Grid>
             </StackPanel>

@@ -181,6 +181,27 @@ public static class TesteConversas
             !repo.ContarNaoLidas(Ana).ContainsKey(Conversa.DaTarefa(tarefa).Chave));
         Confere("7c nem aparecem no chat geral", repo.ListarMensagens(geral).All(m => !m.Texto.StartsWith("Medi")));
 
+        // ---------------------------------------------------------------- 8. os emojis (regras puras)
+        var todos = Emojis.Todos.ToList();
+        Confere("8a há emojis de verdade, em várias categorias", Emojis.Categorias.Count >= 6 && todos.Count is > 150 and < 400, $"{todos.Count} em {Emojis.Categorias.Count}");
+        Confere("8b nenhum emoji se repete", todos.Select(e => e.Emoji).Distinct().Count() == todos.Count);
+        Confere("8c todo emoji tem nome", todos.All(e => e.Nome.Length > 0 && e.Emoji.Length > 0));
+        Confere("8d NÃO há bandeiras (o Windows não as desenha; sairia 'BR' em letras)",
+            todos.All(e => !e.Emoji.EnumerateRunes().Any(r => r.Value is >= 0x1F1E6 and <= 0x1F1FF)));
+        Confere("8e coração e sol saem coloridos: ganham o seletor de variação que faltava",
+            Emojis.Normalizar("\u2764") == "\u2764\uFE0F" && Emojis.Normalizar("\u2600") == "\u2600\uFE0F");
+        Confere("8f emoji que já é colorido, ou já tem o seletor, não muda",
+            Emojis.Normalizar("😀") == "😀" && Emojis.Normalizar("\u2764\uFE0F") == "\u2764\uFE0F");
+        Confere("8g o catálogo já está normalizado (nenhum símbolo sairia preto de texto)", todos.All(e => Emojis.Normalizar(e.Emoji) == e.Emoji));
+        Confere("8h busca sem acento e com acento é a mesma", Emojis.Buscar("coracao").Select(e => e.Emoji).SequenceEqual(Emojis.Buscar("Coração").Select(e => e.Emoji)) && Emojis.Buscar("coracao").Count >= 7);
+        Confere("8i 'obra' acha a obra primeiro (o nome vale mais que a palavra-chave)", Emojis.Buscar("obra").FirstOrDefault()?.Nome == "obra");
+        Confere("8j duas palavras: 'coração verde' acha só o verde", Emojis.Buscar("coração verde").Select(e => e.Nome).SequenceEqual(["coração verde"]));
+        Confere("8k 'prazo' acha o calendário e a ampulheta", Emojis.Buscar("prazo").Select(e => e.Nome).Intersect(["calendário", "ampulheta"]).Count() == 2);
+        Confere("8l busca vazia ou sem resposta devolve nada", Emojis.Buscar("  ").Count == 0 && Emojis.Buscar("xyzxyz").Count == 0);
+        var idEmoji = repo.EnviarMensagem(Conversa.Geral, Ana, "Obra liberada 🏗️✅ 👍🏽");
+        Confere("8m emoji vai e volta do banco inteiro (a mensagem guarda o texto como escrito)",
+            idEmoji is not null && repo.ListarMensagens(Conversa.Geral).First(m => m.Id == idEmoji).Texto == "Obra liberada 🏗️✅ 👍🏽");
+
         Console.WriteLine(_falhas == 0 ? "\nTODOS OS CASOS PASSARAM" : $"\n{_falhas} CASO(S) FALHARAM");
         return _falhas == 0;
     }

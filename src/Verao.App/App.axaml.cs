@@ -157,6 +157,9 @@ public partial class App : Application
     {
         var passos = entrada.DataContext as EntradaViewModel;
         passos?.ComecarEtapa(1);
+
+        // Os emojis usados por último, guardados neste computador (as provas não definem isto: nada é gravado em disco).
+        ConversaViewModel.RecentesDoAplicativo ??= EmojisRecentes.Padrao();
         await _abertura!.PrepararEscritorioAsync();
         passos?.ComecarEtapa(2);
 

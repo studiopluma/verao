@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -53,6 +54,16 @@ public partial class ConversaView : UserControl
             if (_modelo is null) return;
 
             _modelo.ChegouMensagem += RolarParaOFim;
+
+            // O seletor de emojis: o conteúdo é feito aqui, com o DataContext posto à mão.
+            _modelo.Seletor.Escolhido -= InserirEmojiNoCursor;
+            _modelo.Seletor.Escolhido += InserirEmojiNoCursor;
+            BotaoEmoji.Flyout = new Flyout
+            {
+                Placement = PlacementMode.TopEdgeAlignedLeft,
+                Content = new SeletorDeEmojiView { DataContext = _modelo.Seletor },
+            };
+            if (BotaoEmoji.Flyout is Flyout f) f.Opening += (_, _) => _modelo?.Seletor.Atualizar();
             _modelo.Confirmar = (titulo, mensagem, confirmar) =>
                 TopLevel.GetTopLevel(this) is Window j
                     ? AvisoDialog.Perguntar(j, titulo, mensagem, confirmar)
@@ -92,6 +103,17 @@ public partial class ConversaView : UserControl
     {
         if (sender is Button { DataContext: MensagemItem item } && _modelo is not null)
             _ = _modelo.ApagarCommand.ExecuteAsync(item);
+    }
+
+    /// <summary>Escreve o emoji onde está o cursor (e deixa o cursor depois dele), e fecha o seletor.</summary>
+    private void InserirEmojiNoCursor(string emoji)
+    {
+        var texto = Caixa.Text ?? "";
+        var posicao = Math.Clamp(Caixa.CaretIndex, 0, texto.Length);
+        Caixa.Text = texto.Insert(posicao, emoji);
+        Caixa.CaretIndex = posicao + emoji.Length;
+        BotaoEmoji.Flyout?.Hide();
+        Caixa.Focus();
     }
 
     private void Apelido_Click(object? sender, RoutedEventArgs e)

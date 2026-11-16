@@ -140,6 +140,49 @@ public static class TesteTelaConversa
         Confere("1r passar de 4000 caracteres bloqueia o envio e mostra o contador", !vm.PodeEnviar && vm.PertoDoLimite);
         vm.Rascunho = "";
 
+        // ---------------------------------------------------------------- 1s. o seletor de emojis
+        {
+            var s = vm.Seletor;
+            Confere("1s o seletor abre na primeira categoria, sem 'Recentes' (ninguém usou emoji ainda)",
+                s.Categorias.Count == 6 && s.CategoriaAtual == "Rostos" && s.Itens.Count > 20 && s.Categorias[0].Atual);
+
+            var escolhido = "";
+            s.Escolhido += e => escolhido = e;
+            s.EscolherCommand.Execute("😀");
+            Confere("1t escolher um emoji avisa a tela (que o escreve na caixa)", escolhido == "😀");
+            s.Atualizar();
+            Confere("1u e ele passa a ser o primeiro dos Recentes", s.Categorias[0].Titulo == "Recentes" && s.Categorias.Count == 7);
+
+            s.SelecionarCategoriaCommand.Execute("Recentes");
+            Confere("1v a aba Recentes mostra o que foi usado", s.Itens.Select(i => i.Emoji).SequenceEqual(["😀"]));
+            s.SelecionarCategoriaCommand.Execute("Obra e projeto");
+            Confere("1w trocar de categoria troca os botões e marca a aba", s.Itens.Any(i => i.Emoji == "🏗️") && s.Categorias.First(c => c.Titulo == "Obra e projeto").Atual && !s.Categorias[0].Atual);
+
+            s.Busca = "coração";
+            Confere("1x a busca acha em TODAS as categorias, sem acento ou com", s.Itens.Any(i => i.Emoji == "❤️") && s.Itens.Count >= 7 && !s.SemResultado);
+            s.Busca = "xyzxyz";
+            Confere("1y busca sem resposta avisa e não mostra botão", s.SemResultado && s.Itens.Count == 0);
+            s.Busca = "";
+            Confere("1z apagar a busca volta à categoria", !s.SemResultado && s.Itens.Count > 0 && s.CategoriaAtual == "Obra e projeto");
+
+            vm.Rascunho = "Obra";
+            vm.InserirEmoji("🏗️");
+            Confere("1za sem tela, o emoji entra no fim da caixa e conta no limite de caracteres", vm.Rascunho == "Obra🏗️" && vm.PodeEnviar);
+
+            // os recentes: mais recente primeiro, sem repetir, no máximo 24, e sobrevivem ao fechar o aplicativo
+            var arquivo = Path.Combine(arquivos, "emojis-recentes.txt");
+            var r1 = new EmojisRecentes(arquivo);
+            foreach (var e in Emojis.Todos.Take(30)) r1.Usar(e.Emoji);
+            r1.Usar(Emojis.Todos.First().Emoji);
+            Confere("1zb recentes: no máximo 24, o repetido vai para o começo e não duplica",
+                r1.Lista.Count == 24 && r1.Lista[0] == Emojis.Todos.First().Emoji && r1.Lista.Distinct().Count() == 24);
+            Confere("1zc e voltam na próxima vez que o aplicativo abre (arquivo da máquina)",
+                new EmojisRecentes(arquivo).Lista.SequenceEqual(r1.Lista));
+            Confere("1zd sem arquivo (ou arquivo ilegível) começa vazio e não estoura",
+                new EmojisRecentes(Path.Combine(arquivos, "pasta-que-nao-existe", "x.txt")).Lista.Count == 0);
+            vm.Rascunho = "";
+        }
+
         // ---------------------------------------------------------------- 2. imagens da conversa
         {
             Executar(banco, "UPDATE mensagem SET criada_em = '2026-11-16T12:40:00+00:00' WHERE texto LIKE 'Chegando%';");
@@ -150,6 +193,21 @@ public static class TesteTelaConversa
             var janela = new Window { Width = 1100, Height = 760, Content = new ConversaView { DataContext = vm } };
             janela.Show();
             Foto(janela, pasta, "conversa-com-mensagens");
+
+            repo.EnviarMensagem(Conversa.Geral, Caio, "Obra liberada pela prefeitura 🏗️✅ Valeu pela força 🙏👍");
+            vm.Carregar();
+            var janelaEmoji = new Window { Width = 1100, Height = 760, Content = new ConversaView { DataContext = vm } };
+            janelaEmoji.Show();
+            Foto(janelaEmoji, pasta, "conversa-com-emoji");
+            {
+                var botao = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(janelaEmoji).OfType<Button>().First(b => b.Name == "BotaoEmoji");
+                Confere("2a o botão de emoji tem o seletor montado", botao.Flyout is Flyout { Content: SeletorDeEmojiView });
+                vm.Seletor.SelecionarCategoriaCommand.Execute("Obra e projeto");
+                botao.Flyout!.ShowAt(botao);
+                Foto(janelaEmoji, pasta, "conversa-seletor-de-emoji");
+                botao.Flyout.Hide();
+            }
+            janelaEmoji.Close();
 
             vm.EditarCommand.Execute(vm.Itens.First(i => i.Propria && !i.Apagada));
             vm.Rascunho = "";

@@ -1351,7 +1351,7 @@ Aba **Acompanhamento** da tela do projeto: reuniões, propostas de layout e e-ma
 ## Conversas: chat da equipe e comentários (N1, SQL 58, 1.0)
 
 **Feito: o chat geral ("Conversa", em Gestão de Equipe) e os comentários do projeto (aba "Conversa") e da tarefa (bloco
-"Conversa" no painel).** Ainda NÃO feitos: anexos, emoji, busca de GIF, janela de 90 dias e notificação do Windows
+"Conversa" no painel).** Emojis: feitos (abaixo). Ainda NÃO feitos: anexos, busca de GIF, janela de 90 dias e notificação do Windows
 (ver `PLANO-1.0.md`, seções 15 e 17). O painel da tarefa que abre pelo **Cronograma não tem conversa** (aquela tela não
 conhece quem está logado); o do quadro de Tarefas tem.
 
@@ -1381,6 +1381,17 @@ conhece quem está logado); o do quadro de Tarefas tem.
   e o painel da tarefa aberto (`ProjetosViewModel.ConversaVisivel`, `TarefasViewModel.ConversaVisivel`). Os selos: no menu
   (só o chat geral), na aba do projeto e no cartão da tarefa (`TarefaViewModel.ComentariosNaoLidos`; o quadro refaz os cartões a
   cada recarga, então `TarefasViewModel._naoLidas` guarda a conta e o selo nasce junto). Selo no CARTÃO DO PROJETO: ainda não.
+- **Emojis** (`Verao.Core/Modelos/Emojis.cs`, `SeletorDeEmojiViewModel`, `SeletorDeEmojiView`): o Avalonia desenha emoji COLORIDO
+  com a fonte do Verão, usando a fonte de emoji do Windows como reserva (provado por imagem: `-- emoji-vista`); não precisa
+  embutir fonte. O seletor é uma lista CURTA (212, a dedo) com busca em português sem acento. Regras que não se enxergam:
+  **sem bandeiras** (o Windows as desenha como "BR" em letras); **símbolo que nasceu como texto** (❤ ☀ ⚠ ✔ ✏ ⚙ ➡...)
+  **precisa de U+FE0F** para sair colorido, e `Emojis.Normalizar` o acrescenta (escreva a lista sem pensar nisso, a prova 8g
+  confere); **sem tons de pele nem sequências com junção**: o seletor do Windows (tecla Windows + ponto) funciona na caixa e
+  cobre o resto. O conteúdo do menu do seletor é montado NO CÓDIGO (`ConversaView.axaml.cs`), com o `DataContext` posto à mão,
+  para os bindings não dependerem de herdar o contexto por dentro do menu. Os **recentes** (24) ficam em
+  `%APPDATA%\Verao\emojis-recentes.txt`: é da máquina, não do escritório. `ConversaViewModel.RecentesDoAplicativo` só é
+  definido pelo aplicativo (`App.AbrirJanelaPrincipalAsync`); as provas não o definem e nada vai ao disco. O limite de 4000
+  caracteres conta unidades UTF-16 (um emoji conta 2): é mais rígido que o do servidor (pontos de código), então nunca estoura lá.
 - **Lista limitada a 150 mensagens** na tela, com "Ver mensagens mais antigas": a lista não é virtualizada (altura variável).
 - Lições do servidor aplicadas: chave primária própria nas duas tabelas (a composta derrubou a entrada no 56) e
   `instalar_conferencia_de_pais()` (a mensagem não aponta para projeto de outro escritório).

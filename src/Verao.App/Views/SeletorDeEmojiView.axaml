@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Verao.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="372" d:DesignHeight="330"
+             x:Class="Verao.App.Views.SeletorDeEmojiView"
+             x:DataType="vm:SeletorDeEmojiViewModel">
+
+    <UserControl.Styles>
+        <!-- A aba da categoria de agora fica em destaque; as outras, em tom discreto. -->
+        <Style Selector="Button.categoria">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource Texto2}" />
+        </Style>
+        <Style Selector="Button.categoria.atual">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Marca}" />
+            <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+        </Style>
+        <Style Selector="Button.emoji">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="FontFamily" Value="Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Width="372" Spacing="8">
+
+        <TextBox Classes="campo"
+                 PlaceholderText="Buscar (ex.: coração, obra, prazo)"
+                 Text="{Binding Busca, Mode=TwoWay}" />
+
+        <!-- As categorias quebram em duas linhas, em vez de rolar de lado: uma faixa que corta o nome da última aba
+             esconde que ela existe. -->
+        <ItemsControl ItemsSource="{Binding Categorias}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CategoriaNoSeletor">
+                    <Button Classes="link categoria" Classes.atual="{Binding Atual}"
+                            Content="{Binding Titulo}"
+                            Command="{Binding $parent[ItemsControl].((vm:SeletorDeEmojiViewModel)DataContext).SelecionarCategoriaCommand}"
+                            CommandParameter="{Binding Titulo}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Panel Height="236">
+            <TextBlock Text="Nenhum emoji com esse nome" Classes="dica" HorizontalAlignment="Center"
+                       VerticalAlignment="Top" Margin="0,20,0,0"
+                       IsVisible="{Binding SemResultado}" />
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Itens}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:EmojiNoSeletor">
+                            <Button Classes="link emoji" Content="{Binding Emoji}"
+                                    ToolTip.Tip="{Binding Dica}"
+                                    Command="{Binding $parent[ItemsControl].((vm:SeletorDeEmojiViewModel)DataContext).EscolherCommand}"
+                                    CommandParameter="{Binding Emoji}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
+    </StackPanel>
+</UserControl>
