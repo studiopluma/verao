@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -9,6 +10,36 @@ namespace Verao.App.Views;
 public partial class ConversaView : UserControl
 {
     private ConversaViewModel? _modelo;
+
+    /// <summary>
+    /// Onde a conversa mora. "pagina": a tela inteira do menu (com cabeçalho). "aba": dentro de uma aba do projeto,
+    /// sem cabeçalho e ocupando a altura que sobra. "bloco": dentro do painel da tarefa, sem cabeçalho e com altura
+    /// limitada (a lista rola dentro dela, e o painel continua rolando por fora).
+    /// </summary>
+    public static readonly StyledProperty<string> ModoProperty =
+        AvaloniaProperty.Register<ConversaView, string>(nameof(Modo), "pagina");
+
+    public string Modo
+    {
+        get => GetValue(ModoProperty);
+        set => SetValue(ModoProperty, value);
+    }
+
+    private void AplicarModo()
+    {
+        var embutida = Modo is "aba" or "bloco";
+        Cabecalho.IsVisible = !embutida;
+        Raiz.Margin = embutida ? new Thickness(0) : new Thickness(6, 6, 0, 0);
+        Entrada.Margin = embutida ? new Thickness(0, 12, 0, 0) : new Thickness(0, 14, 18, 18);
+        Lista.Margin = embutida ? new Thickness(0) : new Thickness(0, 0, 18, 0);
+        Rolagem.MaxHeight = Modo == "bloco" ? 320 : double.PositiveInfinity;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ModoProperty) AplicarModo();
+    }
 
     public ConversaView()
     {

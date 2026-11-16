@@ -92,8 +92,9 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     public TravaDeFicha? Trava { get; }
 
     public EdicaoTarefaViewModel(Tarefa tarefa, Repositorio repo, Action aoMudar,
-                                 TravaDeFicha? trava = null)
+                                 TravaDeFicha? trava = null, ConversaViewModel? conversa = null)
     {
+        Conversa = conversa;
         // O prazo é somente leitura na tela porque é consequência do plano.
         // Aqui ele é recalculado como no quadro e no cronograma, em vez de
         // vir do banco: um valor guardado envelheceria sozinho.
@@ -332,6 +333,11 @@ public partial class EdicaoTarefaViewModel : ViewModelBase
     /// Chamado antes de o painel sumir. Grava o que estiver pendente e depois
     /// ignora qualquer eco vindo dos controles sendo desmontados.
     /// </summary>
+    /// <summary>A conversa desta tarefa (os comentários). Nula onde o painel não conhece quem está logado.</summary>
+    public ConversaViewModel? Conversa { get; }
+
+    public bool TemConversa => Conversa is not null;
+
     public void Encerrar()
     {
         ConfirmarTudo();

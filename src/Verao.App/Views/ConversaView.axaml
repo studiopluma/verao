@@ -27,10 +27,10 @@
         </Style>
     </UserControl.Styles>
 
-    <DockPanel Margin="6,6,0,0">
+    <DockPanel x:Name="Raiz" Margin="6,6,0,0">
 
         <!-- ===== Cabeçalho ===== -->
-        <Border Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
+        <Border x:Name="Cabecalho" Classes="bento accent cabecalho" DockPanel.Dock="Top" Margin="0,0,18,14" Padding="26,18">
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="{Binding Titulo}" Classes="tituloModulo" />
                 <TextBlock Text="{Binding Subtitulo}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
@@ -39,7 +39,7 @@
         </Border>
 
         <!-- ===== Escrever (preso embaixo) ===== -->
-        <Border Classes="bento" DockPanel.Dock="Bottom" Margin="0,14,18,18" Padding="18,14">
+        <Border x:Name="Entrada" Classes="bento" DockPanel.Dock="Bottom" Margin="0,14,18,18" Padding="18,14">
             <StackPanel Spacing="8">
 
                 <Border Padding="12,8" CornerRadius="10" IsVisible="{Binding EmEdicao}"
@@ -105,7 +105,7 @@
 
             <ScrollViewer x:Name="Rolagem" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           IsVisible="{Binding TemItens}">
-                <StackPanel Margin="0,0,18,0">
+                <StackPanel x:Name="Lista" Margin="0,0,18,0">
 
                     <Button Classes="link" HorizontalAlignment="Center" Margin="0,0,0,10"
                             Content="Ver mensagens mais antigas"

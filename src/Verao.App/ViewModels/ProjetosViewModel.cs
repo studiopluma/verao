@@ -84,6 +84,13 @@ public partial class ProjetosViewModel : ViewModelBase
     /// <summary>(modelo, projeto): quem monta a janela principal leva a pessoa à tela Documentos.</summary>
     public Action<Guid, Guid>? UsarModeloNoProjeto { get; set; }
 
+    /// <summary>A conversa de um projeto passou a estar à vista (aba aberta): a janela principal marca como lida.</summary>
+    public Action? AoAbrirConversa { get; set; }
+
+    /// <summary>A conversa que a pessoa está VENDO agora: o painel do projeto aberto, na aba Conversa. Nula se nenhuma.</summary>
+    public ConversaViewModel? ConversaVisivel =>
+        PainelAberto && Edicao is { NaAbaConversa: true, ConversaDoProjeto: { } c } ? c : null;
+
     [RelayCommand]
     private void NovoProjeto()
     {
@@ -95,7 +102,8 @@ public partial class ProjetosViewModel : ViewModelBase
         if (criado is not null)
             Edicao = new EdicaoProjetoViewModel(criado, _repo, RecarregarMantendoPainel, _sessao)
             {
-                UsarModeloNoProjeto = UsarModeloNoProjeto
+                UsarModeloNoProjeto = UsarModeloNoProjeto,
+                AoAbrirConversa = () => AoAbrirConversa?.Invoke()
             };
     }
 
@@ -112,7 +120,8 @@ public partial class ProjetosViewModel : ViewModelBase
 
         Edicao = new EdicaoProjetoViewModel(projeto, _repo, RecarregarMantendoPainel, _sessao)
         {
-            UsarModeloNoProjeto = UsarModeloNoProjeto
+            UsarModeloNoProjeto = UsarModeloNoProjeto,
+            AoAbrirConversa = () => AoAbrirConversa?.Invoke()
         };
         _ = Trava.AbrirAsync(cartao.Id);
     }

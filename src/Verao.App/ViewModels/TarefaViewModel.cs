@@ -99,6 +99,14 @@ public partial class TarefaViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool EuContando { get; set; }
 
+    /// <summary>Comentários de outras pessoas que ainda não li nesta tarefa (o selo no cartão).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemComentariosNaoLidos), nameof(ComentariosNaoLidosTexto))]
+    public partial int ComentariosNaoLidos { get; set; }
+
+    public bool TemComentariosNaoLidos => ComentariosNaoLidos > 0;
+    public string ComentariosNaoLidosTexto => ComentariosNaoLidos > 9 ? "9+" : ComentariosNaoLidos.ToString();
+
     /// <summary>Quem mais (e quem, inclusive eu) tem o cronômetro correndo nesta tarefa.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TemContando))]

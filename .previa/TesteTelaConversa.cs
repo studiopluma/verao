@@ -218,6 +218,74 @@ public static class TesteTelaConversa
             conv.Itens.Count == tamanho + 1 && conv.Itens[^1].Texto == "Chegou enquanto você digitava");
         Confere("3j e já conta como lida (a pessoa está vendo)", conversa.NaoLidas == 0);
 
+        // ---------------------------------------------------------------- 3b. comentários no projeto e na tarefa
+        {
+            m.CampoDeTextoComCursor = null;
+            m.SelectedSection = m.Sections.First(s => s.Title == "Projetos");
+            var coluna = repo.CriarColuna("A fazer");
+            var projetoId = repo.CriarProjeto("Casa Vila Nova", "CVN");
+            var tarefaId = repo.CriarTarefa("Levantamento", coluna, projetoId);
+            var projetos = (ProjetosViewModel)m.Sections.First(s => s.Title == "Projetos").Conteudo!;
+            var tarefas = (TarefasViewModel)m.Sections.First(s => s.Title == "Tarefas").Conteudo!;
+            projetos.Carregar();
+            tarefas.Carregar();
+
+            // Caio comenta na tarefa e no projeto, com a conversa fechada.
+            repo.EnviarMensagem(Conversa.DaTarefa(tarefaId), Caio, "Medi tudo, sobrou 2 m de parede");
+            repo.EnviarMensagem(Conversa.DoProjeto(projetoId), Caio, "Cliente quer ver a planta até sexta");
+            m.RecarregarTudo();
+
+            var cartao = tarefas.Colunas.SelectMany(c => c.Tarefas).First(t => t.Id == tarefaId);
+            Confere("5a o cartão da tarefa ganha o selo de comentários não lidos", cartao.ComentariosNaoLidos == 1 && cartao.TemComentariosNaoLidos);
+            Confere("5b e o som de mensagem toca", Sons.UltimoPedido == Som.MensagemNova);
+
+            m.SelectedSection = m.Sections.First(s => s.Title == "Tarefas");
+            var janelaT = new MainWindow { DataContext = m, Width = 1280, Height = 800 };
+            janelaT.Show();
+            Foto(janelaT, pasta, "tarefa-cartao-com-selo");
+
+            tarefas.AbrirTarefa(cartao);
+            Confere("5c abrir a tarefa mostra a conversa dela, com o comentário do Caio",
+                tarefas.Edicao?.Conversa is { } cv && cv.Itens.Count == 1 && cv.Itens[0].Texto.StartsWith("Medi tudo"));
+            // O quadro refaz os cartões ao abrir o painel: o cartão de agora é outro objeto.
+            TarefaViewModel Cartao() => tarefas.Colunas.SelectMany(c => c.Tarefas).First(t => t.Id == tarefaId);
+            Confere("5d e com o painel aberto o comentário conta como lido: o selo do cartão some", Cartao().ComentariosNaoLidos == 0,
+                $"selo={Cartao().ComentariosNaoLidos}");
+
+            m.CampoDeTextoComCursor = () => true;   // a pessoa está digitando no comentário
+            repo.EnviarMensagem(Conversa.DaTarefa(tarefaId), Caio, "Posso mandar o croqui hoje?");
+            m.RecarregarTudo();
+            Confere("5e comentário novo CHEGA ao painel mesmo com o cursor na caixa, e já conta como lido",
+                tarefas.Edicao!.Conversa!.Itens.Count == 2 && Cartao().ComentariosNaoLidos == 0,
+                $"itens={tarefas.Edicao.Conversa.Itens.Count} selo={Cartao().ComentariosNaoLidos}");
+            Foto(janelaT, pasta, "tarefa-painel-com-conversa");
+            tarefas.FecharPainel();
+
+            // O projeto: a aba Conversa.
+            m.SelectedSection = m.Sections.First(s => s.Title == "Projetos");
+            projetos.Abrir(projetos.Projetos.First(p => p.Id == projetoId));
+            Confere("5f o projeto tem a aba Conversa, e o comentário do Caio aparece como não lido (aba ainda fechada)",
+                projetos.Edicao is { TemConversa: true, NaAbaConversa: false });
+            m.RecarregarTudo();
+            Confere("5g o selo da aba mostra 1", projetos.Edicao!.ConversaDoProjeto!.NaoLidas == 1);
+            Foto(janelaT, pasta, "projeto-aba-dados-com-selo");
+
+            projetos.Edicao.SelecionarAbaCommand.Execute("conversa");
+            Confere("5h abrir a aba Conversa marca como lida: o selo some", projetos.Edicao.ConversaDoProjeto!.NaoLidas == 0);
+            var pedidosAntes = Sons.Pedidos;
+            repo.EnviarMensagem(Conversa.DoProjeto(projetoId), Caio, "@Ana Lima pode confirmar o prazo?", [Eu]);
+            m.RecarregarTudo();
+            Confere("5i com a aba aberta, o comentário que me menciona aparece, toca o som de menção e já conta como lido",
+                projetos.Edicao.ConversaDoProjeto.Itens.Count == 2 && Sons.Pedidos == pedidosAntes + 1 && Sons.UltimoPedido == Som.Mencao
+                && projetos.Edicao.ConversaDoProjeto.NaoLidas == 0);
+            Foto(janelaT, pasta, "projeto-aba-conversa");
+
+            projetos.FecharPainel();
+            Confere("5j fechar o painel tira a conversa da vista (volta a contar como não lida)", projetos.ConversaVisivel is null);
+            janelaT.Close();
+            m.CampoDeTextoComCursor = null;
+        }
+
         // ---------------------------------------------------------------- 4. sem sessão (pré-visualizador)
         var semSessao = new MainViewModel(repo);
         Confere("4  sem alguém logado o menu não oferece a Conversa (mensagem precisa de autor)", semSessao.Sections.All(s => s.Title != "Conversa"));

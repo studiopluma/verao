@@ -335,6 +335,10 @@ public partial class MainViewModel : ViewModelBase
 
         _contatos = contatos;
 
+        // Abrir um painel (projeto na aba Conversa, ou uma tarefa) coloca a conversa à vista: marca como lida.
+        projetos.AoAbrirConversa = AtualizarConversa;
+        tarefas.AoAbrirConversa = AtualizarConversa;
+
         MarcarFormaDosGrupos();
         AtualizarConversa();   // só guarda o ponto de partida: abrir o aplicativo não toca som
 
@@ -705,6 +709,13 @@ public partial class MainViewModel : ViewModelBase
         var aberta = ReferenceEquals(SelectedSection?.Conteudo, _conversa);
         if (aberta) _conversa.Carregar();
 
+        // Os comentários de um projeto ou de uma tarefa que a pessoa está VENDO (painel aberto) também se atualizam
+        // na hora e contam como lidos: a mesma regra do chat, sem esperar quem digita.
+        var visiveis = new List<ConversaViewModel>();
+        if (_projetos?.ConversaVisivel is { } cp) visiveis.Add(cp);
+        if (_tarefas?.ConversaVisivel is { } ct) visiveis.Add(ct);
+        foreach (var v in visiveis) v.Carregar();
+
         var agora = _repo.ContarNaoLidas(eu.Id);
 
         if (_naoLidasAnteriores is { } antes)
@@ -716,11 +727,19 @@ public partial class MainViewModel : ViewModelBase
         }
 
         // O que a pessoa está vendo conta como lido (só grava se avançou o marcador).
-        if (aberta && _repo.MarcarConversaComoLida(Verao.Core.Modelos.Conversa.Geral, eu.Id))
-            agora = _repo.ContarNaoLidas(eu.Id);
+        var gravou = aberta && _repo.MarcarConversaComoLida(Verao.Core.Modelos.Conversa.Geral, eu.Id);
+        foreach (var v in visiveis) gravou |= v.MarcarComoLida();
+        if (gravou) agora = _repo.ContarNaoLidas(eu.Id);
 
         _naoLidasAnteriores = agora;
         _secaoConversa.NaoLidas = agora.GetValueOrDefault(Verao.Core.Modelos.Conversa.Geral.Chave).Total;
+
+        // Os selos: no cartão de cada tarefa e na aba do projeto aberto.
+        _tarefas?.AplicarNaoLidas(agora);
+        if (_projetos?.Edicao is { ConversaDoProjeto: { } conversaDoProjeto })
+            conversaDoProjeto.NaoLidas = agora.GetValueOrDefault(conversaDoProjeto.Conversa.Chave).Total;
+        if (_tarefas?.Edicao is { Conversa: { } conversaDaTarefa })
+            conversaDaTarefa.NaoLidas = agora.GetValueOrDefault(conversaDaTarefa.Conversa.Chave).Total;
     }
 
     /// <summary>Quem chega numa tela que ficou para trás a atualiza agora.</summary>

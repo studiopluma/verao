@@ -177,6 +177,25 @@
                                              IsChecked="{Binding Edicao.NaAbaAcompanhamento, Mode=OneWay}"
                                              Command="{Binding Edicao.SelecionarAbaCommand}"
                                              CommandParameter="acompanhamento" />
+                                <RadioButton Classes="abaLateral" GroupName="abaProjeto"
+                                             IsVisible="{Binding Edicao.TemConversa}"
+                                             IsChecked="{Binding Edicao.NaAbaConversa, Mode=OneWay}"
+                                             Command="{Binding Edicao.SelecionarAbaCommand}"
+                                             CommandParameter="conversa">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <TextBlock Text="Conversa" VerticalAlignment="Center" />
+                                        <!-- O selo de comentários que ainda não li neste projeto. -->
+                                        <Border Grid.Column="1" MinWidth="20" Height="20" Padding="6,0"
+                                                CornerRadius="10" VerticalAlignment="Center"
+                                                Background="{DynamicResource Marca}"
+                                                IsVisible="{Binding Edicao.ConversaDoProjeto.TemNaoLidas, FallbackValue=False}">
+                                            <TextBlock Text="{Binding Edicao.ConversaDoProjeto.NaoLidasTexto, FallbackValue=''}"
+                                                       FontSize="11" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource SobreMarca}" />
+                                        </Border>
+                                    </Grid>
+                                </RadioButton>
                                 <RadioButton Classes="abaLateral" Content="Documentos" GroupName="abaProjeto"
                                              IsChecked="{Binding Edicao.NaAbaDocumentos, Mode=OneWay}"
                                              Command="{Binding Edicao.SelecionarAbaCommand}"
@@ -560,6 +579,13 @@
 
                                 </StackPanel>
                             </ScrollViewer>
+
+                            <!-- ===== Aba Conversa =====
+                                 Os comentários do projeto: o mesmo componente do chat da equipe. A lista rola
+                                 sozinha, por isso não fica dentro de um ScrollViewer. -->
+                            <Panel IsVisible="{Binding Edicao.NaAbaConversa}">
+                                <local:ConversaView Modo="aba" DataContext="{Binding Edicao.ConversaDoProjeto}" />
+                            </Panel>
 
                             <!-- ===== Aba Documentos =====
                                  Os modelos do escritório, para gerar um NESTE projeto. "Usar neste projeto"

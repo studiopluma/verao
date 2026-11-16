@@ -244,6 +244,18 @@
                                                                                 Escolher="{Binding DefinirCorCommand}"
                                                                                 VerticalAlignment="Center" />
 
+                                                                <!-- Comentários que ainda não li nesta tarefa. -->
+                                                                <Border Grid.Column="2" MinWidth="18" Height="18" Padding="5,0"
+                                                                        Margin="0,0,10,0" CornerRadius="9"
+                                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                        Background="{DynamicResource Marca}"
+                                                                        IsVisible="{Binding TemComentariosNaoLidos}"
+                                                                        ToolTip.Tip="Comentários que você ainda não leu">
+                                                                    <TextBlock Text="{Binding ComentariosNaoLidosTexto}" FontSize="10.5" FontWeight="SemiBold"
+                                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                               Foreground="{DynamicResource SobreMarca}" />
+                                                                </Border>
+
                                                                 <Border Grid.Column="3" Classes="ponto"
                                                                         IsVisible="{Binding PrioridadeAlta}"
                                                                         ToolTip.Tip="Prioridade alta" />

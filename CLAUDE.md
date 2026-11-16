@@ -1350,9 +1350,10 @@ Aba **Acompanhamento** da tela do projeto: reuniões, propostas de layout e e-ma
 
 ## Conversas: chat da equipe e comentários (N1, SQL 58, 1.0)
 
-**Feito: o chat geral ("Conversa", em Gestão de Equipe).** Ainda NÃO feitos: comentário no projeto e na tarefa (o
-componente `ConversaViewModel`/`ConversaView` já aceita `Conversa.DoProjeto/DaTarefa`, falta pendurá-lo nas telas),
-anexos, emoji, busca de GIF, janela de 90 dias e notificação do Windows (ver `PLANO-1.0.md`, seções 15 e 17).
+**Feito: o chat geral ("Conversa", em Gestão de Equipe) e os comentários do projeto (aba "Conversa") e da tarefa (bloco
+"Conversa" no painel).** Ainda NÃO feitos: anexos, emoji, busca de GIF, janela de 90 dias e notificação do Windows
+(ver `PLANO-1.0.md`, seções 15 e 17). O painel da tarefa que abre pelo **Cronograma não tem conversa** (aquela tela não
+conhece quem está logado); o do quadro de Tarefas tem.
 
 - **Uma tabela para as três conversas** (`mensagem`, com `escopo` = geral, projeto ou tarefa) e **um marcador de leitura
   por pessoa e conversa** (`leitura_conversa`). "Não lida" = mensagem de OUTRA pessoa, não apagada, depois do marcador.
@@ -1373,6 +1374,13 @@ anexos, emoji, busca de GIF, janela de 90 dias e notificação do Windows (ver `
   o de menção (`Som.Mencao`). A primeira conta ao abrir só guarda o ponto de partida: abrir o aplicativo não toca som.
 - **Menção** (`Mencoes.Extrair`, pura): `@Nome` inteiro, ou o primeiro nome SE for único; com duas "Ana", "@Ana" sozinho
   não escolhe ninguém. Não vale no meio de palavra (e-mail não menciona). Os ids vão na própria mensagem.
+- **O mesmo componente em três lugares** (`ConversaView.Modo`): "pagina" (menu, com cabeçalho), "aba" (aba do projeto, sem
+  cabeçalho, ocupa a altura) e "bloco" (painel da tarefa, altura limitada a 320 px: a lista rola dentro e o painel por fora).
+  Não ponha a conversa dentro de um `ScrollViewer` de aba: ela já rola sozinha.
+- **O que está à vista conta como lido** (`MainViewModel.AtualizarConversa`): o chat aberto, a aba Conversa do projeto aberto
+  e o painel da tarefa aberto (`ProjetosViewModel.ConversaVisivel`, `TarefasViewModel.ConversaVisivel`). Os selos: no menu
+  (só o chat geral), na aba do projeto e no cartão da tarefa (`TarefaViewModel.ComentariosNaoLidos`; o quadro refaz os cartões a
+  cada recarga, então `TarefasViewModel._naoLidas` guarda a conta e o selo nasce junto). Selo no CARTÃO DO PROJETO: ainda não.
 - **Lista limitada a 150 mensagens** na tela, com "Ver mensagens mais antigas": a lista não é virtualizada (altura variável).
 - Lições do servidor aplicadas: chave primária própria nas duas tabelas (a composta derrubou a entrada no 56) e
   `instalar_conferencia_de_pais()` (a mensagem não aponta para projeto de outro escritório).

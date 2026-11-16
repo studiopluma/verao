@@ -279,6 +279,7 @@ public partial class TarefasViewModel : ViewModelBase
                     t.SelecaoMudou = ContarMarcadas;
                     t.AoAlternarTempo = AlternarTempo;
                     t.PodeContar = ColunaDeTrabalho(c.Nome);
+                    t.ComentariosNaoLidos = _naoLidas.GetValueOrDefault($"tarefa:{t.Id:D}").Total;
 
                     if (contagens.TryGetValue(t.Id, out var quem))
                     {
@@ -472,8 +473,32 @@ public partial class TarefasViewModel : ViewModelBase
 
         // O quadro é recarregado a cada alteração para que o cartão reflita na
         // hora o que foi editado no painel.
-        Edicao = new EdicaoTarefaViewModel(tarefa, _repo, RecarregarMantendoPainel, Trava);
+        var conversa = _usuarioId == Guid.Empty ? null
+            : new ConversaViewModel(_repo, _usuarioId, Verao.Core.Modelos.Conversa.DaTarefa(tarefa.Id),
+                "Conversa da tarefa", "Comentários desta tarefa. Todo o escritório lê.");
+        Edicao = new EdicaoTarefaViewModel(tarefa, _repo, RecarregarMantendoPainel, Trava, conversa);
         _ = Trava.AbrirAsync(tarefa.Id);
+        AoAbrirConversa?.Invoke();
+    }
+
+    /// <summary>Uma tarefa foi aberta no painel (e com ela a conversa): a janela principal marca como lida.</summary>
+    public Action? AoAbrirConversa { get; set; }
+
+    /// <summary>A conversa que a pessoa está VENDO agora: a do painel da tarefa aberto. Nula se nenhum.</summary>
+    public ConversaViewModel? ConversaVisivel => Edicao?.Conversa;
+
+    /// <summary>
+    /// Comentários não lidos por tarefa (a chave é "tarefa:&lt;id&gt;"), para o selo no cartão. Guardados aqui porque o
+    /// quadro refaz os cartões a cada recarga, e o selo precisa nascer junto.
+    /// </summary>
+    private Dictionary<string, Verao.Core.Modelos.NaoLidas> _naoLidas = [];
+
+    public void AplicarNaoLidas(Dictionary<string, Verao.Core.Modelos.NaoLidas> contagens)
+    {
+        _naoLidas = contagens;
+        foreach (var coluna in Colunas)
+            foreach (var t in coluna.Tarefas)
+                t.ComentariosNaoLidos = _naoLidas.GetValueOrDefault($"tarefa:{t.Id:D}").Total;
     }
 
     public void FecharPainel()

@@ -116,21 +116,35 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
 
     /// <summary>A aba aberta na tela do projeto: "dados" ou "templates". Sempre abre em Dados.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NaAbaDados), nameof(NaAbaTemplates), nameof(NaAbaAcompanhamento), nameof(NaAbaDocumentos))]
+    [NotifyPropertyChangedFor(nameof(NaAbaDados), nameof(NaAbaTemplates), nameof(NaAbaAcompanhamento), nameof(NaAbaDocumentos), nameof(NaAbaConversa))]
     public partial string AbaAtual { get; set; } = "dados";
 
     public bool NaAbaDados => AbaAtual == "dados";
     public bool NaAbaTemplates => AbaAtual == "templates";
     public bool NaAbaAcompanhamento => AbaAtual == "acompanhamento";
     public bool NaAbaDocumentos => AbaAtual == "documentos";
+    public bool NaAbaConversa => AbaAtual == "conversa";
+
+    /// <summary>A conversa deste projeto (os comentários). Só existe com alguém logado: mensagem precisa de autor.</summary>
+    public ConversaViewModel? ConversaDoProjeto { get; }
+
+    public bool TemConversa => ConversaDoProjeto is not null;
+
+    /// <summary>Quem monta a janela principal quer saber quando a conversa passa a estar à vista (para marcar como lida).</summary>
+    public Action? AoAbrirConversa { get; set; }
 
     [RelayCommand]
     private void SelecionarAba(string? aba)
     {
-        if (aba is "dados" or "templates" or "acompanhamento" or "documentos") AbaAtual = aba;
+        if (aba is "dados" or "templates" or "acompanhamento" or "documentos" or "conversa") AbaAtual = aba;
         if (aba == "acompanhamento") Acompanhamento.AtualizarCliente();
         if (aba == "documentos") CarregarDocumentos();
         if (aba == "templates") AtualizarEstadosDasFases();
+        if (aba == "conversa")
+        {
+            ConversaDoProjeto?.Carregar();
+            AoAbrirConversa?.Invoke();
+        }
     }
 
     // ------------------------------------------------------- aba Documentos
@@ -423,6 +437,11 @@ public partial class EdicaoProjetoViewModel : ViewModelBase
         TiposDeProjeto = repo.ListarTiposDeProjeto();
         TipoSelecionado = TiposDeProjeto.FirstOrDefault(t => t.Id == projeto.TipoProjetoId);
         AreaTexto = projeto.AreaConstruida is { } area ? Numeros.ComVirgula(area, 2) : "";
+
+        // A aba Conversa: os comentários do projeto, o mesmo componente do chat da equipe.
+        if (sessao?.Usuario is { } eu)
+            ConversaDoProjeto = new ConversaViewModel(repo, eu.Id, Verao.Core.Modelos.Conversa.DoProjeto(projeto.Id),
+                "Conversa do projeto", "Comentários deste projeto. Todo o escritório lê.");
 
         // A aba Acompanhamento. As funções leem o nome do projeto e do cliente de AGORA: eles podem
         // mudar na aba Dados com a ficha aberta.

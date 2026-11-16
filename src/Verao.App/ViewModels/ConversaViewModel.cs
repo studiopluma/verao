@@ -103,6 +103,17 @@ public sealed partial class ConversaViewModel : ViewModelBase
 
     [ObservableProperty] public partial string Recado { get; set; } = "";
 
+    /// <summary>Mensagens de outras pessoas que ainda não foram lidas (quem usa a conversa em outro lugar põe o selo).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemNaoLidas), nameof(NaoLidasTexto))]
+    public partial int NaoLidas { get; set; }
+
+    public bool TemNaoLidas => NaoLidas > 0;
+    public string NaoLidasTexto => NaoLidas > 9 ? "9+" : NaoLidas.ToString();
+
+    /// <summary>Marca a conversa como lida até a última mensagem. Só grava se isso avança o marcador.</summary>
+    public bool MarcarComoLida() => PodeEscrever && _repo.MarcarConversaComoLida(_conversa, _eu);
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EmEdicao), nameof(TextoDoBotao))]
     public partial Guid? EditandoId { get; set; }
