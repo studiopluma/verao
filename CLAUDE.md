@@ -1351,7 +1351,7 @@ Aba **Acompanhamento** da tela do projeto: reuniões, propostas de layout e e-ma
 ## Conversas: chat da equipe e comentários (N1, SQL 58, 1.0)
 
 **Feito: o chat geral ("Conversa", em Gestão de Equipe) e os comentários do projeto (aba "Conversa") e da tarefa (bloco
-"Conversa" no painel).** Emojis: feitos (abaixo). **Anexos: decidido NÃO ter (16/11, dono): a conversa é só texto.** Ainda NÃO feitos: busca de GIF, janela de 90 dias e notificação do Windows
+"Conversa" no painel).** Emojis: feitos (abaixo). **Anexos: decidido NÃO ter (16/11, dono): a conversa é só texto.** Janela de 90 dias: feita (abaixo). Ainda NÃO feitos: busca de GIF e notificação do Windows
 (ver `PLANO-1.0.md`, seções 15 e 17). O painel da tarefa que abre pelo **Cronograma não tem conversa** (aquela tela não
 conhece quem está logado); o do quadro de Tarefas tem.
 
@@ -1392,6 +1392,22 @@ conhece quem está logado); o do quadro de Tarefas tem.
   `%APPDATA%\Verao\emojis-recentes.txt`: é da máquina, não do escritório. `ConversaViewModel.RecentesDoAplicativo` só é
   definido pelo aplicativo (`App.AbrirJanelaPrincipalAsync`); as provas não o definem e nada vai ao disco. O limite de 4000
   caracteres conta unidades UTF-16 (um emoji conta 2): é mais rígido que o do servidor (pontos de código), então nunca estoura lá.
+- **O computador guarda só 90 dias de conversa** (`Espelho.JanelaDasMensagens`). Mensagem é o dado que mais cresce e todo
+  computador tem cópia de tudo. Três peças, e as três precisam existir juntas: (1) **`BaixarTudoAsync` pede
+  `mensagem` com `criada_em=gte.<hoje - 90 dias>`** (as demais tabelas descem inteiras; `leitura_conversa` também); (2) **a poda**
+  (`PodarMensagens`), uma vez por execução, no primeiro `AtualizarAsync`, tira o que ficou mais velho que a janela
+  (conta por DIA com um dia de folga, por causa dos fusos) e **nunca toca no que ainda está na fila de envio**; (3) **"Ver
+  mensagens mais antigas"** mostra as que já estão aqui e, quando acabam, `Espelho.BaixarMensagensAntigasAsync` busca 150
+  no servidor (só daquela conversa, `criada_em=lt.<a mais antiga daqui, com microssegundos>`). O que veio assim fica até a
+  próxima abertura do aplicativo, quando a poda o tira. O botão só some quando o servidor devolve menos de uma página
+  (`_historicoAcabou`); sem rede ele avisa e continua lá.
+  **Quem grava no banco local com os gatilhos desligados usa `_gravacaoLocal`** (`lock`): o sinalizador `baixando` é um
+  só no banco, e dois blocos ao mesmo tempo (a volta do sincronismo e a busca de antigas) deixariam o primeiro a acabar
+  religar os gatilhos no meio do segundo, e as mensagens velhas entrariam na fila de envio como se a pessoa as tivesse
+  escrito. **Não ponha `await` dentro desse `lock`.** `ConversaViewModel.BuscadorDeAntigas` é estático e o aplicativo o define
+  ao abrir o escritório; nulo (as provas) = sem botão de buscar. Consequência que não se enxerga: quem passa mais de 90 dias
+  sem abrir o aplicativo só vê como "não lida" o que veio nos últimos 90 dias. Prova: `dotnet run -c Release -- janela-mensagens`
+  (servidor simulado; o pedido real ao PostgREST não foi exercido contra o Supabase, só a forma dele).
 - **Lista limitada a 150 mensagens** na tela, com "Ver mensagens mais antigas": a lista não é virtualizada (altura variável).
 - Lições do servidor aplicadas: chave primária própria nas duas tabelas (a composta derrubou a entrada no 56) e
   `instalar_conferencia_de_pais()` (a mensagem não aponta para projeto de outro escritório).

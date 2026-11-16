@@ -67,6 +67,9 @@ public sealed partial class ConversaViewModel : ViewModelBase
     private readonly Guid _eu;
     private readonly Conversa _conversa;
     private int _limite = Pagina;
+
+    /// <summary>O servidor já disse que não há nada mais velho que isto (a pergunta não se repete).</summary>
+    private bool _historicoAcabou;
     private List<PessoaMencionavel> _pessoas = [];
 
     /// <summary>
@@ -74,6 +77,13 @@ public sealed partial class ConversaViewModel : ViewModelBase
     /// vez; nas provas fica nulo e nada é gravado em disco.
     /// </summary>
     public static EmojisRecentes? RecentesDoAplicativo { get; set; }
+
+    /// <summary>
+    /// Quem sabe buscar no servidor as mensagens mais velhas que um instante (o espelho guarda só os últimos 90 dias).
+    /// Devolve quantas o servidor mandou. O aplicativo o define ao abrir o escritório; nas provas é um de mentira, e
+    /// nulo quer dizer "tudo o que existe já está aqui" (sem botão de buscar).
+    /// </summary>
+    public static Func<Conversa, DateTimeOffset, Task<int>>? BuscadorDeAntigas { get; set; }
 
     public ConversaViewModel(Repositorio repo, Guid usuarioId, Conversa conversa, string titulo, string subtitulo)
     {
@@ -151,7 +161,7 @@ public sealed partial class ConversaViewModel : ViewModelBase
     public void Carregar()
     {
         var todas = _repo.ListarMensagens(_conversa);
-        TemMaisAntigas = todas.Count > _limite;
+        TemMaisAntigas = todas.Count > _limite || (BuscadorDeAntigas is not null && !_historicoAcabou && todas.Count > 0);
         var janela = todas.Count > _limite ? todas.Skip(todas.Count - _limite).ToList() : todas;
 
         // Sai o que sumiu (o servidor levou por cascata um projeto ou tarefa apagados).
@@ -161,6 +171,11 @@ public sealed partial class ConversaViewModel : ViewModelBase
 
         var existentes = Itens.ToDictionary(i => i.Id);
         var chegouNova = false;
+
+        // As mais velhas que a primeira que já está na tela (ao mostrar mais) entram no começo, UMA DEPOIS DA OUTRA: se
+        // cada uma fosse para a posição 0, a segunda passaria na frente da primeira e a lista ficaria de trás para frente.
+        var primeira = Itens.Count > 0 ? Itens[0].Mensagem.CriadaEm : (DateTimeOffset?)null;
+        var noComeco = 0;
         foreach (var m in janela)
         {
             if (existentes.TryGetValue(m.Id, out var item))
@@ -170,8 +185,7 @@ public sealed partial class ConversaViewModel : ViewModelBase
             }
 
             var novo = new MensagemItem(m, _eu);
-            // Mais antigas (ao mostrar mais) entram no começo; as demais, no fim, na ordem.
-            if (Itens.Count > 0 && m.CriadaEm < Itens[0].Mensagem.CriadaEm) Itens.Insert(0, novo);
+            if (primeira is { } p && m.CriadaEm < p) Itens.Insert(noComeco++, novo);
             else { Itens.Add(novo); chegouNova = true; }
         }
 
@@ -188,9 +202,39 @@ public sealed partial class ConversaViewModel : ViewModelBase
         if (chegouNova) ChegouMensagem?.Invoke();
     }
 
+    private bool _buscando;
+
+    /// <summary>
+    /// Mostra mais mensagens velhas. Primeiro as que já estão aqui; quando acabam, busca no servidor (o espelho guarda só
+    /// os últimos 90 dias). Sem internet ou com erro do servidor, avisa e não muda nada.
+    /// </summary>
     [RelayCommand]
-    private void MostrarMaisAntigas()
+    private async Task MostrarMaisAntigas()
     {
+        Recado = "";
+        var todas = _repo.ListarMensagens(_conversa);
+
+        if (todas.Count <= _limite && BuscadorDeAntigas is { } buscar && !_historicoAcabou && !_buscando && todas.Count > 0)
+        {
+            _buscando = true;
+            try
+            {
+                var vieram = await buscar(_conversa, todas[0].CriadaEm);
+                if (vieram < Pagina) _historicoAcabou = true;
+                if (vieram == 0) Recado = "Não há mensagens mais antigas.";
+            }
+            catch (Exception ex_)
+            {
+                Verao.Data.Registro.Erro("Conversa", ex_);
+                Recado = "Não deu para buscar as mensagens antigas agora. Confira a conexão e tente de novo.";
+                return;
+            }
+            finally
+            {
+                _buscando = false;
+            }
+        }
+
         _limite += Pagina;
         Carregar();
     }

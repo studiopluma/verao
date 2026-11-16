@@ -816,6 +816,13 @@ if (args.Contains("conversa-tela"))
     return;
 }
 
+if (args.Contains("janela-mensagens"))
+{
+    // A janela de 90 dias das mensagens: o que desce, o que fica no servidor, buscar sob demanda e podar (ver TesteJanelaMensagens.cs).
+    Environment.ExitCode = await TesteJanelaMensagens.RodarAsync() ? 0 : 1;
+    return;
+}
+
 if (args.Contains("conversas"))
 {
     // Chat da equipe e comentários: menções, escrever, editar, apagar, não lidas e marcador (ver TesteConversas.cs).

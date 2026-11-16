@@ -163,6 +163,11 @@ public partial class App : Application
         await _abertura!.PrepararEscritorioAsync();
         passos?.ComecarEtapa(2);
 
+        // O espelho guarda só os últimos 90 dias de conversa; o resto o servidor entrega quando a pessoa pede.
+        // Lê o espelho na hora da chamada: ao trocar de escritório a janela é refeita e o espelho muda.
+        ConversaViewModel.BuscadorDeAntigas = (conversa, antes) =>
+            _abertura?.Espelho is { } espelho ? espelho.BaixarMensagensAntigasAsync(conversa, antes) : Task.FromResult(0);
+
         var modelo = new MainViewModel(_abertura.Repositorio!, _abertura.Sessao,
                                        aoSair: () => Reiniciar(desktop), espelho: _abertura.Espelho,
                                        aoTrocarDeEscritorio: () => Reiniciar(desktop, manterLogin: true));

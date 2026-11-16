@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
+using Verao.Core.Modelos;
 
 namespace Verao.Data.Servidor;
 
@@ -580,7 +581,12 @@ public sealed class Espelho(Banco banco, Sessao sessao)
 
         foreach (var tabela in Ordem)
         {
-            var linhas = await sessao.ObterAsync<JsonArray>($"/{tabela}?select=*", ct);
+            // Conversa é o dado que mais cresce: só os últimos 90 dias descem. O resto fica no servidor e vem sob
+            // demanda (BaixarMensagensAntigasAsync). O marcador de leitura (leitura_conversa) é pequeno e desce inteiro.
+            var caminho = tabela == "mensagem"
+                ? $"/{tabela}?select=*&criada_em=gte.{Momento(CorteDasMensagens())}"
+                : $"/{tabela}?select=*";
+            var linhas = await sessao.ObterAsync<JsonArray>(caminho, ct);
             baixado[tabela] = linhas ?? [];
         }
 
@@ -596,28 +602,130 @@ public sealed class Espelho(Banco banco, Sessao sessao)
         }
         catch { /* melhor seguir a sincronizar do que travar por causa do backup */ }
 
-        using var con = banco.Abrir();
-        EsquemaEspelho.Baixando(con, true);
-
-        try
+        lock (_gravacaoLocal)
         {
-            using var tx = con.BeginTransaction();
+            using var con = banco.Abrir();
+            EsquemaEspelho.Baixando(con, true);
 
-            foreach (var tabela in Ordem.Reverse())
-                Executar(con, tx, $"delete from {tabela};");
+            try
+            {
+                using var tx = con.BeginTransaction();
 
-            foreach (var tabela in Ordem)
-                foreach (var linha in baixado[tabela].OfType<JsonObject>())
-                    Inserir(con, tx, tabela, linha);
+                foreach (var tabela in Ordem.Reverse())
+                    Executar(con, tx, $"delete from {tabela};");
 
-            Executar(con, tx, "delete from pendente;");
-            GravarMarco(con, tx, inicio ?? sessao.HoraDoServidor);
-            tx.Commit();
+                foreach (var tabela in Ordem)
+                    foreach (var linha in baixado[tabela].OfType<JsonObject>())
+                        Inserir(con, tx, tabela, linha);
+
+                Executar(con, tx, "delete from pendente;");
+                GravarMarco(con, tx, inicio ?? sessao.HoraDoServidor);
+                tx.Commit();
+            }
+            finally
+            {
+                EsquemaEspelho.Baixando(con, false);
+            }
         }
-        finally
+
+        // Acabou de baixar só a janela: não há o que podar nesta execução.
+        _podouMensagens = true;
+    }
+
+    // ------------------------------------------------- a janela das mensagens (90 dias)
+
+    /// <summary>
+    /// Quanto tempo de conversa cada computador guarda. Todo computador tem uma cópia local de tudo, e mensagem é o dado
+    /// que mais cresce; o que é mais velho fica só no servidor e vem quando a pessoa pede ("Ver mensagens mais antigas").
+    /// </summary>
+    public static readonly TimeSpan JanelaDasMensagens = TimeSpan.FromDays(90);
+
+    /// <summary>O relógio que conta a janela. Só as provas o trocam.</summary>
+    public Func<DateTimeOffset> Relogio { get; set; } = () => DateTimeOffset.UtcNow;
+
+    /// <summary>
+    /// Grava no banco local com os gatilhos desligados (<see cref="EsquemaEspelho.Baixando"/>). O sinalizador é UM só
+    /// no banco: dois blocos que o ligam ao mesmo tempo deixariam o primeiro a terminar desligar o segundo no meio, e o
+    /// que ele gravasse entraria na fila de envio como se fosse alteração da pessoa. Esta trava os põe em fila.
+    /// </summary>
+    private readonly object _gravacaoLocal = new();
+
+    private bool _podouMensagens;
+
+    private DateTimeOffset CorteDasMensagens() => Relogio() - JanelaDasMensagens;
+
+    /// <summary>
+    /// Tira daqui as mensagens de antes da janela (o que a pessoa foi buscar sob demanda numa execução anterior, ou o
+    /// que já tinha antes desta regra existir). Nunca tira o que ainda está na fila de envio. A conta é por DIA, com um
+    /// dia de folga: o mesmo instante aparece escrito com o fuso daqui ou em UTC, e errar por algumas horas para mais
+    /// aqui não custa nada, enquanto apagar uma mensagem a menos seria só deixá-la para a próxima.
+    /// </summary>
+    private void PodarMensagens(SqliteConnection con, SqliteTransaction tx, HashSet<(string, string)> naFila)
+    {
+        var dia = CorteDasMensagens().UtcDateTime.AddDays(-1).ToString("yyyy-MM-dd");
+
+        var velhas = new List<string>();
+        using (var cmd = con.CreateCommand())
         {
-            EsquemaEspelho.Baixando(con, false);
+            cmd.Transaction = tx;
+            cmd.CommandText = "select id from mensagem where substr(criada_em, 1, 10) < $d;";
+            cmd.Parameters.AddWithValue("$d", dia);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) velhas.Add(r.GetString(0));
         }
+
+        foreach (var id in velhas)
+            if (!naFila.Contains(("mensagem", id.ToUpperInvariant())))
+                Apagar(con, tx, "mensagem", id);
+    }
+
+    /// <summary>
+    /// Busca no servidor mensagens de UMA conversa mais velhas que <paramref name="antesDe"/> e as põe aqui. Devolve
+    /// quantas o servidor mandou: menos que <paramref name="quantidade"/> quer dizer que o histórico acabou. Elas ficam
+    /// até a próxima abertura do aplicativo, quando a poda as tira de novo.
+    /// </summary>
+    public async Task<int> BaixarMensagensAntigasAsync(Conversa conversa, DateTimeOffset antesDe, int quantidade = 150,
+                                                       CancellationToken ct = default)
+    {
+        var filtro = conversa.Escopo switch
+        {
+            EscopoDaConversa.Projeto when conversa.AlvoId is { } p => $"&escopo=eq.projeto&projeto_id=eq.{p:D}",
+            EscopoDaConversa.Tarefa when conversa.AlvoId is { } t => $"&escopo=eq.tarefa&tarefa_id=eq.{t:D}",
+            EscopoDaConversa.Geral => "&escopo=eq.geral",
+            _ => null,
+        };
+        if (filtro is null) return 0;
+
+        // Microssegundos, não milissegundos: o servidor guarda a hora com seis casas, e cortar para três deixaria
+        // escapar a mensagem que caísse entre a mais antiga daqui e o milissegundo arredondado dela.
+        var limite = Uri.EscapeDataString(antesDe.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'"));
+        var linhas = await sessao.ObterAsync<JsonArray>(
+            $"/mensagem?select=*{filtro}&criada_em=lt.{limite}&order=criada_em.desc&limit={quantidade}", ct) ?? [];
+
+        lock (_gravacaoLocal)
+        {
+            using var con = banco.Abrir();
+            var naFila = IdsPendentes(con);
+
+            EsquemaEspelho.Baixando(con, true);
+            try
+            {
+                using var tx = con.BeginTransaction();
+                foreach (var linha in linhas.OfType<JsonObject>())
+                {
+                    var id = linha["id"]?.GetValue<string>()?.ToUpperInvariant();
+                    if (id is null || naFila.Contains(("mensagem", id))) continue;
+                    Inserir(con, tx, "mensagem", linha);
+                }
+                tx.Commit();
+            }
+            finally
+            {
+                EsquemaEspelho.Baixando(con, false);
+            }
+        }
+
+        return linhas.Count;
     }
 
     /// <summary>O que aconteceu num ciclo de sincronismo.</summary>
@@ -681,62 +789,71 @@ public sealed class Espelho(Banco banco, Sessao sessao)
         // leitura acima falhou, o seguro continua vencido na próxima volta.
         if (plano.Completa) _ultimaPassadaCompleta = Environment.TickCount64;
 
-        using var con = banco.Abrir();
-
-        // O que ainda não subiu é intocável. Se a gravação desta máquina falhou
-        // e ficou na fila, deixar o servidor sobrescrever apagaria o trabalho
-        // de quem está na frente da tela.
-        var naFila = IdsPendentes(con);
-
-        EsquemaEspelho.Baixando(con, true);
-        var baixados = 0;
-        var removidos = 0;
-
-        try
+        // Baixar (acima) pode demorar; a gravação local, não. Só ela fica sob a trava (e sem await dentro).
+        lock (_gravacaoLocal)
         {
-            using var tx = con.BeginTransaction();
+            using var con = banco.Abrir();
 
-            foreach (var tabela in Ordem)
-                foreach (var linha in baixado[tabela].OfType<JsonObject>())
-                {
-                    var id = linha["id"]?.GetValue<string>()?.ToUpperInvariant();
-                    if (id is null || naFila.Contains((tabela, id)))
-                        continue;
+            // O que ainda não subiu é intocável. Se a gravação desta máquina falhou
+            // e ficou na fila, deixar o servidor sobrescrever apagaria o trabalho
+            // de quem está na frente da tela.
+            var naFila = IdsPendentes(con);
 
-                    // A leitura pede um instante a mais do que precisaria, de
-                    // propósito, para não deixar buraco entre dois ciclos. O
-                    // preço é a linha da borda voltar sempre. Comparar a marca
-                    // de tempo separa o que de fato mudou do que só reapareceu
-                    // — senão a tela se refaria a cada minuto, sem motivo.
-                    var mudou = MarcaLocal(con, tx, tabela, id)
-                             != linha["atualizado_em"]?.GetValue<string>();
+            EsquemaEspelho.Baixando(con, true);
+            var baixados = 0;
+            var removidos = 0;
 
-                    Inserir(con, tx, tabela, linha);
-                    if (mudou) baixados++;
-                }
+            try
+            {
+                using var tx = con.BeginTransaction();
 
-            // Remoções na ordem inversa: o item de checklist sai antes da
-            // tarefa, senão a chave estrangeira do banco local recusa.
-            foreach (var tabela in Ordem.Reverse())
-                foreach (var item in apagadas.OfType<JsonObject>())
-                {
-                    if (item["tabela"]?.GetValue<string>() != tabela) continue;
+                foreach (var tabela in Ordem)
+                    foreach (var linha in baixado[tabela].OfType<JsonObject>())
+                    {
+                        var id = linha["id"]?.GetValue<string>()?.ToUpperInvariant();
+                        if (id is null || naFila.Contains((tabela, id)))
+                            continue;
 
-                    var id = item["linha_id"]?.GetValue<string>()?.ToUpperInvariant();
-                    if (id is null || naFila.Contains((tabela, id))) continue;
+                        // A leitura pede um instante a mais do que precisaria, de
+                        // propósito, para não deixar buraco entre dois ciclos. O
+                        // preço é a linha da borda voltar sempre. Comparar a marca
+                        // de tempo separa o que de fato mudou do que só reapareceu
+                        // — senão a tela se refaria a cada minuto, sem motivo.
+                        var mudou = MarcaLocal(con, tx, tabela, id)
+                                 != linha["atualizado_em"]?.GetValue<string>();
 
-                    removidos += Apagar(con, tx, tabela, id);
-                }
+                        Inserir(con, tx, tabela, linha);
+                        if (mudou) baixados++;
+                    }
 
-            GravarMarco(con, tx, inicio ?? sessao.HoraDoServidor);
-            tx.Commit();
+                // Remoções na ordem inversa: o item de checklist sai antes da
+                // tarefa, senão a chave estrangeira do banco local recusa.
+                foreach (var tabela in Ordem.Reverse())
+                    foreach (var item in apagadas.OfType<JsonObject>())
+                    {
+                        if (item["tabela"]?.GetValue<string>() != tabela) continue;
+
+                        var id = item["linha_id"]?.GetValue<string>()?.ToUpperInvariant();
+                        if (id is null || naFila.Contains((tabela, id))) continue;
+
+                        removidos += Apagar(con, tx, tabela, id);
+                    }
+
+                // Uma vez por execução, depois de tudo: tira o que ficou velho demais (não conta como "mudou algo").
+                if (!_podouMensagens)
+                    PodarMensagens(con, tx, naFila);
+
+                GravarMarco(con, tx, inicio ?? sessao.HoraDoServidor);
+                tx.Commit();
+                _podouMensagens = true;
+            }
+            finally
+            {
+                EsquemaEspelho.Baixando(con, false);
+            }
+
+            return new Resultado(enviados, baixados, removidos, _recusadas.Count);
         }
-        finally
-        {
-            EsquemaEspelho.Baixando(con, false);
-        }
-
-        return new Resultado(enviados, baixados, removidos, _recusadas.Count);
     }
 
     // ----------------------------------------------- uma pergunta, não vinte e seis
