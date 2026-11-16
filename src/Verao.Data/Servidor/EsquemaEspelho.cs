@@ -34,6 +34,7 @@ public static class EsquemaEspelho
         "sugestao", "sugestao_voto",
         "solicitacao_tempo",
         "reuniao", "acompanhamento_projeto",
+        "mensagem", "leitura_conversa",
         "projeto_fase"
     ];
 
@@ -349,6 +350,28 @@ public static class EsquemaEspelho
                 propostas_enviadas integer not null default 0,
                 propostas_contratadas integer not null default 0
             );
+
+            -- Conversas (servidor/58_conversas.sql). NUNCA se apaga linha daqui: apagar marca "apagada".
+            create table if not exists mensagem (
+                id text collate nocase primary key,
+                escopo text not null default 'geral',
+                projeto_id text collate nocase, tarefa_id text collate nocase,
+                autor_id text collate nocase,
+                texto text not null default '', mencoes text not null default '',
+                apagada integer not null default 0,
+                criada_em text not null default '', editada_em text
+            );
+
+            create index if not exists ix_mensagem_conversa on mensagem(escopo, projeto_id, tarefa_id);
+
+            create table if not exists leitura_conversa (
+                id text collate nocase primary key,
+                usuario_id text collate nocase not null default '',
+                conversa text not null default '',
+                lida_ate text not null default ''
+            );
+
+            create unique index if not exists ix_leitura_conversa_unica on leitura_conversa(usuario_id, conversa);
 
             create unique index if not exists ix_sugestao_voto_unico on sugestao_voto(sugestao_id, usuario_id);
             create index if not exists ix_sugestao_voto_sugestao on sugestao_voto(sugestao_id);

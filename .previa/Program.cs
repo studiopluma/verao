@@ -800,6 +800,13 @@ if (args.Contains("documentos-reais"))
     return;
 }
 
+if (args.Contains("conversas"))
+{
+    // Chat da equipe e comentários: menções, escrever, editar, apagar, não lidas e marcador (ver TesteConversas.cs).
+    Environment.ExitCode = TesteConversas.Rodar() ? 0 : 1;
+    return;
+}
+
 if (args.Contains("multi-escritorio"))
 {
     // Uma conta em mais de um escritório: escolha, aviso em todo pedido, trocar, criar outro (ver TesteMultiEscritorio.cs).

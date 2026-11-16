@@ -324,6 +324,22 @@ public sealed class Espelho(Banco banco, Sessao sessao)
             new("atualizado_em", Tipo.Texto)
         ],
 
+        // Conversas (servidor/58_conversas.sql): chat geral, comentários de projeto e de tarefa; e até onde
+        // CADA pessoa leu cada conversa (o marcador de leitura é só dela).
+        ["mensagem"] =
+        [
+            new("id", Tipo.Identificador), new("escopo", Tipo.Texto),
+            new("projeto_id", Tipo.Identificador), new("tarefa_id", Tipo.Identificador),
+            new("autor_id", Tipo.Identificador), new("texto", Tipo.Texto), new("mencoes", Tipo.Texto),
+            new("apagada", Tipo.Booleano), new("criada_em", Tipo.Texto), new("editada_em", Tipo.Texto),
+            new("atualizado_em", Tipo.Texto)
+        ],
+        ["leitura_conversa"] =
+        [
+            new("id", Tipo.Identificador), new("usuario_id", Tipo.Identificador),
+            new("conversa", Tipo.Texto), new("lida_ate", Tipo.Texto), new("atualizado_em", Tipo.Texto)
+        ],
+
         // Categorias dos lançamentos: o gráfico de pizza da tela separa as
         // saídas por elas.
         ["categoria_lancamento"] =
@@ -385,6 +401,9 @@ public sealed class Espelho(Banco banco, Sessao sessao)
 
         // Reuniões e propostas depois do projeto a que pertencem.
         "reuniao", "acompanhamento_projeto",
+
+        // As conversas depois do projeto e da tarefa a que podem estar presas.
+        "mensagem", "leitura_conversa",
 
         // A fase contratada depois do projeto e da fase.
         "projeto_fase"
