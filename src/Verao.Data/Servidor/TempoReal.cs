@@ -53,6 +53,52 @@ public sealed class TempoReal(ConfigServidor config, Sessao sessao) : IDisposabl
 
     private const string Canal = "realtime:gea";
 
+    /// <summary>
+    /// O canal PRÓPRIO do escritório (servidor/59): o servidor transmite nele quando uma mensagem nasce ou muda, e só quem
+    /// participa do escritório consegue ouvir. Existe porque o aviso do canal de cima (postgres_changes) passa pelas regras de
+    /// acesso, que decidem o escritório pelo cabeçalho X-Empresa — e o Realtime não tem cabeçalho, então quem está em DOIS ou
+    /// mais escritórios não recebia aviso nenhum. Neste canal nada depende de cabeçalho.
+    /// </summary>
+    public static string CanalDoEscritorio(Guid empresa) => $"realtime:empresa:{empresa:D}";
+
+    /// <summary>A mensagem que entra no canal privado do escritório (a regra de quem pode ouvir mora no servidor).</summary>
+    public static JsonObject EntradaDoCanalDoEscritorio(Guid empresa, string token, string referencia) => new()
+    {
+        ["topic"] = CanalDoEscritorio(empresa),
+        ["event"] = "phx_join",
+        ["ref"] = referencia,
+        ["payload"] = new JsonObject
+        {
+            ["config"] = new JsonObject
+            {
+                ["private"] = true,
+                ["broadcast"] = new JsonObject { ["self"] = false, ["ack"] = false },
+                ["presence"] = new JsonObject { ["key"] = "" },
+                ["postgres_changes"] = new JsonArray()
+            },
+            ["access_token"] = token
+        }
+    };
+
+    /// <summary>
+    /// De qual tabela é o aviso que chegou, venha ele do canal de cima (postgres_changes) ou do canal do escritório
+    /// (broadcast). Nulo para tudo o que não é aviso (resposta de entrada, batida de vida...).
+    /// </summary>
+    public static string? TabelaDoAviso(string texto)
+    {
+        JsonObject? m;
+        try { m = JsonNode.Parse(texto)?.AsObject(); }
+        catch (JsonException) { return null; }
+
+        return m?["event"]?.GetValue<string>() switch
+        {
+            "postgres_changes" => m["payload"]?["data"]?["table"]?.GetValue<string>(),
+            "broadcast" when m["payload"]?["event"]?.GetValue<string>() == "mudou"
+                => m["payload"]?["payload"]?["tabela"]?.GetValue<string>(),
+            _ => null,
+        };
+    }
+
     public void Comecar()
     {
         if (_parada is not null) return;
@@ -159,6 +205,11 @@ public sealed class TempoReal(ConfigServidor config, Sessao sessao) : IDisposabl
         };
 
         await EnviarAsync(soquete, entrada, ct);
+
+        // Além do canal de cima, o do escritório em que se está trabalhando. Se o servidor ainda não tem o SQL 59, a entrada
+        // é recusada em silêncio e o canal de cima continua valendo (para quem tem um escritório só, nada se perde).
+        if (sessao.EmpresaId is { } empresa)
+            await EnviarAsync(soquete, EntradaDoCanalDoEscritorio(empresa, token, (++_referencia).ToString()), ct);
     }
 
     /// <summary>
@@ -182,13 +233,19 @@ public sealed class TempoReal(ConfigServidor config, Sessao sessao) : IDisposabl
             }, ct);
 
             if (await sessao.TokenValidoAsync(ct) is { } novo)
-                await EnviarAsync(soquete, new JsonObject
-                {
-                    ["topic"] = Canal,
-                    ["event"] = "access_token",
-                    ["ref"] = (++_referencia).ToString(),
-                    ["payload"] = new JsonObject { ["access_token"] = novo }
-                }, ct);
+            {
+                var canais = new List<string> { Canal };
+                if (sessao.EmpresaId is { } empresa) canais.Add(CanalDoEscritorio(empresa));
+
+                foreach (var canal in canais)
+                    await EnviarAsync(soquete, new JsonObject
+                    {
+                        ["topic"] = canal,
+                        ["event"] = "access_token",
+                        ["ref"] = (++_referencia).ToString(),
+                        ["payload"] = new JsonObject { ["access_token"] = novo }
+                    }, ct);
+            }
         }
     }
 
@@ -235,10 +292,7 @@ public sealed class TempoReal(ConfigServidor config, Sessao sessao) : IDisposabl
             return;
         }
 
-        if (evento != "postgres_changes") return;
-
-        var tabela = m["payload"]?["data"]?["table"]?.GetValue<string>();
-        if (tabela is not null) Mudou?.Invoke(tabela);
+        if (TabelaDoAviso(texto) is { } tabela) Mudou?.Invoke(tabela);
     }
 
     private static Task EnviarAsync(ClientWebSocket soquete, JsonObject mensagem,

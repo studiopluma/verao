@@ -289,10 +289,17 @@ regras de acesso, e é por isso que as dezenas de `empresa_id = empresa_do_usuar
   cada escritório tem o próprio `membro` da pessoa, com o nome que ela escolheu ali.
 - **Arquivos do Briefing (Storage)** passaram a conferir "participa do escritório dono da pasta", e não "é o ativo": o
   Storage não repassa cabeçalhos próprios de forma confiável.
-- **Limitação conhecida: o aviso em tempo real (Realtime) não recebe o cabeçalho.** Quem participa de 2 ou mais
-  escritórios não recebe o aviso imediato. **Mitigação (16/11/2026): para essas contas a volta de segurança cai de 5 min para
-  30 s** (`Abertura.EsperaDoCiclo`; cada volta é uma pergunta leve, `tabelas_com_mudanca`). Quem tem um só não perde nada. Se 30 s
-  incomodar, o caminho é um canal por escritório com aviso por `realtime.send`.
+- **O aviso em tempo real (postgres_changes) NÃO recebe o cabeçalho**, então quem participa de 2 ou mais escritórios não recebia
+  aviso nenhum (o Realtime decide pelas regras de acesso, e elas decidem o escritório pelo cabeçalho). **Para a CONVERSA isso foi
+  resolvido em 17/11/2026 (`servidor/59_aviso_por_escritorio.sql`)**: um gatilho em `mensagem` transmite (`realtime.send`) num canal
+  de transmissão PRIVADO por escritório, `empresa:<id>`, e uma política em `realtime.messages` só deixa OUVIR quem participa do
+  escritório. O aplicativo entra no canal do escritório ativo (`TempoReal.EntradaDoCanalDoEscritorio`, além do canal de cima) e
+  entende os dois tipos de aviso (`TempoReal.TabelaDoAviso`). O gatilho engole qualquer erro: **gravar a mensagem nunca depende de
+  transmitir**. O servidor foi provado (transmite; participante ouve; quem não participa NÃO ouve, nem escritório alheio) numa
+  transação desfeita; **o websocket de ponta a ponta com login real NÃO foi provado** (precisa de duas contas de verdade).
+  **As OUTRAS tabelas ainda não têm canal por escritório**: para quem está em vários escritórios elas seguem na volta de segurança,
+  que para essas contas é de 30 s (`Abertura.EsperaDoCiclo`; cada volta é uma pergunta leve, `tabelas_com_mudanca`). Dá para
+  estender o gatilho `avisar_escritorio()` a qualquer tabela com `empresa_id` (uma linha de `create trigger`).
 - **Toda tabela que precisa chegar na hora entra na lista de `TempoReal.Tabelas`** (e na publicação `supabase_realtime` do
   servidor). A conversa (`mensagem`) ficou FORA dela até 16/11/2026, e o chat só andava na volta de 5 min; a prova
   `-- multi-escritorio` 10a confere. Tabela que não está na lista só atualiza na volta de segurança ou ao abrir a tela.

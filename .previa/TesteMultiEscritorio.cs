@@ -284,6 +284,24 @@ public static class TesteMultiEscritorio
                 Verao.App.Abertura.EsperaDoCiclo(false, 1, cinco) == TimeSpan.FromSeconds(20) && Verao.App.Abertura.EsperaDoCiclo(false, 3, cinco) == TimeSpan.FromSeconds(20));
             Confere("10e um intervalo de prova mais curto que 30 s nunca é alongado",
                 Verao.App.Abertura.EsperaDoCiclo(true, 2, TimeSpan.FromSeconds(2)) == TimeSpan.FromSeconds(2));
+
+            // O canal PRÓPRIO do escritório (servidor/59): é ele que faz a conversa chegar na hora para quem está em vários.
+            var empresaId = Guid.Parse(E2);
+            Confere("10f o canal do escritório tem o nome que o servidor transmite (empresa:<id>, com o prefixo do Realtime)",
+                TempoReal.CanalDoEscritorio(empresaId) == $"realtime:empresa:{E2}");
+            var entradaDoCanal = TempoReal.EntradaDoCanalDoEscritorio(empresaId, "token-de-teste", "7");
+            Confere("10g a entrada no canal pede canal PRIVADO (é o que faz o servidor conferir a participação) e leva a credencial",
+                entradaDoCanal["event"]!.GetValue<string>() == "phx_join" && entradaDoCanal["topic"]!.GetValue<string>() == $"realtime:empresa:{E2}"
+                && entradaDoCanal["payload"]!["config"]!["private"]!.GetValue<bool>() && entradaDoCanal["payload"]!["access_token"]!.GetValue<string>() == "token-de-teste"
+                && entradaDoCanal["ref"]!.GetValue<string>() == "7");
+            Confere("10h o aviso do canal de CIMA (postgres_changes) continua entendido",
+                TempoReal.TabelaDoAviso("{\"event\":\"postgres_changes\",\"topic\":\"realtime:gea\",\"payload\":{\"data\":{\"table\":\"tarefa\",\"type\":\"INSERT\"},\"ids\":[1]},\"ref\":null}") == "tarefa");
+            Confere("10i o aviso do canal do ESCRITÓRIO (broadcast 'mudou') também: é de onde vem a mensagem para quem está em vários",
+                TempoReal.TabelaDoAviso($"{{\"event\":\"broadcast\",\"topic\":\"realtime:empresa:{E2}\",\"payload\":{{\"event\":\"mudou\",\"type\":\"broadcast\",\"payload\":{{\"tabela\":\"mensagem\",\"operacao\":\"INSERT\"}}}},\"ref\":null}}") == "mensagem");
+            Confere("10j o que não é aviso não vira aviso (resposta de entrada, batida de vida, broadcast de outro nome, lixo)",
+                TempoReal.TabelaDoAviso("{\"event\":\"phx_reply\",\"topic\":\"realtime:gea\",\"payload\":{\"status\":\"ok\"},\"ref\":\"1\"}") is null
+                && TempoReal.TabelaDoAviso("{\"event\":\"broadcast\",\"payload\":{\"event\":\"outra-coisa\",\"payload\":{\"tabela\":\"x\"}}}") is null
+                && TempoReal.TabelaDoAviso("isto nao e json") is null && TempoReal.TabelaDoAviso("{}") is null);
         }
 
         // ---- 7. servidor sem o SQL 56: continua funcionando como antes
