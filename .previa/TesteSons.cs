@@ -81,8 +81,8 @@ public static class TesteSons
                     $"{canais} canal(is), {bits} bits, pico {pico}");
         }
         Confere("2c a licença da Kenney segue com os sons", File.Exists(Path.Combine(pasta, "LICENCA-Kenney.txt")));
-        Confere("2d são 11 arquivos diferentes para as 12 ações (concluir tarefa e concluir tutorial dividem um)",
-                Enum.GetValues<Som>().Select(Sons.NomeDoArquivo).Distinct().Count() == 11);
+        Confere("2d são 10 arquivos diferentes para as 11 ações (concluir tarefa e concluir tutorial dividem um)",
+                Enum.GetValues<Som>().Count() == 11 && Enum.GetValues<Som>().Select(Sons.NomeDoArquivo).Distinct().Count() == 10);
 
         // ----------------------------------------------------------- o volume
         {
