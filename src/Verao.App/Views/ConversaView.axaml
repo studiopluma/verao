@@ -56,8 +56,7 @@
                          MinHeight="44" MaxHeight="130"
                          PlaceholderText="Escreva uma mensagem. Enter envia, Shift+Enter pula linha, @ menciona alguém."
                          Text="{Binding Rascunho, Mode=TwoWay}"
-                         IsEnabled="{Binding PodeEscrever}"
-                         KeyDown="Caixa_KeyDown" />
+                         IsEnabled="{Binding PodeEscrever}" />
 
                 <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
                     <Button x:Name="BotaoMencionar" Grid.Column="0" Classes="secundario" Content="@  Mencionar"

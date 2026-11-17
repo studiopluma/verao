@@ -46,6 +46,10 @@ public partial class ConversaView : UserControl
     {
         InitializeComponent();
 
+        // Em TÚNEL (antes da caixa), e não pelo KeyDown do XAML: uma caixa de várias linhas trata o Enter por conta própria e o
+        // marca como tratado, então o KeyDown do XAML (que vem depois) nunca via a tecla — o Enter só pulava a linha.
+        Caixa.AddHandler(KeyDownEvent, Caixa_KeyDown, RoutingStrategies.Tunnel);
+
         // O DataContext chega depois da construção (e pode ser trocado).
         DataContextChanged += (_, _) =>
         {

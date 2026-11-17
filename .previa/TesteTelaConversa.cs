@@ -451,6 +451,41 @@ public static class TesteTelaConversa
             PreferenciasDeAvisos.UsarArquivo(Path.Combine(Path.GetTempPath(), $"verao-avisos-{Guid.NewGuid():N}.txt"));
         }
 
+        // ---------------------------------------------------------------- 7. a caixa de mensagem: Enter envia, Shift+Enter pula a linha
+        // Apertando a tecla NA TELA: os outros casos chamavam o comando de enviar direto e nunca viram o Enter virar quebra de linha.
+        {
+            var repo7 = new Repositorio(NovoBanco(arquivos));
+            var vm7 = new ConversaViewModel(repo7, Eu, Conversa.Geral, "Conversa da equipe", "Todo o escritório lê.");
+            var j7 = new Window { Width = 900, Height = 620, Content = new ConversaView { DataContext = vm7 } };
+            j7.Show();
+            Dispatcher.UIThread.RunJobs();
+            var caixa7 = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(j7).OfType<TextBox>().First(t => t.Name == "Caixa");
+            var nova = ((char)10).ToString();
+
+            caixa7.Focus();
+            caixa7.Text = "Bom dia, pessoal";
+            caixa7.CaretIndex = caixa7.Text.Length;
+            j7.KeyPress(Avalonia.Input.Key.Enter, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Enter, null);
+            Dispatcher.UIThread.RunJobs();
+            Confere("7a Enter na caixa ENVIA a mensagem (e não pula a linha)",
+                vm7.Itens.Count == 1 && vm7.Itens[0].Texto == "Bom dia, pessoal", $"itens={vm7.Itens.Count} rascunho=[{vm7.Rascunho}]");
+            Confere("7b a caixa esvazia depois de enviar, sem sobrar quebra de linha", vm7.Rascunho == "" && !(caixa7.Text ?? "").Contains(nova));
+
+            caixa7.Focus();
+            caixa7.Text = "linha um";
+            caixa7.CaretIndex = caixa7.Text.Length;
+            j7.KeyPress(Avalonia.Input.Key.Enter, Avalonia.Input.RawInputModifiers.Shift, Avalonia.Input.PhysicalKey.Enter, null);
+            Dispatcher.UIThread.RunJobs();
+            Confere("7c Shift+Enter PULA a linha e não envia", vm7.Itens.Count == 1 && (caixa7.Text ?? "").Contains(nova),
+                $"itens={vm7.Itens.Count} texto=[{caixa7.Text}]");
+
+            caixa7.Text = "";
+            j7.KeyPress(Avalonia.Input.Key.Enter, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Enter, null);
+            Dispatcher.UIThread.RunJobs();
+            Confere("7d Enter com a caixa vazia não envia nada nem deixa linha em branco", vm7.Itens.Count == 1 && (caixa7.Text ?? "") == "");
+            j7.Close();
+        }
+
         // ---------------------------------------------------------------- 4. sem sessão (pré-visualizador)
         var semSessao = new MainViewModel(repo);
         Confere("4  sem alguém logado o menu não oferece a Conversa (mensagem precisa de autor)", semSessao.Sections.All(s => s.Title != "Conversa"));
