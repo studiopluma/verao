@@ -277,6 +277,11 @@ regras de acesso, e é por isso que as dezenas de `empresa_id = empresa_do_usuar
   cada janela, não da conta: um estado global no banco mandaria dado de um escritório para o espelho do outro.
 - **Sem cabeçalho: só vale com UM escritório** (é o que mantém o aplicativo antigo funcionando). Com dois ou mais, nada.
   **Nunca adivinha** — adivinhar errado mostraria um escritório dentro do outro.
+- **Quem tem UM escritório só também chega à lista, pelo "trocar"** (16/11/2026): o "trocar" aparece com um escritório ou mais e refaz
+  a janela com `Sessao.EscolhaPedida`, que impede a entrada direta; na lista estão "Criar outro escritório" e "Tenho um código de
+  convite". Antes a lista só existia com dois ou mais, então quem tinha um só NUNCA conseguia ganhar o segundo (o convite de quem já
+  tem conta não tinha por onde entrar). Aceitar convite ou criar escritório só ACRESCENTA a participação e entra no novo; nada do que a
+  conta já tinha muda. Prova: `-- multi-escritorio` 9a-9e.
 - **Ao abrir, com 2 ou mais, a pessoa escolhe SEMPRE** (decisão do dono; `PassoEntrada.Escolher`). Com um só, entra direto.
   "trocar" (menu, ao lado de "sair") larga o escritório SEM sair da conta: refaz a janela e retoma a sessão guardada.
   Criar outro escritório e aceitar convite por quem já tem conta passam pela mesma lista.

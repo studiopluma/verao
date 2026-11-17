@@ -64,6 +64,13 @@ public sealed class Sessao : IDisposable
     public bool PrecisaEscolherEscritorio => Autenticado && EmpresaId is null;
 
     /// <summary>
+    /// A pessoa pediu a lista de escritórios (o link "trocar"): mesmo com UM escritório só ela não entra direto, e cai na
+    /// lista, onde estão "Criar outro escritório" e "Tenho um código de convite". Sem isto, quem tem um escritório só nunca
+    /// chegava a esses dois botões (a lista só aparecia com dois ou mais), e portanto nunca conseguia ganhar o segundo.
+    /// </summary>
+    public bool EscolhaPedida { get; set; }
+
+    /// <summary>
     /// Os escritórios de que esta conta participa (servidor/56: a mesma conta pode estar em vários, cada um
     /// completamente isolado). Com um só, ele é escolhido sozinho; com dois ou mais a pessoa escolhe, TODA vez
     /// que o aplicativo abre (decisão do dono). Vazio: conta nova, ainda sem escritório.
@@ -684,7 +691,7 @@ public sealed class Sessao : IDisposable
         // Um escritório só: entra direto. Dois ou mais: a pessoa escolhe (o ativo de antes, se ainda vale, fica).
         if (ativo is { } a && Escritorios.Any(e => e.Id == a))
             await UsarEscritorioAsync(a, ct);
-        else if (Escritorios.Count == 1)
+        else if (Escritorios.Count == 1 && !EscolhaPedida)
             await UsarEscritorioAsync(Escritorios[0].Id, ct);
     }
 

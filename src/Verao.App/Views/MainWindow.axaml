@@ -112,7 +112,7 @@
                                             Content="trocar" Padding="7,2"
                                             FontSize="11" FontWeight="Normal"
                                             IsVisible="{Binding PodeTrocarDeEscritorio}"
-                                            ToolTip.Tip="Voltar à lista de escritórios da sua conta"
+                                            ToolTip.Tip="Voltar à lista de escritórios da sua conta: trocar de escritório, criar outro ou entrar em um com código de convite"
                                             Command="{Binding TrocarDeEscritorioCommand}" />
                                     <Button Classes="link"
                                             Content="sair" Padding="7,2"

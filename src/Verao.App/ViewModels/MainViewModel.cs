@@ -69,7 +69,11 @@ public partial class MainViewModel : ViewModelBase
     public bool PodeSair => _sessao is not null;
 
     /// <summary>Só aparece para quem tem mais de um escritório (servidor/56).</summary>
-    public bool PodeTrocarDeEscritorio => _sessao is { Escritorios.Count: > 1 } && _aoTrocarDeEscritorio is not null;
+    /// <summary>
+    /// O "trocar" aparece também para quem tem UM escritório só: é por ele que se chega a "Criar outro escritório" e a "Tenho
+    /// um código de convite" (quem entra num segundo escritório começa assim).
+    /// </summary>
+    public bool PodeTrocarDeEscritorio => _sessao is { Escritorios.Count: >= 1 } && _aoTrocarDeEscritorio is not null;
 
     /// <summary>
     /// Volta à lista de escritórios SEM sair da conta: a janela é refeita e a pessoa escolhe de novo. Nada do

@@ -93,6 +93,13 @@ public static class TesteMultiEscritorio
             if (caminho.EndsWith("/contato"))
                 return Task.FromResult(Ativa(aviso) is { } c ? R($"[{{\"nome\":\"Contato de {c.Nome}\"}}]") : R("[]"));
 
+            if (caminho.EndsWith("/rpc/aceitar_convite"))
+            {
+                // Aceitar convite só ACRESCENTA uma participação: o que a conta já tinha continua.
+                Participacoes.Add(new Participacao(E2, "Escritório Dois", false));
+                return Task.FromResult(R($"\"{E2}\""));
+            }
+
             if (caminho.EndsWith("/rpc/criar_empresa"))
             {
                 Participacoes.Add(new Participacao(E3, "Escritório Novo", true));
@@ -232,6 +239,37 @@ public static class TesteMultiEscritorio
             e2.UsarOutraConta();
             Confere("6e 'não sou eu' sai da conta e volta ao formulário de entrada",
                 e2.Passo == PassoEntrada.Entrar && !sessaoDois.Autenticado && sessaoDois.Escritorios.Count == 0);
+        }
+
+        // ---- 9. quem tem UM escritório só chega a "Tenho um código de convite" (pelo "trocar") e ganha o segundo
+        {
+            var s = new Servidor(); s.Participacoes.Add(new Participacao(E1, "Escritório Um", true));
+            using var sessao = NovaSessao(s);
+            sessao.EscolhaPedida = true;   // o que o "trocar" faz ao refazer a janela
+            await sessao.EntrarAsync("ana@teste.local", "senha-de-teste");
+            Confere("9a pedindo a lista, mesmo com UM escritório a conta não entra direto",
+                sessao.PrecisaEscolherEscritorio && sessao.EmpresaId is null && sessao.Escritorios.Count == 1);
+
+            var entradaConvite = new EntradaViewModel(sessao) { Passo = PassoEntrada.Escolher };
+            Confere("9b e vê a lista, com o escritório dela e os botões de criar outro e de convite", entradaConvite.MostrandoEscolha && entradaConvite.Escritorios.Count == 1);
+
+            var fimConvite = false; entradaConvite.Concluiu += () => fimConvite = true;
+            entradaConvite.NovoEscritorio(porConvite: true);
+            entradaConvite.CodigoConvite = "codigo-de-convite-de-teste-1234567890";
+            await entradaConvite.ConfirmarAsync();
+            Confere("9c aceitar o convite ACRESCENTA o segundo escritório (o primeiro continua na conta) e entra nele, como comum",
+                sessao.Escritorios.Count == 2 && sessao.Escritorios.Any(x => x.Id == Guid.Parse(E1)) && sessao.Escritorios.Any(x => x.Id == Guid.Parse(E2))
+                && fimConvite && sessao.EmpresaId == Guid.Parse(E2) && !sessao.EhAdministrador,
+                $"escritorios={sessao.Escritorios.Count} passo={entradaConvite.Passo} fim={fimConvite}");
+
+            var c = await sessao.ObterAsync<JsonArray>("/contato?select=nome");
+            Confere("9d e só vê os dados DELE, com o aviso certo", c?.Count == 1 && c[0]!["nome"]!.GetValue<string>() == "Contato de Escritório Dois" && s.Pedidos.Last().Aviso == E2);
+
+            // sem pedir a lista, quem tem um escritório só continua entrando direto (o caminho de todo dia)
+            var servidor2 = new Servidor(); servidor2.Participacoes.Add(new Participacao(E1, "Escritório Um", true));
+            using var normal = NovaSessao(servidor2);
+            await normal.EntrarAsync("ana@teste.local", "senha-de-teste");
+            Confere("9e sem o 'trocar', um escritório só entra direto, como sempre", normal.EmpresaId == Guid.Parse(E1) && !normal.PrecisaEscolherEscritorio);
         }
 
         // ---- 7. servidor sem o SQL 56: continua funcionando como antes

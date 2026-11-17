@@ -92,7 +92,7 @@ public partial class App : Application
     /// troca de conta. O espelho do escritório anterior fica no disco — quem
     /// voltar a entrar nele encontra tudo onde deixou.
     /// </summary>
-    private void Reiniciar(IClassicDesktopStyleApplicationLifetime desktop, bool manterLogin = false)
+    private void Reiniciar(IClassicDesktopStyleApplicationLifetime desktop, bool manterLogin = false, bool mostrarLista = false)
     {
         var anterior = desktop.MainWindow;
         desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -100,6 +100,7 @@ public partial class App : Application
 
         _abertura?.Dispose();
         _abertura = new Abertura();
+        _abertura.Sessao.EscolhaPedida = mostrarLista;
 
         var entrada = new EntradaViewModel(_abertura.Sessao);
         var janela = new JanelaEntrada { DataContext = entrada };
@@ -170,7 +171,7 @@ public partial class App : Application
 
         var modelo = new MainViewModel(_abertura.Repositorio!, _abertura.Sessao,
                                        aoSair: () => Reiniciar(desktop), espelho: _abertura.Espelho,
-                                       aoTrocarDeEscritorio: () => Reiniciar(desktop, manterLogin: true));
+                                       aoTrocarDeEscritorio: () => Reiniciar(desktop, manterLogin: true, mostrarLista: true));
 
         var principal = new MainWindow { DataContext = modelo };
 
