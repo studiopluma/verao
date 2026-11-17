@@ -669,6 +669,20 @@ depois de o servidor aceitar. Como o espelho só recebe a linha nova no próximo
 sincronismo, a tela guarda o parcial recém-registrado (`_parcialRecente`) para
 reler o espelho não devolver o valor de antes.
 
+**A tela de Salário também mostra o MÊS** (`SalarioViewModel.Meses`, botões ‹ › e "Mês atual", e a lista de meses do primeiro
+registro de horas até hoje). Em cada pessoa há três valores, sempre DENTRO do mês escolhido: **total do mês** (o que as horas feitas
+nele valem, `Repositorio.CalcularTotalDoMes`, a mesma conta de `CalcularAReceberDesde` recortada pelo mês e sem depender de pagamento),
+**já pago no mês** (`ObterPagoNoMes`: saídas REALIZADAS, não as "previstas", em Entradas/Saídas, na data em que o dinheiro saiu) e
+**a pagar no mês** (total menos pago, nunca negativo; se pagou mais, a linha diz quanto foi a mais). Três escolhas que não se enxergam:
+* **O "A RECEBER" e o QR não mudam com o mês.** Eles seguem sendo o que falta pagar desde o último pagamento completo; é o que o
+  botão "Pagamento feito" paga. Os três valores do mês são informação, não a base do pagamento.
+* **O pago é pela data do pagamento**, então o salário de outubro pago em 5 de novembro conta em novembro, e o "a pagar" de outubro
+  pode aparecer cheio mesmo já tendo sido pago depois. Foi a regra pedida ("a contagem sempre dentro de cada mês").
+* **O pagamento é ligado à pessoa pelo NOME** (o lançamento só guarda o nome, não o integrante), e os nomes variam ("Thiago" e
+  "Thiago Barbosa", "Pix para Ana", descrição vazia). `Verao.Core/NomesDePessoa` casa por igualdade ou por começo de nome, e **só se o nome
+  apontar para UMA pessoa**: "Maria" com duas Marias na equipe não conta para nenhuma. Duas pessoas com o MESMO nome contariam os
+  pagamentos nas duas (ainda não tratado). Prova: `dotnet run -c Release -- salario-mes`.
+
 ## Banco de horas MENSAL (hora normal x hora extra) e a meta pessoal da semana
 
 Só importa para quem tem remuneração por hora **e** multiplicador de hora extra acima de 1; com

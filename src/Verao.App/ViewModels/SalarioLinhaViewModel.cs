@@ -50,6 +50,59 @@ public partial class SalarioLinhaViewModel : ViewModelBase
 
     public bool TemQrCode => QrCode is not null;
 
+    // ------------------------------------------------------ o mês escolhido na tela
+
+    private int _ano = DateTime.Today.Year;
+    private int _mes = DateTime.Today.Month;
+
+    /// <summary>O que as horas do mês valem (não depende de pagamento nenhum).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemResumoDoMes))]
+    public partial string MesTotalTexto { get; set; } = "";
+
+    /// <summary>O que saiu do caixa para esta pessoa durante o mês.</summary>
+    [ObservableProperty] public partial string MesPagoTexto { get; set; } = "";
+
+    /// <summary>Total menos o já pago, nunca negativo.</summary>
+    [ObservableProperty] public partial string MesAPagarTexto { get; set; } = "";
+
+    /// <summary>"pago a mais: R$ 600,00" — quando se pagou, neste mês, mais do que ele rendeu (em geral, o resto de outro mês).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemMesPagoAMais))]
+    public partial string MesPagoAMaisTexto { get; set; } = "";
+
+    public bool TemResumoDoMes => MesTotalTexto.Length > 0;
+    public bool TemMesPagoAMais => MesPagoAMaisTexto.Length > 0;
+
+    /// <summary>Troca o mês dos três valores (a tela de Salário escolhe um para todas as linhas).</summary>
+    public void DefinirMes(int ano, int mes)
+    {
+        _ano = ano;
+        _mes = mes;
+        AtualizarResumoDoMes();
+    }
+
+    /// <summary>
+    /// Total do mês, já pago no mês e a pagar, sempre DENTRO do mês escolhido. Sem valor por hora cadastrado não há o que
+    /// calcular (a mesma regra do "a receber"). Só lê: nada aqui grava.
+    /// </summary>
+    private void AtualizarResumoDoMes()
+    {
+        if (_repo.ObterValorHora(_membro.Id) is null)
+        {
+            MesTotalTexto = MesPagoTexto = MesAPagarTexto = MesPagoAMaisTexto = "";
+            return;
+        }
+
+        var total = Math.Round(_repo.CalcularTotalDoMes(_membro.Id, _ano, _mes), 2);
+        var pago = Math.Round(_repo.ObterPagoNoMes(_membro.Id, _ano, _mes), 2);
+
+        MesTotalTexto = Numeros.FormatarMoeda(total);
+        MesPagoTexto = Numeros.FormatarMoeda(pago);
+        MesAPagarTexto = Numeros.FormatarMoeda(Math.Max(0, Math.Round(total - pago, 2)));
+        MesPagoAMaisTexto = pago - total > 0.004 ? $"pago a mais: {Numeros.FormatarMoeda(pago - total)}" : "";
+    }
+
     // ------------------------------------------------------ pagamento parcial
 
     /// <summary>
@@ -143,6 +196,7 @@ public partial class SalarioLinhaViewModel : ViewModelBase
 
         var ultimoPagamento = _repo.ObterUltimoPagamento(_membro.Id);
         AtualizarComUltimoPagamento(ultimoPagamento);
+        AtualizarResumoDoMes();
     }
 
     /// <summary>
@@ -303,6 +357,7 @@ public partial class SalarioLinhaViewModel : ViewModelBase
             if (pago > 0)
             {
                 _repo.LancarPagamentoDeSalario(Nome, pago, parcial: !pagaTudo);
+                AtualizarResumoDoMes();   // o pagamento de agora já conta no "pago no mês"
                 AoLancarPagamento?.Invoke();
             }
 

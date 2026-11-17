@@ -883,6 +883,14 @@ if (args.Contains("aviso-real"))
     return;
 }
 
+if (args.Contains("salario-mes"))
+{
+    // O Salário por mês: total, já pago e a pagar de cada pessoa, e os botões de mês (ver TesteSalarioMes.cs).
+    Environment.ExitCode = TesteSalarioMes.Rodar(pasta) ? 0 : 1;
+    Console.WriteLine($"Capturas em {pasta}");
+    return;
+}
+
 if (args.Contains("janela-mensagens"))
 {
     // A janela de 90 dias das mensagens: o que desce, o que fica no servidor, buscar sob demanda e podar (ver TesteJanelaMensagens.cs).

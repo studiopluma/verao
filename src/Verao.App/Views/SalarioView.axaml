@@ -23,6 +23,42 @@
             </StackPanel>
         </Border>
 
+        <!-- O mês dos três valores de cada pessoa (total, já pago e a pagar). O "A receber" de baixo NÃO muda com o mês:
+             ele é o que falta pagar desde o último pagamento, e é o que o QR cobra. -->
+        <Border DockPanel.Dock="Top" Classes="bento" Margin="0,0,18,14" Padding="18,12"
+                IsVisible="{Binding TemLinhas}">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="8">
+                <Button Grid.Column="0" Classes="secundario" Content="‹" FontSize="20" FontWeight="Bold" MinWidth="42"
+                        ToolTip.Tip="Mês anterior"
+                        IsEnabled="{Binding PodeVoltarMes}"
+                        Command="{Binding MesAnteriorCommand}" />
+
+                <ComboBox Grid.Column="1" Classes="campo" MinWidth="230"
+                          ToolTip.Tip="Escolher outro mês"
+                          ItemsSource="{Binding Meses}"
+                          SelectedItem="{Binding MesEscolhido, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SalarioViewModel+OpcaoDeMes">
+                            <TextBlock Text="{Binding Texto}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <Button Grid.Column="2" Classes="secundario" Content="›" FontSize="20" FontWeight="Bold" MinWidth="42"
+                        ToolTip.Tip="Mês seguinte"
+                        IsEnabled="{Binding PodeAvancarMes}"
+                        Command="{Binding MesSeguinteCommand}" />
+
+                <Button Grid.Column="3" Classes="secundario" Content="Mês atual"
+                        IsVisible="{Binding !EhMesAtual}"
+                        Command="{Binding IrParaMesAtualCommand}" />
+
+                <TextBlock Grid.Column="4" Classes="dica" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Margin="12,0,0,0"
+                           Text="O total, o já pago e o a pagar de cada pessoa são deste mês, contando as horas feitas nele e os pagamentos feitos nele." />
+            </Grid>
+        </Border>
+
         <Panel>
 
             <Border Classes="bento" Margin="0,0,18,18" Padding="40"
@@ -47,7 +83,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:SalarioLinhaViewModel">
                             <Border Classes="bento" Padding="20,18">
-                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="20">
 
                                     <Border Grid.Column="0" Classes="avatarGrande" VerticalAlignment="Top">
                                         <TextBlock Text="{Binding Iniciais}" Classes="avatarTextoGrande" />
@@ -116,7 +152,33 @@
                                                    Text="{Binding Recado}" IsVisible="{Binding TemRecado}" />
                                     </StackPanel>
 
-                                    <StackPanel Grid.Column="2" Spacing="10" HorizontalAlignment="Right"
+                                    <!-- O mês escolhido, em três números: o que as horas do mês valem, o que já saiu do
+                                         caixa para esta pessoa nele, e o que falta (nunca negativo). -->
+                                    <StackPanel Grid.Column="2" Spacing="14" Width="190" HorizontalAlignment="Left"
+                                                IsVisible="{Binding TemResumoDoMes}">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="rotulo" Text="TOTAL DO MÊS" />
+                                            <TextBlock Classes="algarismo" FontSize="16" FontWeight="Bold"
+                                                       Foreground="{DynamicResource Texto}"
+                                                       Text="{Binding MesTotalTexto}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="rotulo" Text="JÁ PAGO NO MÊS" />
+                                            <TextBlock Classes="algarismo" FontSize="16" FontWeight="Bold"
+                                                       Foreground="{DynamicResource Texto}"
+                                                       Text="{Binding MesPagoTexto}" />
+                                            <TextBlock Classes="dica" TextWrapping="Wrap" Text="{Binding MesPagoAMaisTexto}"
+                                                       IsVisible="{Binding TemMesPagoAMais}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="rotulo" Text="A PAGAR NO MÊS" />
+                                            <TextBlock Classes="algarismo" FontSize="16" FontWeight="Bold"
+                                                       Foreground="{DynamicResource Marca}"
+                                                       Text="{Binding MesAPagarTexto}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="3" Spacing="10" HorizontalAlignment="Right"
                                                 IsVisible="{Binding MostrarQrEBotao}">
                                         <!-- Fundo branco fixo, não "Fundo" do tema: o leitor de QR
                                              de qualquer banco espera contraste alto, e um QR escuro

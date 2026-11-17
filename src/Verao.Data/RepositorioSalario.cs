@@ -266,6 +266,71 @@ public sealed partial class Repositorio
         return total;
     }
 
+    // ----------------------------------------------------------- o mês, separado
+
+    /// <summary>
+    /// O que as horas feitas DENTRO de um mês valem — a conta da tela de Salário "por mês". É a mesma de
+    /// <see cref="CalcularAReceberDesde"/> (presencial e remoto, banco de horas mensal), só que recortada pelo mês em que cada
+    /// hora foi feita, e não pela data do último pagamento. Por isso não depende de pagamento nenhum: dá o mesmo número
+    /// antes e depois de se pagar. Só horas concluídas contam, como no resto do Salário.
+    ///
+    /// O acréscimo da hora extra de um mês só existe depois que ele fecha (ver <see cref="BancoDeHoras"/>); num mês ainda
+    /// aberto o total é só o valor normal das horas, e o acréscimo entra quando o mês fecha.
+    /// </summary>
+    public double CalcularTotalDoMes(Guid membroId, int ano, int mes, DateOnly? hoje = null)
+    {
+        var linha = ObterLinhaDoMembro(membroId);
+        if (linha is null) return 0;
+
+        var historico = ListarEntradasConcluidasDesde(membroId, null);
+        bool NoMes(DateTime d) => d.Year == ano && d.Month == mes;
+
+        if (!linha.RemuneracaoPorHora)
+        {
+            var valorHora = linha.HorasProdutivasMes > 0 ? linha.CustoMensal / linha.HorasProdutivasMes : 0;
+            return historico.Where(e => NoMes(e.Inicio)).Sum(e => (e.Fim - e.Inicio).TotalHours) * valorHora;
+        }
+
+        double total = 0;
+        foreach (var p in ProcessarBancoDeHoras(linha, historico, hoje).Partes.Where(p => NoMes(p.Entrada.Inicio)))
+        {
+            var valor = p.Entrada.Presencial ? linha.ValorHoraPresencial : linha.ValorHoraRemoto;
+            total += (p.Normal + p.Extra) * valor;
+            if (p.Extra > 0) total += p.Extra * valor * (linha.MultiplicadorHoraExtra - 1);
+        }
+        return total;
+    }
+
+    /// <summary>
+    /// Quanto já foi pago a esta pessoa DENTRO de um mês: as saídas realizadas (não as "previstas") em Entradas/Saídas, na
+    /// data do pagamento, em nome dela. Vale qualquer descrição ("Salário", "Pix para...", "Adiantamento", sem descrição):
+    /// um pagamento a um integrante da equipe é pagamento a ele, e o escritório descreve de jeitos diferentes. O nome é
+    /// ligado com cuidado (ver <see cref="NomesDePessoa"/>): nome que serviria para duas pessoas não conta para nenhuma.
+    ///
+    /// É pela data em que o dinheiro SAIU: o salário de outubro pago em 5 de novembro conta em novembro, e é por isso que
+    /// o "a pagar" de um mês pode ficar zerado ou negativo (pago a mais do que o mês rendeu).
+    /// </summary>
+    public double ObterPagoNoMes(Guid membroId, int ano, int mes)
+    {
+        var todos = ListarMembros(incluirInativos: true);
+        if (todos.FirstOrDefault(m => m.Id == membroId) is not { } membro) return 0;
+        var nomes = todos.Select(m => m.Nome).ToList();
+
+        return ListarLancamentos()
+            .Where(l => l.Tipo == TipoLancamento.Saida && !l.Previsto
+                        && l.DataTransacao is { } d && d.Year == ano && d.Month == mes
+                        && NomesDePessoa.EhDa(l.NomeContraparte, membro.Nome, nomes))
+            .Sum(l => l.Valor);
+    }
+
+    /// <summary>O mês mais antigo em que há o que mostrar (o do primeiro registro de horas do escritório), ou o de hoje.</summary>
+    public DateOnly PrimeiroMesDoSalario(DateOnly hoje)
+    {
+        var inicio = ObterInicioDoControleDeHoras() ?? hoje;
+        if (inicio > hoje) inicio = hoje;
+        return new DateOnly(inicio.Year, inicio.Month, 1);
+    }
+
     /// <summary>
     /// O que o contador ao vivo da tela Tempo precisa: o valor por hora do local escolhido. Nulo quando
     /// não há valor cadastrado para o local (o contador simplesmente não aparece).
