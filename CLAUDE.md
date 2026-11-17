@@ -1339,6 +1339,10 @@ passo e põe um balão com Pular, Voltar e Próximo (no último, Concluir). `Gui
 
 ## Sons (1.0)
 
+**Em 16/11/2026 o dono ouviu os 12 e tirou UM: "não salvou / sem internet" (`error_003`).** Ficam 11 (clique, ligar, desligar, tarefa
+concluída, cronômetro iniciar e parar, mensagem, menção, pedido de correção, guia aberto e concluído). Recusa de gravação e queda de
+conexão agora só mostram a mensagem na tela, sem som. Não volte a pôr som nesses dois casos sem pedido dele.
+
 `Tema/Sons.cs`: `Sons.Tocar(Som.X)` em qualquer ação nova que mereça som, SEM tocar em abrir ou
 fechar tela (decisão do dono). Volume fixo baixo (`Sons.Volume`), aplicado nas amostras ao
 carregar; toca por winmm/PlaySound de MEMÓRIA NÃO GERENCIADA (o PlaySound assíncrono lê do

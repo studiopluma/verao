@@ -125,11 +125,11 @@ public static class TesteSons
             var m = new MainViewModel(repo);
             var antes = Sons.Pedidos;
             m.MostrarConexao(false, 0);
-            Confere("5  a conexão cair toca o som de 'não salvou'", Sons.Pedidos == antes + 1 && Sons.UltimoPedido == Som.NaoSalvou);
+            Confere("5  a conexão cair NÃO faz som (o do 'não salvou / sem internet' foi tirado em 16/11)", Sons.Pedidos == antes);
             m.MostrarConexao(false, 0);
-            Confere("5b continuar fora NÃO repete o som a cada volta", Sons.Pedidos == antes + 1);
+            Confere("5b continuar fora também não", Sons.Pedidos == antes);
             m.MostrarConexao(true, 0);
-            Confere("5c a conexão voltar não faz som", Sons.Pedidos == antes + 1);
+            Confere("5c a conexão voltar não faz som", Sons.Pedidos == antes);
         }
 
         {

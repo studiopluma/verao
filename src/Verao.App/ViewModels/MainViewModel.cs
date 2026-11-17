@@ -883,8 +883,7 @@ public partial class MainViewModel : ViewModelBase
 
     public void MostrarConexao(bool ligado, int pendentes)
     {
-        // Só no momento em que a conexão cai, não a cada volta enquanto ela segue fora.
-        if (!ligado && !SemConexao) Sons.Tocar(Som.NaoSalvou);
+        // Sem som: o dono tirou o de "sem internet" (16/11/2026). A janela que cobre a tela já avisa.
         SemConexao = !ligado;
     }
 

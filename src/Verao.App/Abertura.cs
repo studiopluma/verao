@@ -48,7 +48,6 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
     {
         _recusaRecente = $"Não foi possível salvar: {r.Motivo} A alteração foi desfeita.";
         _recusaAte = DateTime.UtcNow.AddSeconds(25);
-        Verao.App.Tema.Sons.Tocar(Verao.App.Tema.Som.NaoSalvou);
         Recusou?.Invoke(r);
     }
 

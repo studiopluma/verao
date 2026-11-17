@@ -13,7 +13,6 @@ public enum Som
     TarefaConcluida,
     CronometroIniciar,
     CronometroParar,
-    NaoSalvou,            // também usado para "sem internet"
     MensagemNova,
     Mencao,
     PedidoDeCorrecao,
@@ -109,7 +108,6 @@ public static class Sons
         Som.TarefaConcluida => "confirmation_001",
         Som.CronometroIniciar => "drop_004",
         Som.CronometroParar => "drop_002",
-        Som.NaoSalvou => "error_003",
         Som.MensagemNova => "msg2_D_suave",
         Som.Mencao => "mencao2_A_arpejo",
         Som.PedidoDeCorrecao => "question_002",
