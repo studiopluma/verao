@@ -290,8 +290,12 @@ regras de acesso, e é por isso que as dezenas de `empresa_id = empresa_do_usuar
 - **Arquivos do Briefing (Storage)** passaram a conferir "participa do escritório dono da pasta", e não "é o ativo": o
   Storage não repassa cabeçalhos próprios de forma confiável.
 - **Limitação conhecida: o aviso em tempo real (Realtime) não recebe o cabeçalho.** Quem participa de 2 ou mais
-  escritórios não recebe o aviso imediato e vê o que os colegas fizeram na volta de segurança (5 min). Quem tem um só
-  não perde nada. Se isso incomodar, o caminho é um canal por escritório com aviso por `realtime.send`.
+  escritórios não recebe o aviso imediato. **Mitigação (16/11/2026): para essas contas a volta de segurança cai de 5 min para
+  30 s** (`Abertura.EsperaDoCiclo`; cada volta é uma pergunta leve, `tabelas_com_mudanca`). Quem tem um só não perde nada. Se 30 s
+  incomodar, o caminho é um canal por escritório com aviso por `realtime.send`.
+- **Toda tabela que precisa chegar na hora entra na lista de `TempoReal.Tabelas`** (e na publicação `supabase_realtime` do
+  servidor). A conversa (`mensagem`) ficou FORA dela até 16/11/2026, e o chat só andava na volta de 5 min; a prova
+  `-- multi-escritorio` 10a confere. Tabela que não está na lista só atualiza na volta de segurança ou ao abrir a tela.
 - **Servidor sem o SQL 56:** o aplicativo cai no jeito antigo (`perfil`); a prova `multi-escritorio` cobre isso.
 - **O 56 derrubou a entrada de TODO MUNDO por dois dias (corrigido no 57, 16/11/2026).** `participacao` tinha chave
   primária composta (usuario, escritório) e chaves estrangeiras para `perfil` e `empresa`; o PostgREST leu isso como
