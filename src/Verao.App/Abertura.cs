@@ -119,6 +119,21 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
     /// </summary>
     private readonly TimeSpan _intervalo = intervalo ?? TimeSpan.FromMinutes(5);
 
+    /// <summary>Quanto esperar entre uma volta e outra do ciclo de segurança.</summary>
+    public static readonly TimeSpan EsperaSemEscuta = TimeSpan.FromSeconds(30);
+
+    /// <summary>
+    /// Fora do ar: 20 segundos (é assim que a tela descobre que a internet voltou). Quem está em DOIS ou mais escritórios:
+    /// 30 segundos, porque o aviso em tempo real NÃO chega para essas contas (o servidor não sabe de qual escritório elas
+    /// são ao decidir quem recebe o aviso), e a volta de segurança passa a ser o que faz a conversa e o resto andarem. Com
+    /// um escritório só vale o intervalo normal (5 minutos): a escuta cuida do resto, e cada volta custa uma pergunta ao
+    /// servidor, que tem cota.
+    /// </summary>
+    public static TimeSpan EsperaDoCiclo(bool online, int escritorios, TimeSpan intervalo) =>
+        !online ? TimeSpan.FromSeconds(20)
+        : escritorios > 1 ? (intervalo < EsperaSemEscuta ? intervalo : EsperaSemEscuta)
+        : intervalo;
+
     private CancellationTokenSource? _ciclo;
 
     /// <summary>Uma sincronização por vez: duas ao mesmo tempo se atropelam.</summary>
@@ -202,7 +217,7 @@ public sealed class Abertura(TimeSpan? intervalo = null, string? arquivoEspelho 
                 // Fora do ar, tenta de novo bem mais cedo: é assim que a tela
                 // descobre que a internet voltou, e que a contagem do que está
                 // à espera continua verdadeira.
-                var espera = _online ? _intervalo : TimeSpan.FromSeconds(20);
+                var espera = EsperaDoCiclo(_online, Sessao.Escritorios.Count, _intervalo);
 
                 try { await Task.Delay(espera, ct); }
                 catch (OperationCanceledException) { return; }

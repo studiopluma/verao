@@ -30,8 +30,14 @@ public sealed class TempoReal(ConfigServidor config, Sessao sessao) : IDisposabl
         // no próximo ciclo de segurança (até 5 minutos) — a pasta e o
         // download automáticos (AcompanhamentoBriefingViewModel.ProcessarLeadsAutomaticamenteAsync)
         // ficariam parecendo lentos por um motivo que não é deles.
-        "briefing_resposta", "lead_crm"
+        "briefing_resposta", "lead_crm",
+        // A conversa. Fora desta lista, mensagem nova só chegava na volta de segurança (5 minutos), que é o contrário do que
+        // um chat precisa. (O marcador de leitura, leitura_conversa, é só da própria pessoa e não precisa de aviso.)
+        "mensagem"
     ];
+
+    /// <summary>As tabelas cujo movimento o aplicativo percebe na hora (para as provas conferirem a lista).</summary>
+    public static IReadOnlyList<string> TabelasEscutadas => Tabelas;
 
     /// <summary>Nome da tabela que se mexeu.</summary>
     public event Action<string>? Mudou;

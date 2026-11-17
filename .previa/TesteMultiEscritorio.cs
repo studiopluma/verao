@@ -272,6 +272,20 @@ public static class TesteMultiEscritorio
             Confere("9e sem o 'trocar', um escritório só entra direto, como sempre", normal.EmpresaId == Guid.Parse(E1) && !normal.PrecisaEscolherEscritorio);
         }
 
+        // ---- 10. a conversa e as contas em mais de um escritório chegam sem esperar 5 minutos
+        {
+            Confere("10a a conversa está entre as tabelas que o aplicativo percebe na hora", TempoReal.TabelasEscutadas.Contains("mensagem"));
+            var cinco = TimeSpan.FromMinutes(5);
+            Confere("10b um escritório só: volta de segurança de 5 minutos (a escuta cuida do resto)",
+                Verao.App.Abertura.EsperaDoCiclo(true, 1, cinco) == cinco && Verao.App.Abertura.EsperaDoCiclo(true, 0, cinco) == cinco);
+            Confere("10c dois ou mais escritórios: 30 segundos (o aviso em tempo real não chega para eles)",
+                Verao.App.Abertura.EsperaDoCiclo(true, 2, cinco) == TimeSpan.FromSeconds(30));
+            Confere("10d sem internet: 20 segundos, em qualquer caso",
+                Verao.App.Abertura.EsperaDoCiclo(false, 1, cinco) == TimeSpan.FromSeconds(20) && Verao.App.Abertura.EsperaDoCiclo(false, 3, cinco) == TimeSpan.FromSeconds(20));
+            Confere("10e um intervalo de prova mais curto que 30 s nunca é alongado",
+                Verao.App.Abertura.EsperaDoCiclo(true, 2, TimeSpan.FromSeconds(2)) == TimeSpan.FromSeconds(2));
+        }
+
         // ---- 7. servidor sem o SQL 56: continua funcionando como antes
         {
             var antigo = new Servidor { SemTabelaParticipacao = true };
