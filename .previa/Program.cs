@@ -816,6 +816,52 @@ if (args.Contains("conversa-tela"))
     return;
 }
 
+if (args.Contains("listas-suspensas"))
+{
+    // Listas suspensas abertas, de noite e de manhã, com os três jeitos de escrever o item (texto cru, DataTemplate comum,
+    // e a classe itemFiltro): o popup tem de ser legível nos dois momentos (ver Luz.Aplicar).
+    var antesLuz = Verao.App.Tema.Luz.Escolha;
+    foreach (var momento in new[] { Verao.App.Tema.Momento.Noite, Verao.App.Tema.Momento.Manha })
+    {
+        Verao.App.Tema.Luz.Escolha = momento;
+        string[] itens = ["Sem fase", "Fase 1 — Estudo preliminar", "Fase 2 — Anteprojeto"];
+
+        ComboBox Lista(string classes, string? modelo)
+        {
+            var c = new ComboBox { Width = 260, ItemsSource = itens, SelectedIndex = 1 };
+            foreach (var k in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries)) c.Classes.Add(k);
+            if (modelo == "comum")
+                c.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((s, _) => new TextBlock { Text = s });
+            else if (modelo == "filtro")
+                c.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((s, _) =>
+                {
+                    var t = new TextBlock { Text = s };
+                    t.Classes.Add("itemFiltro");
+                    return t;
+                });
+            return c;
+        }
+
+        var cru = Lista("campo", null);
+        var comum = Lista("campo", "comum");
+        var filtro = Lista("filtro", "filtro");
+        var painel = new StackPanel { Margin = new Avalonia.Thickness(24), Spacing = 130, Orientation = Avalonia.Layout.Orientation.Horizontal };
+        foreach (var c in new[] { cru, comum, filtro }) painel.Children.Add(c);
+
+        var janelaL = new Window { Width = 960, Height = 260, Content = painel };
+        janelaL.Show();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        foreach (var c in new[] { cru, comum, filtro }) c.IsDropDownOpen = true;
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        janelaL.CaptureRenderedFrame()?.Save(Path.Combine(pasta, $"listas-suspensas-{momento}.png".ToLowerInvariant()), new PngBitmapEncoderOptions());
+        janelaL.Close();
+    }
+    Verao.App.Tema.Luz.Escolha = antesLuz;
+    Console.WriteLine($"Capturas em {pasta}");
+    return;
+}
+
 if (args.Contains("aviso-real"))
 {
     // Mostra UM aviso do Windows de verdade, pelo mesmo código do Verão, e desfaz o que ele gravou no registro.

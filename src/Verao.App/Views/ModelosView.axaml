@@ -9,6 +9,55 @@
              x:Class="Verao.App.Views.ModelosView"
              x:DataType="vm:ModelosViewModel">
 
+    <UserControl.Styles>
+        <!-- A fase sobre a qual um template está sendo arrastado se acende: é o lugar onde ele vai cair. -->
+        <Style Selector="Border.grupo.alvo">
+            <Setter Property="Background" Value="{DynamicResource MarcaSuave}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
+            <Setter Property="BorderThickness" Value="1.5" />
+        </Style>
+
+        <!-- Os templates de uma fase vêm recuados, com um fio à esquerda: o pai é a fase, eles são os filhos. -->
+        <Style Selector="Border.filhos">
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Padding" Value="14,0,0,0" />
+            <Setter Property="BorderThickness" Value="2,0,0,0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+        </Style>
+        <!-- O nome da fase é o título do cartão: parece texto, e a caixa aparece ao apontar e ao editar. -->
+        <Style Selector="TextBox.tituloFase">
+            <Setter Property="FontFamily" Value="{StaticResource FontTitulo}" />
+            <Setter Property="FontSize" Value="19" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Margin" Value="-6,0,0,0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource Texto}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Texto}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="7" />
+        </Style>
+        <Style Selector="TextBox.tituloFase /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBox.tituloFase:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource Fundo}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Linha}" />
+        </Style>
+        <Style Selector="TextBox.tituloFase:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{DynamicResource Fundo}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
+        </Style>
+
+        <Style Selector="Border.grupo.alvo Border.filhos">
+            <Setter Property="BorderBrush" Value="{DynamicResource Marca}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
     <DockPanel Margin="6,6,0,0">
 
         <!-- ===== Cabeçalho ===== -->
@@ -44,6 +93,9 @@
                             IsVisible="{Binding MostrandoLista}">
                     <Button Classes="ghost" Content="importar" Click="Importar_Click"
                             ToolTip.Tip="Ler um CSV de etapa, tarefa e item, ou um modelo do Verão" />
+                    <Button Classes="ghost" Content="+ fase"
+                            ToolTip.Tip="Criar uma fase (um grupo de templates: Estudo, Anteprojeto, Executivo...)"
+                            Command="{Binding NovaFaseCommand}" />
                     <Button Classes="ghost" Content="+ template"
                             Command="{Binding NovoModeloCommand}" />
                 </StackPanel>
@@ -64,88 +116,101 @@
         <Panel>
 
             <!-- ===================== Lista de modelos ===================== -->
+            <!-- Cada fase é um cartão com os templates dela dentro (a hierarquia), e no fim vem "Sem fase". Arrastar um
+                 template para o cartão de outra fase passa ele para lá. Um projeto contrata fases: quem contratou só a
+                 Fase 1 não recebe os templates da Fase 3. -->
             <DockPanel IsVisible="{Binding MostrandoLista}">
 
-                <!-- Fases: grupos de templates. Um projeto contrata fases; quem contratou só
-                     a Fase 1 não recebe os templates da Fase 3. -->
-                <Border DockPanel.Dock="Top" Classes="bento" Margin="0,0,18,14" Padding="18,14">
-                    <StackPanel Spacing="10">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackPanel Grid.Column="0" Spacing="2">
-                                <TextBlock Classes="rotulo" Text="FASES" />
-                                <TextBlock Classes="dica" TextWrapping="Wrap"
-                                           Text="Agrupe templates em fases (Estudo, Anteprojeto, Executivo). No projeto, você marca quais fases o cliente contratou. A fase de cada template se escolhe ao abri-lo." />
-                            </StackPanel>
-                            <Button Grid.Column="1" Classes="secundario" Content="+ fase"
-                                    VerticalAlignment="Top"
-                                    Command="{Binding NovaFaseCommand}" />
-                        </Grid>
-
-                        <ItemsControl ItemsSource="{Binding Fases}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:FaseDoTemplateViewModel">
-                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
-                                        <TextBox Grid.Column="0" Classes="campo"
-                                                 Text="{Binding Nome, Mode=TwoWay}"
-                                                 LostFocus="NomeFase_LostFocus" KeyDown="NomeFase_KeyDown" />
-                                        <TextBlock Grid.Column="1" Classes="dica" Text="{Binding Resumo}"
-                                                   VerticalAlignment="Center" />
-                                        <Button Grid.Column="2" Classes="apagarColuna"
-                                                ToolTip.Tip="Apagar a fase (os templates não são apagados)"
-                                                Command="{Binding ExcluirCommand}">
-                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
+                <TextBlock DockPanel.Dock="Top" Classes="dica" Margin="4,0,18,10" TextWrapping="Wrap"
+                           IsVisible="{Binding TemRecado}" Text="{Binding Recado}" />
 
                 <Panel>
 
                 <Border Classes="bento" Margin="0,0,18,18" Padding="40"
-                        IsVisible="{Binding !TemModelos}" VerticalAlignment="Top">
+                        IsVisible="{Binding SemConteudo}" VerticalAlignment="Top">
                     <StackPanel Spacing="8" HorizontalAlignment="Center">
                         <TextBlock Text="Nenhum template ainda" Classes="tituloSecao"
                                    HorizontalAlignment="Center" />
-                        <TextBlock TextWrapping="Wrap" MaxWidth="420"
+                        <TextBlock TextWrapping="Wrap" MaxWidth="460"
                                    TextAlignment="Center" FontSize="12.5"
                                    Foreground="{DynamicResource Texto2}"
-                                   Text="Use “importar” para trazer as listas que você já tem em CSV, ou “+ template” para começar do zero." />
+                                   Text="Use “importar” para trazer as listas que você já tem em CSV, ou “+ template” para começar do zero. Com “+ fase” você agrupa os templates em Estudo, Anteprojeto, Executivo; depois é só arrastar cada template para a fase dele." />
                     </StackPanel>
                 </Border>
 
-                <ScrollViewer VerticalScrollBarVisibility="Auto"
-                              IsVisible="{Binding TemModelos}">
-                    <ItemsControl ItemsSource="{Binding Modelos}" Margin="0,0,18,18">
+                <ScrollViewer x:Name="RolagemLista" VerticalScrollBarVisibility="Auto"
+                              IsVisible="{Binding TemConteudo}">
+                    <ItemsControl ItemsSource="{Binding Grupos}" Margin="0,0,18,18">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Spacing="8" />
+                                <StackPanel Spacing="12" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
 
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ModelosViewModel+ModeloNaLista">
-                                <Border Classes="linhaLista" PointerPressed="Linha_PointerPressed">
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-                                        <StackPanel Grid.Column="0" Spacing="3">
-                                            <TextBlock Text="{Binding Nome}"
-                                                       FontSize="14" FontWeight="Medium"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Resumo}" Classes="dica" />
-                                        </StackPanel>
+                            <DataTemplate x:DataType="vm:FaseDoTemplateViewModel">
+                                <Border Classes="bento grupo" Classes.alvo="{Binding Destacada}"
+                                        Padding="18,14" Tag="{Binding}" DragDrop.AllowDrop="True">
+                                    <StackPanel Spacing="10">
 
-                                        <Button Grid.Column="1" Classes="apagarColuna"
-                                                VerticalAlignment="Center"
-                                                ToolTip.Tip="Excluir template"
-                                                Click="ExcluirModelo_Click">
-                                            <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
-                                        </Button>
-                                    </Grid>
+                                        <!-- Cabeçalho do grupo: o nome da fase (editável), quantos templates tem, e apagar -->
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12"
+                                              IsVisible="{Binding CabecalhoVisivel}">
+                                            <TextBox Grid.Column="0" Classes="tituloFase"
+                                                     IsVisible="{Binding PodeEditar}"
+                                                     ToolTip.Tip="Clique para renomear a fase"
+                                                     Text="{Binding Nome, Mode=TwoWay}"
+                                                     LostFocus="NomeFase_LostFocus" KeyDown="NomeFase_KeyDown" />
+                                            <TextBlock Grid.Column="0" Text="Sem fase" Classes="tituloSecao"
+                                                       VerticalAlignment="Center" Margin="2,0,0,0"
+                                                       IsVisible="{Binding EhSemFase}" />
+                                            <TextBlock Grid.Column="1" Classes="dica" Text="{Binding Resumo}"
+                                                       VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Classes="apagarColuna"
+                                                    IsVisible="{Binding PodeEditar}"
+                                                    ToolTip.Tip="Apagar a fase (os templates não são apagados: ficam sem fase)"
+                                                    Command="{Binding ExcluirCommand}">
+                                                <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                            </Button>
+                                        </Grid>
+
+                                        <TextBlock Classes="dica" Margin="4,0,0,2" IsVisible="{Binding Vazia}"
+                                                   Text="Arraste templates para cá." />
+
+                                        <!-- Os templates da fase, recuados -->
+                                        <Border Classes.filhos="{Binding CabecalhoVisivel}">
+                                            <ItemsControl ItemsSource="{Binding Modelos}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="8" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:ModelosViewModel+ModeloNaLista">
+                                                        <Border Classes="linhaLista" PointerPressed="Linha_PointerPressed"
+                                                                ToolTip.Tip="Clique para abrir; arraste para outra fase">
+                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                                                <StackPanel Grid.Column="0" Spacing="3">
+                                                                    <TextBlock Text="{Binding Nome}"
+                                                                               FontSize="14" FontWeight="Medium"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Text="{Binding Resumo}" Classes="dica" />
+                                                                </StackPanel>
+
+                                                                <Button Grid.Column="1" Classes="apagarColuna"
+                                                                        VerticalAlignment="Center"
+                                                                        ToolTip.Tip="Excluir template"
+                                                                        Click="ExcluirModelo_Click">
+                                                                    <Path Data="M 0,0 L 9,9 M 9,0 L 0,9" />
+                                                                </Button>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+                                    </StackPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -411,4 +476,19 @@
             </DockPanel>
         </Panel>
     </DockPanel>
+
+    <!-- ===== O template que está sendo arrastado, acompanhando o mouse ===== -->
+    <Canvas x:Name="CamadaArrasto" IsHitTestVisible="False">
+        <Panel x:Name="Fantasma" IsVisible="False" Opacity="0.94">
+            <Border Background="{DynamicResource Superficie}" CornerRadius="11" Padding="14,10">
+                <TextBlock x:Name="FantasmaTitulo" FontSize="13.5" FontWeight="Medium" />
+            </Border>
+            <Rectangle RadiusX="11" RadiusY="11"
+                       Stroke="{DynamicResource Marca}"
+                       StrokeThickness="1.6"
+                       StrokeDashArray="4,3"
+                       StrokeLineCap="Round" />
+        </Panel>
+    </Canvas>
+    </Panel>
 </UserControl>

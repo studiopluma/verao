@@ -98,6 +98,16 @@ public static class Luz
             _atual = nova;
             foreach (var (chave, cor) in nova)
                 app.Resources[chave] = new SolidColorBrush(cor);
+
+            // O popup das listas suspensas (ComboBox) tem chaves de recurso PRÓPRIAS, que o tema do Fluent lê e que não
+            // estão entre as 25 cores. Com valores fixos (creme claro, texto escuro), todo item de lista que usava a cor
+            // "Texto" — que à noite é quase branca — ficava branco sobre creme, ilegível. Elas acompanham a hora como o
+            // resto: o popup é a Superfície de agora e o texto é o Texto de agora, cuja legibilidade sobre ela é a mesma
+            // conta de contraste da paleta inteira. Foi o erro das listas acrescentadas na 1.0 (fase do template, pessoa e
+            // contato do documento, projeto e responsável da tarefa).
+            app.Resources["ComboBoxDropDownBackground"] = new SolidColorBrush(nova["Superficie"]);
+            app.Resources["ComboBoxDropDownBorderBrush"] = new SolidColorBrush(nova["Linha"]);
+            app.Resources["ComboBoxDropDownForeground"] = new SolidColorBrush(nova["Texto"]);
         }
 
         // O tema do Fluent decide a cor de coisas que o Verão não pinta à mão

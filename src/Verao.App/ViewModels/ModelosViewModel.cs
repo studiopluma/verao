@@ -51,7 +51,7 @@ public partial class ModelosViewModel : ViewModelBase
     public ObservableCollection<ModeloNaLista> Modelos { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TemModelos))]
+    [NotifyPropertyChangedFor(nameof(TemModelos), nameof(TemConteudo), nameof(SemConteudo))]
     public partial int Total { get; set; }
 
     public bool TemModelos => Total > 0;
@@ -115,7 +115,17 @@ public partial class ModelosViewModel : ViewModelBase
     /// <summary>As fases do escritório (grupos de templates), para criar, renomear e apagar.</summary>
     public ObservableCollection<FaseDoTemplateViewModel> Fases { get; } = [];
 
+    /// <summary>
+    /// O que a tela mostra: cada fase com os templates dela dentro (a hierarquia) e, no fim, o grupo "Sem fase" com os
+    /// templates que não pertencem a nenhuma. É a mesma lista de <see cref="Fases"/> mais o "Sem fase".
+    /// </summary>
+    public ObservableCollection<FaseDoTemplateViewModel> Grupos { get; } = [];
+
     public bool TemFases => Fases.Count > 0;
+
+    /// <summary>Há o que mostrar na lista: algum template ou alguma fase (uma fase vazia também é lugar onde soltar).</summary>
+    public bool TemConteudo => Total > 0 || Fases.Count > 0;
+    public bool SemConteudo => !TemConteudo;
 
     /// <summary>"Sem fase" mais as fases, para a caixa de escolha do template aberto.</summary>
     public ObservableCollection<OpcaoDeFase> OpcoesDeFase { get; } = [];
@@ -139,11 +149,35 @@ public partial class ModelosViewModel : ViewModelBase
         var grupos = _repo.ListarGruposDeModelo();
         var porGrupo = _repo.ModelosPorGrupo();
 
+        var modelosPorId = Modelos.ToDictionary(m => m.Id);
+
         Fases.Clear();
+        Grupos.Clear();
+        var jaColocados = new HashSet<Guid>();
         foreach (var g in grupos)
-            Fases.Add(new FaseDoTemplateViewModel(g, porGrupo.GetValueOrDefault(g.Id)?.Count ?? 0,
-                                                  RenomearFase, ExcluirFase));
+        {
+            var fase = new FaseDoTemplateViewModel(g, RenomearFase, ExcluirFase);
+            foreach (var id in porGrupo.GetValueOrDefault(g.Id) ?? [])
+                if (modelosPorId.TryGetValue(id, out var m) && jaColocados.Add(id))
+                    fase.Modelos.Add(m);
+            fase.AtualizarResumo();
+            Fases.Add(fase);
+            Grupos.Add(fase);
+        }
+
+        // O que não está em nenhuma fase (ou está numa que sumiu de outra máquina) cai em "Sem fase".
+        var semFase = FaseDoTemplateViewModel.SemFase();
+        foreach (var m in Modelos)
+            if (!jaColocados.Contains(m.Id)) semFase.Modelos.Add(m);
+        semFase.AtualizarResumo();
+        Grupos.Add(semFase);
+
+        // Com uma fase ou mais, "Sem fase" ganha o título; sem nenhuma, a lista é só a lista de templates, como antes.
+        foreach (var g in Grupos) g.CabecalhoVisivel = !g.EhSemFase || Fases.Count > 0;
+
         OnPropertyChanged(nameof(TemFases));
+        OnPropertyChanged(nameof(TemConteudo));
+        OnPropertyChanged(nameof(SemConteudo));
 
         CarregarOpcoesDeFase(grupos);
     }
@@ -182,6 +216,30 @@ public partial class ModelosViewModel : ViewModelBase
     {
         _repo.RenomearGrupoDeModelo(id, nome);
         CarregarOpcoesDeFase(_repo.ListarGruposDeModelo());
+    }
+
+    /// <summary>
+    /// Passa um template para uma fase (ou, com o grupo "Sem fase", tira dele a fase). Grava e muda a lista NO LUGAR, sem
+    /// refazê-la: quem chama é o fim de um arrastar, e refazer a lista destrói as linhas que acabaram de ser arrastadas.
+    /// Devolve falso se nada mudou (já estava ali, ou o template não existe mais).
+    /// </summary>
+    public bool MoverModeloParaFase(Guid modeloId, FaseDoTemplateViewModel destino)
+    {
+        var origem = Grupos.FirstOrDefault(g => g.Modelos.Any(m => m.Id == modeloId));
+        if (origem is null || ReferenceEquals(origem, destino) || !Grupos.Contains(destino)) return false;
+
+        var item = origem.Modelos.First(m => m.Id == modeloId);
+        _repo.DefinirGrupoDoModelo(modeloId, destino.EhSemFase ? null : destino.Id);
+
+        origem.Modelos.Remove(item);
+        destino.InserirOrdenado(item);
+        origem.AtualizarResumo();
+        destino.AtualizarResumo();
+
+        Recado = destino.EhSemFase
+            ? $"“{item.Nome}” ficou sem fase."
+            : $"“{item.Nome}” agora é da fase “{destino.Nome}”.";
+        return true;
     }
 
     private void ExcluirFase(Guid id)
@@ -427,17 +485,56 @@ public sealed partial class FaseDoTemplateViewModel : ViewModelBase
     private readonly Action<Guid> _excluir;
     private string _nomeGravado;
 
-    public FaseDoTemplateViewModel(ModeloGrupo grupo, int templates, Action<Guid, string> renomear, Action<Guid> excluir)
+    public FaseDoTemplateViewModel(ModeloGrupo grupo, Action<Guid, string> renomear, Action<Guid> excluir)
     {
         Id = grupo.Id;
         Nome = _nomeGravado = grupo.Nome;
-        Resumo = templates switch { 0 => "nenhum template", 1 => "1 template", _ => $"{templates} templates" };
         _renomear = renomear;
         _excluir = excluir;
+        Modelos.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Vazia));
     }
 
+    private FaseDoTemplateViewModel()
+    {
+        Nome = _nomeGravado = "Sem fase";
+        EhSemFase = true;
+        _renomear = (_, _) => { };
+        _excluir = _ => { };
+        Modelos.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Vazia));
+    }
+
+    /// <summary>O grupo dos templates que não são de nenhuma fase. Não se renomeia, não se apaga: só recebe e entrega.</summary>
+    public static FaseDoTemplateViewModel SemFase() => new();
+
     public Guid Id { get; }
-    public string Resumo { get; }
+    public bool EhSemFase { get; }
+    public bool PodeEditar => !EhSemFase;
+
+    /// <summary>Os templates desta fase, por nome (a hierarquia: a fase é o pai, eles são os filhos).</summary>
+    public ObservableCollection<ModelosViewModel.ModeloNaLista> Modelos { get; } = [];
+
+    public bool Vazia => Modelos.Count == 0;
+
+    /// <summary>"Sem fase" só leva título quando existe alguma fase; sem nenhuma, a lista é só a lista de templates.</summary>
+    [ObservableProperty] public partial bool CabecalhoVisivel { get; set; } = true;
+
+    /// <summary>Verdadeiro enquanto um template está sendo arrastado por cima desta fase (para ela se acender).</summary>
+    [ObservableProperty] public partial bool Destacada { get; set; }
+
+    [ObservableProperty] public partial string Resumo { get; set; } = "";
+
+    public void AtualizarResumo() =>
+        Resumo = Modelos.Count switch { 0 => "nenhum template", 1 => "1 template", var n => $"{n} templates" };
+
+    /// <summary>Põe o template na ordem alfabética dos que já estão aqui (a mesma ordem da lista inteira).</summary>
+    public void InserirOrdenado(ModelosViewModel.ModeloNaLista item)
+    {
+        var posicao = 0;
+        while (posicao < Modelos.Count
+               && string.Compare(Modelos[posicao].Nome, item.Nome, StringComparison.CurrentCultureIgnoreCase) <= 0)
+            posicao++;
+        Modelos.Insert(posicao, item);
+    }
 
     [ObservableProperty] public partial string Nome { get; set; }
 

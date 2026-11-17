@@ -16,6 +16,9 @@ public partial class ModelosView : UserControl
     {
         InitializeComponent();
 
+        AddHandler(DragDrop.DragOverEvent, AoArrastarSobre);
+        AddHandler(DragDrop.DropEvent, AoSoltar);
+
         DataContextChanged += (_, _) =>
         {
             if (_ouvindo is not null) _ouvindo.PedirFoco -= LevarAte;
@@ -72,7 +75,28 @@ public partial class ModelosView : UserControl
 
     // ------------------------------------------------------------------ lista
 
-    private void Linha_PointerPressed(object? sender, PointerPressedEventArgs e)
+    // ---------------------------------------------------------------- arrastar para uma fase
+
+    private static readonly DataFormat<ModelosViewModel.ModeloNaLista> FormatoTemplate =
+        DataFormat.CreateInProcessFormat<ModelosViewModel.ModeloNaLista>("verao-template");
+
+    private const double LimiarArrasto = 6;
+
+    /// <summary>Perto da borda da lista, arrastar rola ela (senão uma lista comprida não deixa chegar à fase de baixo).</summary>
+    private const double FaixaDeRolagem = 56;
+
+    private Border? _origem;
+    private Point _pontoInicial;
+    private bool _houveMovimento;
+    private FaseDoTemplateViewModel? _destino;
+    private FaseDoTemplateViewModel? _acesa;
+
+    /// <summary>
+    /// Apertar numa linha começa um arrastar. Soltar sem ter saído do lugar é um CLIQUE e abre o template; soltar sobre
+    /// outra fase passa o template para ela. A mudança só é feita DEPOIS que o arrastar acaba, e não dentro do evento de
+    /// soltar: mexer na lista no meio do evento destrói as linhas que o próprio evento está usando.
+    /// </summary>
+    private async void Linha_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
@@ -82,8 +106,124 @@ public partial class ModelosView : UserControl
             && origem.FindAncestorOfType<Button>(includeSelf: true) is not null)
             return;
 
-        if (sender is Border { DataContext: ModelosViewModel.ModeloNaLista m })
+        if (sender is not Border { DataContext: ModelosViewModel.ModeloNaLista m } linha) return;
+
+        _pontoInicial = e.GetPosition(this);
+        _houveMovimento = false;
+        _destino = null;
+
+        FantasmaTitulo.Text = m.Nome;
+        Fantasma.Width = 320;
+        Fantasma.IsVisible = true;
+        PosicionarFantasma(_pontoInicial);
+
+        _origem = linha;
+        linha.Opacity = 0.35;
+
+        var transporte = new DataTransfer();
+        transporte.Add(DataTransferItem.Create(FormatoTemplate, m));
+
+        try
+        {
+            await DragDrop.DoDragDropAsync(e, transporte, DragDropEffects.Move);
+        }
+        finally
+        {
+            EsconderFantasma();
+        }
+
+        var destino = _destino;
+        _destino = null;
+
+        if (destino is not null)
+            Modelo?.MoverModeloParaFase(m.Id, destino);
+        else if (!_houveMovimento)
             Modelo?.Abrir(m.Id);
+    }
+
+    private void PosicionarFantasma(Point posicao)
+    {
+        Canvas.SetLeft(Fantasma, posicao.X + 14);
+        Canvas.SetTop(Fantasma, posicao.Y + 10);
+    }
+
+    private void EsconderFantasma()
+    {
+        Fantasma.IsVisible = false;
+        Acender(null);
+
+        if (_origem is not null)
+        {
+            _origem.ClearValue(OpacityProperty);
+            _origem = null;
+        }
+    }
+
+    /// <summary>Acende a fase sobre a qual o template está (e apaga a que estava acesa).</summary>
+    private void Acender(FaseDoTemplateViewModel? fase)
+    {
+        if (ReferenceEquals(_acesa, fase)) return;
+        if (_acesa is not null) _acesa.Destacada = false;
+        _acesa = fase;
+        if (_acesa is not null) _acesa.Destacada = true;
+    }
+
+    private void AoArrastarSobre(object? sender, DragEventArgs e)
+    {
+        var posicao = e.GetPosition(this);
+
+        if (Math.Abs(posicao.X - _pontoInicial.X) + Math.Abs(posicao.Y - _pontoInicial.Y) > LimiarArrasto)
+            _houveMovimento = true;
+
+        if (Fantasma.IsVisible)
+            PosicionarFantasma(posicao);
+
+        var arrastado = e.DataTransfer.TryGetValue(FormatoTemplate);
+        var fase = arrastado is null ? null : FaseSob(e);
+
+        // Soltar na fase onde o template já está não muda nada: não acende e não aceita.
+        var vaiMudar = fase is not null && arrastado is not null
+                       && !fase.Modelos.Any(x => x.Id == arrastado.Id);
+        Acender(vaiMudar ? fase : null);
+
+        e.DragEffects = vaiMudar ? DragDropEffects.Move : DragDropEffects.None;
+        RolarPertoDaBorda(e);
+        e.Handled = true;
+    }
+
+    private void AoSoltar(object? sender, DragEventArgs e)
+    {
+        var arrastado = e.DataTransfer.TryGetValue(FormatoTemplate);
+        if (arrastado is not null
+            && FaseSob(e) is { } fase
+            && !fase.Modelos.Any(x => x.Id == arrastado.Id))
+            _destino = fase;
+
+        e.Handled = true;
+    }
+
+    private void RolarPertoDaBorda(DragEventArgs e)
+    {
+        var y = e.GetPosition(RolagemLista).Y;
+        var passo = 0.0;
+        if (y < FaixaDeRolagem) passo = -18;
+        else if (y > RolagemLista.Bounds.Height - FaixaDeRolagem) passo = 18;
+        if (passo == 0) return;
+
+        RolagemLista.Offset = new Vector(RolagemLista.Offset.X, Math.Max(0, RolagemLista.Offset.Y + passo));
+    }
+
+    /// <summary>A fase (cartão) sob o ponteiro, subindo pela árvore visual até achar o cartão com a fase na etiqueta.</summary>
+    private static FaseDoTemplateViewModel? FaseSob(DragEventArgs e)
+    {
+        var alvo = e.Source as Visual;
+        while (alvo is not null)
+        {
+            if (alvo is Border { Tag: FaseDoTemplateViewModel fase })
+                return fase;
+            alvo = alvo.GetVisualParent();
+        }
+        return null;
     }
 
     private async void ExcluirModelo_Click(object? sender, RoutedEventArgs e)

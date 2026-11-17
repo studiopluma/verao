@@ -30,6 +30,15 @@ public static class TesteFases
         return Convert.ToInt64(cmd.ExecuteScalar());
     }
 
+    /// <summary>Uma tela nova, lida do banco, mostra os mesmos templates em cada fase que a tela que foi arrastada.</summary>
+    private static bool RefazerEComparar(Repositorio repo, ModelosViewModel tela)
+    {
+        var nova = new ModelosViewModel(repo);
+        string Resumir(ModelosViewModel t) =>
+            string.Join("|", t.Grupos.Select(g => g.Nome + "=" + string.Join(",", g.Modelos.Select(m => m.Nome))));
+        return Resumir(nova) == Resumir(tela);
+    }
+
     private static void Foto(string pasta, string nome, Control conteudo, int largura, int altura)
     {
         var janela = new Window { Width = largura, Height = altura, Background = Avalonia.Media.Brushes.WhiteSmoke, Content = conteudo };
@@ -220,6 +229,46 @@ public static class TesteFases
         var excluir = tela.Fases.First(f => f.Nome == "Fase 2 — Anteprojeto");
         excluir.ExcluirCommand.Execute(null);
         Confere("8i apagar a fase da tela: sai da lista e os templates ficam", repo.ListarGruposDeModelo().Count == 2 && repo.ListarModelos().Count == 3);
+
+        // ------------------------------------------------ 9. a hierarquia: fases com os templates dentro, e arrastar
+        {
+            var faseUm = tela.Fases.First(f => f.Id == fase1);
+            var semFaseG = tela.Grupos[^1];
+            Confere("9a a tela é uma hierarquia: cada fase com os seus templates, e 'Sem fase' por último",
+                tela.Grupos.Count == tela.Fases.Count + 1 && semFaseG.EhSemFase && tela.Grupos.Take(tela.Fases.Count).All(g => !g.EhSemFase));
+            Confere("9b cada template vem DENTRO da fase certa",
+                faseUm.Modelos.Select(m => m.Id).SequenceEqual([estudo]) && semFaseG.Modelos.Any(m => m.Id == solto) && !semFaseG.Modelos.Any(m => m.Id == estudo));
+            Confere("9c 'Sem fase' ganha título porque existe fase; só a fase se renomeia e se apaga",
+                semFaseG.CabecalhoVisivel && faseUm.CabecalhoVisivel && faseUm.PodeEditar && !semFaseG.PodeEditar);
+
+            using (var con = banco.Abrir()) { using var cmd = con.CreateCommand(); cmd.CommandText = "delete from pendente"; cmd.ExecuteNonQuery(); }
+            Confere("9d arrastar o template solto para a Fase 1 grava a fase", tela.MoverModeloParaFase(solto, faseUm) && repo.ObterGrupoDoModelo(solto) == fase1);
+            Confere("9e a lista muda NO LUGAR: sai de 'Sem fase', entra na fase em ordem alfabética, com o resumo certo",
+                !semFaseG.Modelos.Any(m => m.Id == solto) && faseUm.Modelos.Count == 2 && faseUm.Modelos[0].Id == solto && faseUm.Modelos[1].Id == estudo
+                && faseUm.Resumo == "2 templates" && tela.Recado.Contains("Fase 1 — Estudo"));
+            Confere("9f as fases e as linhas continuam as mesmas (nada foi refeito no meio do arrastar)",
+                ReferenceEquals(faseUm, tela.Grupos.First(g => !g.EhSemFase && g.Id == fase1)));
+
+            var pendentes = Contar(banco, "select count(*) from pendente");
+            Confere("9g soltar onde já está não muda nada e não grava", !tela.MoverModeloParaFase(solto, faseUm) && Contar(banco, "select count(*) from pendente") == pendentes);
+
+            Confere("9h arrastar para 'Sem fase' tira a fase", tela.MoverModeloParaFase(solto, semFaseG) && repo.ObterGrupoDoModelo(solto) is null && semFaseG.Modelos.Any(m => m.Id == solto));
+            Confere("9i arrastar de uma fase para a outra", tela.MoverModeloParaFase(estudo, tela.Fases.First(f => f.Id == fase3)) && repo.ObterGrupoDoModelo(estudo) == fase3);
+            Confere("9j a fase que ficou sem templates diz isso (e a tela mostra o convite para arrastar)",
+                faseUm.Vazia && faseUm.Resumo == "nenhum template");
+            Foto(pastaCapturas, "fases-fase-vazia", new ModelosView { DataContext = tela }, 1280, 700);
+            Confere("9k um template que não existe na tela não move nada", !tela.MoverModeloParaFase(Guid.NewGuid(), faseUm));
+
+            // volta ao estado de antes, para as imagens e para o resto da prova
+            tela.MoverModeloParaFase(estudo, faseUm);
+            Confere("9l o recarregar do banco mostra a mesma coisa que a tela mostrava (o que se arrastou ficou gravado)",
+                RefazerEComparar(repo, tela));
+
+            // a fase acesa durante o arrastar
+            tela.Grupos.First(g => g.Id == fase3).Destacada = true;
+            Foto(pastaCapturas, "fases-arrastando", new ModelosView { DataContext = tela }, 1280, 700);
+            tela.Grupos.First(g => g.Id == fase3).Destacada = false;
+        }
 
         // 8j-8l O caso REAL: criar a fase e renomear digitando e apertando Enter NA TELA. Os casos 8a a 8d chamavam
         // ConfirmarNome direto, sem a tela, e por isso não viram o Verão fechar: refazer a lista de fases no meio do

@@ -881,6 +881,12 @@ nomes reescrita para família + subfamília limpas — sem isso o Avalonia acha 
 
 ## O relógio: as cores são calculadas, não escolhidas
 
+**O popup das listas suspensas (ComboBox) acompanha a hora** (`Luz.Aplicar` escreve `ComboBoxDropDownBackground`, `...BorderBrush` e
+`...Foreground` a partir de Superfície, Linha e Texto de agora). Eram valores fixos (creme claro, texto escuro, em `App.axaml`), e
+todo item que usava a cor "Texto" — quase branca à noite — ficava branco sobre creme: foi o defeito das listas acrescentadas na
+1.0 (fase do template, pessoa e contato do documento, projeto e responsável da tarefa), que usavam um `TextBlock` simples. Não
+volte a fixar essas chaves. Prova por imagem: `-- listas-suspensas` (noite e manhã, três jeitos de escrever o item).
+
 `src/Verao.App/Tema/` tem três arquivos:
 
 - **`Cor.cs`** — a conta de contraste do WCAG e o mínimo de manipulação de
@@ -1450,6 +1456,13 @@ contrata fases (`projeto_fase`, id FIXO por projeto e fase: `Repositorio.IdDaFas
 só na tela. Template sem fase sempre pode. O ESTADO da fase (falta, em andamento, executada) é CALCULADO
 das tarefas (`Fases.Estado`), nunca gravado. Desmarcar a fase NÃO apaga tarefas que já existem. Apagar a
 fase NÃO apaga os templates (ficam sem fase). Prova: `dotnet run -c Release -- fases`.
+**A tela Templates é uma hierarquia** (`ModelosViewModel.Grupos`): cada fase é um cartão com os templates dela dentro, recuados, e
+no fim vem o grupo "Sem fase" (`FaseDoTemplateViewModel.SemFase`, que não se renomeia nem se apaga). Arrastar um template para outro
+cartão chama `MoverModeloParaFase`, que grava e muda as listas NO LUGAR. O arrastar (`ModelosView.axaml.cs`) segue o do
+Acompanhamento: apertar numa linha começa o arrastar, soltar sem sair do lugar é um clique que abre o template, e **a mudança só
+é feita DEPOIS que o arrastar acaba**, nunca dentro do evento de soltar (refazer a lista ali destrói as linhas que o evento usa).
+Perto da borda da lista o arrastar rola ela. A caixa "Fase" dentro do template aberto continua existindo. Prova: `-- fases` 9a-9l
+e a imagem `fases-arrastando.png`; **o gesto do mouse em si (DoDragDropAsync) não roda sem janela de verdade: confira à mão**.
 **Renomear a fase não refaz a lista de fases** (`ModelosViewModel.RenomearFase`): o nome é confirmado de DENTRO da caixa de texto
 (Enter ou sair do campo), e refazer a lista nesse momento destrói a caixa que está tratando a tecla — o Avalonia lançava
 `NullReferenceException` e o Verão fechava (16/11/2026). Regra geral: **um manipulador de tecla ou de foco dentro de um item de
