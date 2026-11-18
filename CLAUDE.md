@@ -1428,6 +1428,13 @@ conhece quem está logado); o do quadro de Tarefas tem.
   existia. **Regra geral: id determinístico que não inclui o escritório colide entre os escritórios de uma conta.** Outros ids
   determinísticos do projeto (`IdDoVoto` das sugestões, que são globais; fases, leads, linhas de membro, todos amarrados a algo que já
   é de um escritório só) não têm esse problema.
+  **O espelho local acha o marcador pela PESSOA e pela CONVERSA, nunca pelo id** (`MarcarConversaComoLida`: atualiza, e só cria se não
+  há nenhum): depois do 60, o servidor devolve o marcador do segundo escritório com id derivado, e gravar com o id fixo esbarrava na
+  unicidade local ("UNIQUE constraint failed: leitura_conversa.usuario_id, conversa") DENTRO da troca de tela, o erro era engolido e o menu
+  "Conversa" não abria, sem uma linha no registro (17/11/2026). Prova: `-- conversas` 10a-10d (reproduz o erro exato).
+  **`MainViewModel.AtualizarConversa` nunca deixa um erro escapar** (loga em `Registro` e segue): ela roda dentro de
+  `OnSelectedSectionChanged`, e uma exceção ali, num setter ligado a binding, o Avalonia engole — a tela simplesmente não troca. Regra
+  geral: **código que roda dentro de um setter de propriedade ligado à tela não pode lançar.** Prova: `-- conversa-tela` 8a.
 - **Menção** (`Mencoes.Extrair`, pura): `@Nome` inteiro, ou o primeiro nome SE for único; com duas "Ana", "@Ana" sozinho
   não escolhe ninguém. Não vale no meio de palavra (e-mail não menciona). Os ids vão na própria mensagem.
 - **O mesmo componente em três lugares** (`ConversaView.Modo`): "pagina" (menu, com cabeçalho), "aba" (aba do projeto, sem

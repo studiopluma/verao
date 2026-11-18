@@ -298,6 +298,56 @@ public static class TesteConversas
                 && Repositorio.Contar(lidas).Count == contagem.Count);
         }
 
+        // ---------------------------------------------------------------- 10. o marcador de leitura que o SERVIDOR trocou de id (servidor/60)
+        // Quem está em dois escritórios recebe do servidor o marcador do segundo com um id DERIVADO, e o espelho o grava assim.
+        // Marcar o chat como lido tinha de achar esse marcador pela pessoa e pela conversa, e não pelo id fixo de sempre: com o
+        // id fixo, a gravação local esbarrava na regra "um marcador por pessoa e conversa", estourava no meio da troca de tela
+        // (o erro era engolido) e o menu "Conversa" simplesmente não abria (17/11/2026).
+        {
+            var usuarioNovo = Guid.NewGuid();
+            var autorNovo = Guid.NewGuid();
+            repo.EnviarMensagem(Conversa.Geral, autorNovo, "para o marcador de id trocado");
+            var idDoServidor = Guid.NewGuid();
+            using (var con = banco.Abrir())
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = "INSERT INTO leitura_conversa (id, usuario_id, conversa, lida_ate) VALUES ($i, $u, 'geral', '2000-01-01T00:00:00.0000000+00:00');";
+                cmd.Parameters.AddWithValue("$i", idDoServidor.ToString());
+                cmd.Parameters.AddWithValue("$u", usuarioNovo.ToString());
+                cmd.ExecuteNonQuery();
+            }
+
+            Exception? erro10 = null;
+            var gravou10 = false;
+            try { gravou10 = repo.MarcarConversaComoLida(Conversa.Geral, usuarioNovo); }
+            catch (Exception e) { erro10 = e; }
+            Confere("10a marcar como lido com o marcador de id trocado NÃO estoura, e grava", erro10 is null && gravou10, erro10?.Message ?? "");
+
+            using (var con = banco.Abrir())
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = "SELECT id, lida_ate FROM leitura_conversa WHERE usuario_id = $u AND conversa = 'geral';";
+                cmd.Parameters.AddWithValue("$u", usuarioNovo.ToString());
+                using var r = cmd.ExecuteReader();
+                var linhas = new List<(string Id, string Ate)>();
+                while (r.Read()) linhas.Add((r.GetString(0), r.GetString(1)));
+                Confere("10b continua UM marcador só, com o id que o servidor deu, e ele avançou",
+                    linhas.Count == 1 && Guid.Parse(linhas[0].Id) == idDoServidor && !linhas[0].Ate.StartsWith("2000"));
+            }
+
+            var outraPessoa = Guid.NewGuid();
+            var gravouNova = repo.MarcarConversaComoLida(Conversa.Geral, outraPessoa);
+            using (var con = banco.Abrir())
+            using (var cmd = con.CreateCommand())
+            {
+                cmd.CommandText = "SELECT id FROM leitura_conversa WHERE usuario_id = $u AND conversa = 'geral';";
+                cmd.Parameters.AddWithValue("$u", outraPessoa.ToString());
+                Confere("10c sem marcador nenhum, ele ainda nasce com o id fixo de sempre",
+                    gravouNova && Guid.Parse((string)cmd.ExecuteScalar()!) == Repositorio.IdDaLeitura(outraPessoa, Conversa.Geral.Chave));
+            }
+            Confere("10d marcar de novo, sem nada novo, não grava (só grava se avança)", !repo.MarcarConversaComoLida(Conversa.Geral, usuarioNovo));
+        }
+
         Console.WriteLine(_falhas == 0 ? "\nTODOS OS CASOS PASSARAM" : $"\n{_falhas} CASO(S) FALHARAM");
         return _falhas == 0;
     }

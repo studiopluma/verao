@@ -514,6 +514,27 @@ public static class TesteTelaConversa
             j7.Close();
         }
 
+        // ---------------------------------------------------------------- 8. a conversa pode falhar; a troca de tela não
+        {
+            var bancoQuebrado = NovoBanco(arquivos);
+            var repoQuebrado = new Repositorio(bancoQuebrado);
+            var mQuebrado = new MainViewModel(repoQuebrado, sessao);
+            var secaoConversa = mQuebrado.Sections.First(s => s.Title == "Conversa");
+            var outra = mQuebrado.Sections.First(s => s.Title == "Tarefas");
+
+            // O erro de verdade que apareceu: a leitura da conversa estoura (aqui, a tabela some).
+            Executar(bancoQuebrado, "DROP TABLE leitura_conversa;");
+            Exception? escapou = null;
+            try
+            {
+                mQuebrado.SelectedSection = outra;
+                mQuebrado.SelectedSection = secaoConversa;
+            }
+            catch (Exception e) { escapou = e; }
+            Confere("8a um erro na conversa NÃO impede a tela de abrir (e não escapa para quem trocou de tela)",
+                escapou is null && ReferenceEquals(mQuebrado.SelectedSection, secaoConversa), escapou?.Message ?? "");
+        }
+
         // ---------------------------------------------------------------- 4. sem sessão (pré-visualizador)
         var semSessao = new MainViewModel(repo);
         Confere("4  sem alguém logado o menu não oferece a Conversa (mensagem precisa de autor)", semSessao.Sections.All(s => s.Title != "Conversa"));

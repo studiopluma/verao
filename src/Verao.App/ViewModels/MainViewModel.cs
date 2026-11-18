@@ -708,6 +708,15 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     private void AtualizarConversa()
     {
+        // Esta rotina roda DENTRO da troca de tela. Um erro aqui, num setter ligado a um binding, o Avalonia engole (vai só
+        // para o rastro dele): a troca de tela deixava de acontecer, o menu "Conversa" não abria e o registro do Verão não
+        // dizia nada (17/11/2026). A conversa pode falhar; a tela não pode deixar de abrir por causa dela.
+        try { AtualizarConversaDeVerdade(); }
+        catch (Exception ex_) { Registro.Erro("Conversa", ex_); }
+    }
+
+    private void AtualizarConversaDeVerdade()
+    {
         if (_repo is null || _conversa is null || _secaoConversa is null || _sessao?.Usuario is not { } eu) return;
 
         var aberta = ReferenceEquals(SelectedSection?.Conteudo, _conversa);

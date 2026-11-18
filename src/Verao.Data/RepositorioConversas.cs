@@ -267,16 +267,19 @@ public sealed partial class Repositorio
         }
         if (atual is { } a && a >= ultima) return false;
 
+        // Acha o marcador pela PESSOA e pela CONVERSA, que é a regra única (e do servidor também), e não pelo id: quem está
+        // em dois escritórios recebe do servidor o marcador do segundo com um id DERIVADO (servidor/60), e gravar com o id
+        // fixo esbarrava na unicidade, estourava no meio da troca de tela e o menu "Conversa" deixava de abrir. Só se NÃO
+        // existe marcador nenhum é que ele nasce, com o id fixo de sempre.
         using var cmd = con.CreateCommand();
-        cmd.CommandText = """
-            INSERT INTO leitura_conversa (id, usuario_id, conversa, lida_ate)
-            VALUES ($id, $u, $c, $ate)
-            ON CONFLICT (id) DO UPDATE SET lida_ate = excluded.lida_ate;
-            """;
-        cmd.Parameters.AddWithValue("$id", IdDaLeitura(usuarioId, conversa.Chave).ToString());
+        cmd.CommandText = "UPDATE leitura_conversa SET lida_ate = $ate WHERE usuario_id = $u AND conversa = $c;";
         cmd.Parameters.AddWithValue("$u", usuarioId.ToString());
         cmd.Parameters.AddWithValue("$c", conversa.Chave);
         cmd.Parameters.AddWithValue("$ate", TextoDoInstante(ultima.Value));
+        if (cmd.ExecuteNonQuery() > 0) return true;
+
+        cmd.CommandText = "INSERT INTO leitura_conversa (id, usuario_id, conversa, lida_ate) VALUES ($id, $u, $c, $ate);";
+        cmd.Parameters.AddWithValue("$id", IdDaLeitura(usuarioId, conversa.Chave).ToString());
         cmd.ExecuteNonQuery();
         return true;
     }
