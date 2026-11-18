@@ -723,12 +723,14 @@ public partial class MainViewModel : ViewModelBase
         var naoLidas = _repo.ListarNaoLidas(eu.Id);
         var agora = Repositorio.Contar(naoLidas);
 
-        if (_naoLidasAnteriores is { } antes)
+        if (_naoLidasAnteriores is not null)
         {
-            var cresceu = agora.Any(p => p.Value.Total > antes.GetValueOrDefault(p.Key).Total);
-            var mencionou = agora.Any(p => p.Value.Mencoes > antes.GetValueOrDefault(p.Key).Mencoes);
-            if (mencionou) Sons.Tocar(Som.Mencao);
-            else if (cresceu) Sons.Tocar(Som.MensagemNova);
+            // O som é por MENSAGEM que ainda não foi anunciada, e não por "a contagem de não lidas subiu". Contar a subida
+            // fazia um marcador de leitura que o servidor recusava (e o aplicativo desfazia) virar um som sem fim: a leitura
+            // desfeita fazia a MESMA mensagem parecer nova a cada volta (17/11/2026). Mensagem já anunciada nunca soa de novo.
+            var novas = naoLidas.Where(m => !_avisadas.Contains(m.Id)).ToList();
+            if (novas.Any(m => m.MencionaEu)) Sons.Tocar(Som.Mencao);
+            else if (novas.Count > 0) Sons.Tocar(Som.MensagemNova);
 
             AvisarDoWindows(naoLidas, aberta, visiveis);
         }

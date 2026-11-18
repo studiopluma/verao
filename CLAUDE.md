@@ -390,6 +390,11 @@ Da mesma forma: concluir uma tarefa é **mover para a coluna que encerra**, não
 gravar `ConcluidaEm`. Se o teste faz diferente do que a pessoa faz, ele não
 está testando o produto.
 
+**A preferência da máquina de quem roda a prova não pode mudar a prova.** O som, os avisos e a aparência moram em arquivos de
+`%APPDATA%\Verao`; quem desliga os sons nas Configurações (o `sons.txt` vira "nao") via os casos de som da `conversa-tela` falharem
+por um motivo que não era do aplicativo (17/11/2026). Prova que toca em preferência usa `Sons.UsarArquivo`,
+`PreferenciasDeAvisos.UsarArquivo` etc. com um arquivo descartável.
+
 ### Antes de dizer que uma tela está pronta
 
 Renderize e olhe. Defeitos que só aparecem assim e já apareceram aqui: texto
@@ -1412,6 +1417,17 @@ conhece quem está logado); o do quadro de Tarefas tem.
   `ConversaViewModel.Carregar` só lê e nunca toca no rascunho, e atualiza a lista no lugar (não a refaz).
 - **Aviso:** selo com o número no menu (`NavSection.NaoLidas`), som de mensagem (`Som.MensagemNova`) e, se foi para mim,
   o de menção (`Som.Mencao`). A primeira conta ao abrir só guarda o ponto de partida: abrir o aplicativo não toca som.
+  **O som é por MENSAGEM ainda não anunciada (`_avisadas`), nunca por "a contagem de não lidas subiu"** (17/11/2026): contar a
+  subida fazia qualquer leitura desfeita (servidor recusou o marcador) virar um som sem fim, porque a MESMA mensagem voltava a
+  parecer nova a cada volta. Prova: `-- conversa-tela` 3k-3m.
+- **O marcador de leitura tem id FIXO por pessoa e conversa, e a conversa geral se chama "geral" em TODO escritório**, então uma conta
+  em dois escritórios tinha o MESMO id nos dois; ao ler o chat do segundo, o upsert esbarrava no marcador do primeiro e o servidor
+  recusava (42501), o aplicativo desfazia, e o ciclo (e o som) nunca acabava (17/11/2026, a conta que o dono pôs na ESCRITORIO DE EXEMPLO).
+  **`servidor/60_leitura_conversa_id_por_escritorio.sql`** corrige NO SERVIDOR (funciona com toda versão instalada): se o id que chega
+  já é de outro escritório, um gatilho lhe dá um id derivado do id e do escritório. A regra única (escritório, pessoa, conversa) já
+  existia. **Regra geral: id determinístico que não inclui o escritório colide entre os escritórios de uma conta.** Outros ids
+  determinísticos do projeto (`IdDoVoto` das sugestões, que são globais; fases, leads, linhas de membro, todos amarrados a algo que já
+  é de um escritório só) não têm esse problema.
 - **Menção** (`Mencoes.Extrair`, pura): `@Nome` inteiro, ou o primeiro nome SE for único; com duas "Ana", "@Ana" sozinho
   não escolhe ninguém. Não vale no meio de palavra (e-mail não menciona). Os ids vão na própria mensagem.
 - **O mesmo componente em três lugares** (`ConversaView.Modo`): "pagina" (menu, com cabeçalho), "aba" (aba do projeto, sem

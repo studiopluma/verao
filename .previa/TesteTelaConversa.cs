@@ -78,6 +78,10 @@ public static class TesteTelaConversa
 
         var arquivos = Path.Combine(Path.GetTempPath(), $"verao-tela-conversa-{Guid.NewGuid():N}");
         Directory.CreateDirectory(arquivos);
+
+        // A preferência de sons é da MÁQUINA de quem roda a prova. Sem isto, quem desligou os sons nas Configurações (o
+        // %APPDATA%\Verao\sons.txt dizia "nao") via os casos de som falharem por um motivo que não é do aplicativo.
+        Sons.UsarArquivo(Path.Combine(arquivos, "sons.txt"));
         var banco = new Banco(Path.Combine(arquivos, "espelho.db"));
         using (var con = banco.Abrir()) EsquemaEspelho.Criar(con);
         var repo = new Repositorio(banco);
@@ -275,6 +279,30 @@ public static class TesteTelaConversa
         Confere("3i com a conversa aberta e o cursor na caixa, a mensagem nova APARECE (a recarga geral espera, a conversa não)",
             conv.Itens.Count == tamanho + 1 && conv.Itens[^1].Texto == "Chegou enquanto você digitava");
         Confere("3j e já conta como lida (a pessoa está vendo)", conversa.NaoLidas == 0);
+
+        // 3k: o ciclo que apareceu em 17/11. O servidor recusou gravar o marcador de leitura, o aplicativo DESFEZ a leitura (o
+        // marcador voltou ao que era) e as mensagens antigas voltaram a parecer não lidas. O som não pode tocar de novo por elas.
+        {
+            m.SelectedSection = m.Sections.First(s => s.Title == "Tarefas");
+            m.CampoDeTextoComCursor = null;
+            repo.EnviarMensagem(Conversa.Geral, Caio, "mensagem que vai soar UMA vez só");
+            m.RecarregarTudo();
+            var soou = Sons.Pedidos;
+            Confere("3k a mensagem nova soa uma vez", Sons.UltimoPedido == Som.MensagemNova && conversa.NaoLidas >= 1);
+
+            for (var volta = 0; volta < 3; volta++)
+            {
+                Executar(banco, "DELETE FROM leitura_conversa;");   // a leitura desfeita pela recusa do servidor
+                m.RecarregarTudo();
+            }
+            Confere("3l a leitura desfeita (3 vezes) deixa as mesmas mensagens não lidas, mas NÃO toca som nenhum de novo",
+                Sons.Pedidos == soou && conversa.NaoLidas >= 1, $"antes={soou} depois={Sons.Pedidos}");
+
+            repo.EnviarMensagem(Conversa.Geral, Caio, "outra, de verdade nova");
+            m.RecarregarTudo();
+            Confere("3m e uma mensagem de VERDADE nova ainda soa", Sons.Pedidos == soou + 1);
+            m.SelectedSection = conversa;   // volta a ler o chat, como o resto da prova espera
+        }
 
         // ---------------------------------------------------------------- 3b. comentários no projeto e na tarefa
         {
