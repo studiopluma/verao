@@ -123,7 +123,33 @@ public partial class DocumentosViewModel : ViewModelBase
     public ObservableCollection<CampoManualItem> CamposManuais { get; } = [];
     public ObservableCollection<DocumentoGeradoItem> Gerados { get; } = [];
 
-    [ObservableProperty] public partial IReadOnlyList<CampoAutomatico> CamposAutomaticos { get; set; } = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumoDosAutomaticos), nameof(TemAutomaticoSemDado), nameof(ResumoSemDado))]
+    public partial IReadOnlyList<CampoAutomatico> CamposAutomaticos { get; set; } = [];
+
+    /// <summary>
+    /// A lista do que o Verão preenche sozinho é longa e é CONFERÊNCIA, não ação: fica recolhida (o botão de gerar tem de estar
+    /// à vista), com um resumo e o aviso de quantos ficaram sem dado. Gerar com campo sem dado ainda pergunta antes.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoDosAutomaticos))]
+    public partial bool AutomaticosAbertos { get; set; }
+
+    public string TextoDosAutomaticos => AutomaticosAbertos ? "Esconder" : "Conferir";
+
+    public string ResumoDosAutomaticos => CamposAutomaticos.Count == 1 ? "1 campo" : $"{CamposAutomaticos.Count} campos";
+    public bool TemAutomaticoSemDado => CamposAutomaticos.Any(c => c.SemDado);
+    public string ResumoSemDado
+    {
+        get
+        {
+            var n = CamposAutomaticos.Count(c => c.SemDado);
+            return n == 1 ? "1 sem dado: vai em branco" : $"{n} sem dado: vão em branco";
+        }
+    }
+
+    [RelayCommand]
+    private void AlternarAutomaticos() => AutomaticosAbertos = !AutomaticosAbertos;
 
     public IReadOnlyList<CampoDoCatalogoItem> Catalogo { get; } =
         [.. CatalogoDeCampos.Todos.Select(c => new CampoDoCatalogoItem(c.Grupo, "{{" + c.Chave + "}}", c.Descricao))];
@@ -135,6 +161,31 @@ public partial class DocumentosViewModel : ViewModelBase
     public bool TemModelo => ModeloEscolhido is not null;
     public bool TemModelos => Modelos.Count > 0;
     public bool SemModelos => Modelos.Count == 0;
+
+    /// <summary>
+    /// Sem modelo nenhum (e sem o formulário de importar aberto), a tela é UM convite grande com o caminho em destaque, e não
+    /// uma grade de painéis vazios. Com modelos, ou com o formulário aberto, volta a grade dos passos.
+    /// </summary>
+    public bool MostrarConvite => SemModelos && !FormularioAberto;
+    public bool MostrarGrade => !MostrarConvite;
+
+    /// <summary>"Modelos de exemplo" no alto só quando já há modelos: sem nenhum, o botão grande do convite é o caminho.</summary>
+    public bool MostrarExemplosNoCabecalho => EhAdministrador && TemModelos;
+
+    /// <summary>
+    /// O catálogo de campos é referência de quem ESCREVE modelos (administrador), não de quem gera documentos: fica recolhido,
+    /// para não disputar a atenção com o que a pessoa veio fazer.
+    /// </summary>
+    public bool PodeVerCatalogo => EhAdministrador;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TextoDoCatalogo))]
+    public partial bool CatalogoAberto { get; set; }
+
+    public string TextoDoCatalogo => CatalogoAberto ? "Esconder os campos" : "Ver os campos";
+
+    [RelayCommand]
+    private void AlternarCatalogo() => CatalogoAberto = !CatalogoAberto;
 
     [ObservableProperty] public partial OpcaoTempo? ProjetoEscolhido { get; set; }
     [ObservableProperty] public partial OpcaoTempo? ContatoEscolhido { get; set; }
@@ -165,7 +216,9 @@ public partial class DocumentosViewModel : ViewModelBase
 
     public IReadOnlyList<string> Categorias => CategoriasDeDocumento.Todas;
 
-    [ObservableProperty] public partial bool FormularioAberto { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarConvite), nameof(MostrarGrade))]
+    public partial bool FormularioAberto { get; set; }
     [ObservableProperty] public partial string TituloDoFormulario { get; set; } = "";
     [ObservableProperty] public partial string NomeDoForm { get; set; } = "";
     [ObservableProperty] public partial string CategoriaDoForm { get; set; } = CategoriasDeDocumento.Padrao;
@@ -260,6 +313,9 @@ public partial class DocumentosViewModel : ViewModelBase
             Modelos.Add(new ModeloDocumentoItem(m));
         OnPropertyChanged(nameof(TemModelos));
         OnPropertyChanged(nameof(SemModelos));
+        OnPropertyChanged(nameof(MostrarConvite));
+        OnPropertyChanged(nameof(MostrarGrade));
+        OnPropertyChanged(nameof(MostrarExemplosNoCabecalho));
 
         _montando = true;
         try

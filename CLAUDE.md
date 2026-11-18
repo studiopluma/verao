@@ -808,6 +808,16 @@ de um deles, com os dados do cliente e do projeto.
   duplas vira uma pergunta na hora de gerar** (`{{Prazo de entrega}}`) — é o que
   faz um documento personalizado funcionar sem programar. `{{X.extenso}}` ao lado
   de `{{X}}` escreve o valor digitado por extenso (reais e centavos).
+- **A tela segue a ordem em que se olha** (redesenhada em 18/11/2026; antes eram painéis do mesmo peso, e o catálogo de campos, que só
+  interessa a quem escreve modelos, era o que mais chamava atenção). Sem modelo nenhum, a tela é UM convite (`MostrarConvite`) com o
+  caminho em destaque ("Criar os 4 modelos de exemplo", só administrador). Com modelos, são três passos numerados: **1** escolher o modelo
+  (lista à esquerda), **2** para quem é (projeto e cliente), **3** o que falta preencher; o botão "Gerar documento" é largo e fecha o
+  caminho. Regras que não se enxergam: **o que EXIGE a pessoa vem antes do que o Verão já fez** (campos manuais acima dos
+  automáticos); **a lista "O Verão já preencheu" fica recolhida** (`AutomaticosAbertos`), com resumo e o aviso de quantos ficaram sem
+  dado, porque ela é longa e empurrava o botão de gerar para fora da tela (gerar com campo sem dado continua perguntando antes); **o
+  catálogo de campos fica recolhido e só aparece para administrador** (`PodeVerCatalogo`, `CatalogoAberto`); "Modelos de exemplo" só
+  vai ao cabeçalho quando já há modelos (`MostrarExemplosNoCabecalho`). Imagens: `-- documentos-tela` (`documentos-vazio`,
+  `-vazio-sem-admin`, `-escolher`, `-gerar`, `-gerar-conferindo`, `-catalogo`).
 - **O Word PARTE o texto em pedaços** (runs) sem avisar, então `{{contato.nome}}`
   muitas vezes está em 4 `w:t` diferentes. `Docx.Preencher` lê o parágrafo
   INTEIRO, acha o marcador no texto corrido e reconstrói cada pedaço a partir do

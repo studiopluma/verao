@@ -3012,12 +3012,19 @@ async Task DocumentosTela()
     comum.CriarExemplosCommand.Execute(null);
     await comum.ImportarCommand.ExecuteAsync(null);
     Confere("quem não administra não cria exemplos nem importa", comum.SemModelos && !comum.FormularioAberto);
+    Capturar("documentos-vazio-sem-admin", new DocumentosView { DataContext = comum });
+    Confere("sem modelos, a tela é o convite (e sem a grade de painéis vazios)", vm.MostrarConvite && !vm.MostrarGrade);
+    Confere("sem modelos, quem não administra não vê o catálogo de campos", !comum.PodeVerCatalogo);
 
     // ---- exemplos
     vm.CriarExemplosCommand.Execute(null);
     Confere("4 exemplos criados", vm.Modelos.Count == 4);
     vm.CriarExemplosCommand.Execute(null);
     Confere("pedir de novo não duplica", vm.Modelos.Count == 4 && vm.Recado.Contains("já estão"));
+    Confere("com modelos, a tela passa à grade dos passos e o botão de exemplos vai para o alto",
+        !vm.MostrarConvite && vm.MostrarGrade && vm.MostrarExemplosNoCabecalho);
+    Capturar("documentos-escolher", new DocumentosView { DataContext = vm });
+    Fakes();
 
     // ---- o cliente e o projeto
     var contatoId = repo.CriarContato("Maria Souza");
@@ -3047,8 +3054,20 @@ async Task DocumentosTela()
     vm.CamposManuais.First(c => c.Chave == "valor total").Valor = "17.448,64";
     vm.CamposManuais.First(c => c.Chave == "forma de pagamento").Valor = "30% na assinatura e 4 parcelas";
     Confere("o campo de valor explica o extenso", vm.CamposManuais.First(c => c.Chave == "valor total").TemDica);
+    Confere("o resumo do que o Verão preenche diz quantos campos ficaram sem dado",
+        vm.TemAutomaticoSemDado && vm.ResumoSemDado.Contains("sem dado") && !vm.AutomaticosAbertos);
     Capturar("documentos-gerar", new DocumentosView { DataContext = vm });
     Fakes();
+    vm.AlternarAutomaticosCommand.Execute(null);
+    Confere("'Conferir' abre a lista do que foi preenchido sozinho", vm.AutomaticosAbertos && vm.TextoDosAutomaticos == "Esconder");
+    Capturar("documentos-gerar-conferindo", new DocumentosView { DataContext = vm });
+    Fakes();
+    vm.AlternarAutomaticosCommand.Execute(null);
+    vm.AlternarCatalogoCommand.Execute(null);
+    Confere("o catálogo de campos abre e fecha, e começa fechado", vm.CatalogoAberto && vm.TextoDoCatalogo == "Esconder os campos");
+    Capturar("documentos-catalogo", new DocumentosView { DataContext = vm });
+    Fakes();
+    vm.AlternarCatalogoCommand.Execute(null);
 
     // ---- gerar, com campo manual faltando: pergunta primeiro
     var pastaSaida = Path.Combine(Path.GetTempPath(), $"verao-docs-{Guid.NewGuid():N}");
