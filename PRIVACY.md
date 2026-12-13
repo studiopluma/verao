@@ -1,6 +1,6 @@
 # Política de privacidade
 
-**Controlador:** Studio Pluma (MEI) — [PREENCHER: razão social, CNPJ e endereço].
+**Controlador:** Studio Pluma (MEI) — CNPJ 63.367.697/0001-53 — contato@studiopluma.org.
 **Encarregado de proteção de dados (DPO):** Mayckon Vares — contato@studiopluma.org.
 
 Esta política descreve o que o aplicativo **Verão** faz com os dados e vale para o serviço oficial do Studio Pluma
