@@ -23,7 +23,11 @@ param(
     # Arquivo .json do Azure Artifact Signing (antigo Trusted Signing). Sem ele
     # o pacote sai sem assinatura, como sempre saiu: serve para o site, mas a
     # Microsoft Store recusa instalador nao assinado por autoridade confiavel.
-    [string]$Assinatura
+    [string]$Assinatura,
+
+    # Frases curtas, em linguagem de quem usa, sobre o que mudou. Vao no
+    # versao.json (que o site do Studio Pluma le).
+    [string[]]$Novidades = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -152,6 +156,8 @@ if ($Assinatura) {
 else {
     Write-Host '  Sem -Assinatura: pacote nao assinado, nao serve para a Store.' -ForegroundColor DarkYellow
 }
+
+& (Join-Path $raiz 'publicar-extras.ps1') -Versao $Versao -Novidades $Novidades -Pasta $paraPublicar
 
 Write-Host ''
 Write-Host "  Pronto: $paraPublicar" -ForegroundColor Green
