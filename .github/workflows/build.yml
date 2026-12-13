@@ -1,0 +1,18 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  compilar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      # Zero avisos é regra do projeto: o aviso derruba a compilação.
+      - name: Compilar
+        run: dotnet build Verao.slnx -c Release -warnaserror
