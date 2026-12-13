@@ -24,7 +24,7 @@ no aplicativo distribuído.
 - **Fontes** (`src/Verao.App/Assets/Fonts`): Lexend, Crimson Pro e IBM Plex Mono, sob a SIL Open Font License 1.1.
   As licenças estão ao lado dos arquivos.
 - **Sons** (`src/Verao.App/Assets/Sons`): pacote "Interface Sounds" de Kenney (www.kenney.nl), domínio público
-  (CC0). Os arquivos `mencao2_*` e `msg2_*` são do Studio Pluma.
+  (CC0). Os quatro arquivos `toggle_C_ligar`, `toggle_C_desligar`, `mencao2_A_arpejo` e `msg2_D_suave` foram gerados por síntese para o Verão (sem material de terceiros) e seguem a GPL-3.0-or-later como o resto do código.
 - **Editor de documentos** (`src/Verao.App/Editor/Pagina`, gerado a partir de `editor-prova`): `@docx-editor.dev`
   (core, react e i18n) v2.37.0, Apache-2.0, com os avisos em `src/Verao.App/Assets/Licencas/editor-de-documentos`.
 - **Fusos horários** (`src/Verao.App/Assets/fusos.csv`): coordenadas de referência de cada zona do banco de dados de
