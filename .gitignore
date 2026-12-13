@@ -33,7 +33,7 @@ saida.txt
 # vale é o que está na web, e refazer é um comando.
 lancamentos/
 
-importacao/
+/importacao/
 
 # Dados de cliente, saídas pesadas e experimentos que não são fonte do produto.
 # modelos-docx-reais: contratos de verdade do escritório (dados de clientes).
