@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Verao.Core.Modelos;
@@ -60,19 +60,22 @@ public partial class SalarioLinhaViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(TemResumoDoMes))]
     public partial string MesTotalTexto { get; set; } = "";
 
-    /// <summary>O que saiu do caixa para esta pessoa durante o mês.</summary>
+    /// <summary>Quanto do trabalho deste mês já foi pago, mesmo que o dinheiro tenha saído em outro mês.</summary>
     [ObservableProperty] public partial string MesPagoTexto { get; set; } = "";
 
     /// <summary>Total menos o já pago, nunca negativo.</summary>
     [ObservableProperty] public partial string MesAPagarTexto { get; set; } = "";
 
-    /// <summary>"pago a mais: R$ 600,00" — quando se pagou, neste mês, mais do que ele rendeu (em geral, o resto de outro mês).</summary>
+    /// <summary>"pago a mais: R$ 600,00" — adiantamento: o que sobrou depois de quitar todo o trabalho feito.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TemMesPagoAMais))]
     public partial string MesPagoAMaisTexto { get; set; } = "";
 
     public bool TemResumoDoMes => MesTotalTexto.Length > 0;
     public bool TemMesPagoAMais => MesPagoAMaisTexto.Length > 0;
+
+    /// <summary>O dia de hoje: só o mês de hoje mostra "pago a mais" (o adiantamento que sobrou). Os testes trocam.</summary>
+    public Func<DateOnly> Hoje { get; set; } = () => DateOnly.FromDateTime(DateTime.Today);
 
     /// <summary>Troca o mês dos três valores (a tela de Salário escolhe um para todas as linhas).</summary>
     public void DefinirMes(int ano, int mes)
@@ -83,7 +86,7 @@ public partial class SalarioLinhaViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Total do mês, já pago no mês e a pagar, sempre DENTRO do mês escolhido. Sem valor por hora cadastrado não há o que
+    /// Total do mês, já pago (do trabalho DESTE mês, mesmo que o dinheiro tenha saído depois: o pagamento abate o mais antigo primeiro) e a pagar. Sem valor por hora cadastrado não há o que
     /// calcular (a mesma regra do "a receber"). Só lê: nada aqui grava.
     /// </summary>
     private void AtualizarResumoDoMes()
@@ -94,13 +97,14 @@ public partial class SalarioLinhaViewModel : ViewModelBase
             return;
         }
 
-        var total = Math.Round(_repo.CalcularTotalDoMes(_membro.Id, _ano, _mes), 2);
-        var pago = Math.Round(_repo.ObterPagoNoMes(_membro.Id, _ano, _mes), 2);
+        var r = _repo.CalcularResumoDoMes(_membro.Id, _ano, _mes, Hoje());
+        var total = Math.Round(r.Total, 2);
+        var pago = Math.Round(r.Pago, 2);
 
         MesTotalTexto = Numeros.FormatarMoeda(total);
         MesPagoTexto = Numeros.FormatarMoeda(pago);
         MesAPagarTexto = Numeros.FormatarMoeda(Math.Max(0, Math.Round(total - pago, 2)));
-        MesPagoAMaisTexto = pago - total > 0.004 ? $"pago a mais: {Numeros.FormatarMoeda(pago - total)}" : "";
+        MesPagoAMaisTexto = r.PagoAMais > 0.004 ? $"pago a mais: {Numeros.FormatarMoeda(r.PagoAMais)}" : "";
     }
 
     // ------------------------------------------------------ pagamento parcial

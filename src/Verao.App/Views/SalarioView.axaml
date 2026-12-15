@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Verao.App.ViewModels"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -55,7 +55,7 @@
 
                 <TextBlock Grid.Column="4" Classes="dica" VerticalAlignment="Center" TextWrapping="Wrap"
                            Margin="12,0,0,0"
-                           Text="O total, o já pago e o a pagar de cada pessoa são deste mês, contando as horas feitas nele e os pagamentos feitos nele." />
+                           Text="O total, o já pago e o a pagar são do trabalho feito neste mês. Cada pagamento abate primeiro o trabalho mais antigo, mesmo que o dinheiro tenha saído depois." />
             </Grid>
         </Border>
 

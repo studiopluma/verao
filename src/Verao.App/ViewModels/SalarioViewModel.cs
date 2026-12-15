@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -174,7 +174,8 @@ public partial class SalarioViewModel : ViewModelBase
             {
                 var nova = new SalarioLinhaViewModel(m, _repo, _sessao, mostrarQrEBotao: EhAdministrador)
                 {
-                    AoLancarPagamento = () => AoLancarPagamento?.Invoke()
+                    AoLancarPagamento = () => AoLancarPagamento?.Invoke(),
+                    Hoje = _hoje
                 };
                 if (MesEscolhido is { } escolhido) nova.DefinirMes(escolhido.Ano, escolhido.Mes);
                 Linhas.Add(nova);

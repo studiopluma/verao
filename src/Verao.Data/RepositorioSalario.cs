@@ -1,4 +1,4 @@
-using Microsoft.Data.Sqlite;
+﻿using Microsoft.Data.Sqlite;
 using Verao.Core;
 using Verao.Core.Modelos;
 
@@ -277,28 +277,87 @@ public sealed partial class Repositorio
     /// O acréscimo da hora extra de um mês só existe depois que ele fecha (ver <see cref="BancoDeHoras"/>); num mês ainda
     /// aberto o total é só o valor normal das horas, e o acréscimo entra quando o mês fecha.
     /// </summary>
-    public double CalcularTotalDoMes(Guid membroId, int ano, int mes, DateOnly? hoje = null)
+    public double CalcularTotalDoMes(Guid membroId, int ano, int mes, DateOnly? hoje = null) =>
+        ValoresDasHoras(membroId, hoje).Where(v => v.Inicio.Year == ano && v.Inicio.Month == mes).Sum(v => v.Valor);
+
+    /// <summary>
+    /// O valor de cada hora feita (início e quanto vale), com a regra do Salário: presencial ou remoto, e o acréscimo da hora
+    /// extra do banco de horas mensal. É daqui que saem tanto o total de um mês quanto o que ainda está em aberto.
+    /// </summary>
+    private List<(DateTime Inicio, double Valor)> ValoresDasHoras(Guid membroId, DateOnly? hoje)
     {
         var linha = ObterLinhaDoMembro(membroId);
-        if (linha is null) return 0;
+        if (linha is null) return [];
 
         var historico = ListarEntradasConcluidasDesde(membroId, null);
-        bool NoMes(DateTime d) => d.Year == ano && d.Month == mes;
 
         if (!linha.RemuneracaoPorHora)
         {
             var valorHora = linha.HorasProdutivasMes > 0 ? linha.CustoMensal / linha.HorasProdutivasMes : 0;
-            return historico.Where(e => NoMes(e.Inicio)).Sum(e => (e.Fim - e.Inicio).TotalHours) * valorHora;
+            return historico.Select(e => (e.Inicio, (e.Fim - e.Inicio).TotalHours * valorHora)).ToList();
         }
 
-        double total = 0;
-        foreach (var p in ProcessarBancoDeHoras(linha, historico, hoje).Partes.Where(p => NoMes(p.Entrada.Inicio)))
+        var lista = new List<(DateTime, double)>();
+        foreach (var p in ProcessarBancoDeHoras(linha, historico, hoje).Partes)
         {
             var valor = p.Entrada.Presencial ? linha.ValorHoraPresencial : linha.ValorHoraRemoto;
-            total += (p.Normal + p.Extra) * valor;
+            var total = (p.Normal + p.Extra) * valor;
             if (p.Extra > 0) total += p.Extra * valor * (linha.MultiplicadorHoraExtra - 1);
+            lista.Add((p.Entrada.Inicio, total));
         }
-        return total;
+        return lista;
+    }
+
+    /// <summary>Os três números do mês na tela de Salário. <c>Pago</c> nunca passa de <c>Total</c>.</summary>
+    public sealed record ResumoDoMes(double Total, double Pago, double PagoAMais);
+
+    /// <summary>
+    /// O mês escolhido, com o dinheiro pago ABATENDO O TRABALHO MAIS ANTIGO PRIMEIRO. "Já pago no mês" é quanto do que se
+    /// trabalhou NAQUELE mês já foi pago, mesmo que o dinheiro tenha saído depois: o pagamento de dezembro que quita o resto
+    /// de novembro conta em novembro, e não em dezembro. Se contasse pela data em que o dinheiro saiu, o mês seguinte
+    /// mostraria "pago a mais" por ter quitado o anterior, e o anterior continuaria devendo.
+    ///
+    /// A conta começa no último pagamento COMPLETO (o botão "Pagamento feito"): o que veio antes dele está quitado, e só o
+    /// que saiu depois dele abate trabalho novo. Sem pagamento completo registrado, começa no primeiro mês com horas.
+    /// O que sobrar depois do último mês com horas é "pago a mais" (adiantamento) e aparece no mês de hoje.
+    /// </summary>
+    public ResumoDoMes CalcularResumoDoMes(Guid membroId, int ano, int mes, DateOnly? hoje = null)
+    {
+        var hojeData = hoje ?? DateOnly.FromDateTime(DateTime.Today);
+        var horas = ValoresDasHoras(membroId, hoje);
+        double TotalNoMes(int a, int m, DateTime? desde = null) =>
+            horas.Where(v => v.Inicio.Year == a && v.Inicio.Month == m && (desde is null || v.Inicio >= desde))
+                 .Sum(v => v.Valor);
+
+        var desde = ObterUltimoPagamento(membroId);
+        var primeiro = desde is { } d0 ? new DateOnly(d0.Year, d0.Month, 1) : PrimeiroMesDoSalario(hojeData);
+        var alvo = new DateOnly(ano, mes, 1);
+
+        // Antes do mês do último pagamento completo: tudo já foi pago.
+        if (alvo < primeiro)
+        {
+            var t = TotalNoMes(ano, mes);
+            return new ResumoDoMes(t, t, 0);
+        }
+
+        var diaDoPagamento = desde is { } d1 ? DateOnly.FromDateTime(d1) : DateOnly.MinValue;
+        var sobra = SomarPagoA(membroId, d => DateOnly.FromDateTime(d) > diaDoPagamento);
+
+        var ultimoMes = new DateOnly(hojeData.Year, hojeData.Month, 1);
+        var pago = 0.0;
+        var total = 0.0;
+        for (var m = primeiro; m <= alvo; m = m.AddMonths(1))
+        {
+            total = TotalNoMes(m.Year, m.Month);
+            var emAberto = TotalNoMes(m.Year, m.Month, desde);
+            var quitado = total - emAberto;                // horas de antes do último pagamento completo
+            var abatido = Math.Min(emAberto, sobra);
+            sobra -= abatido;
+            pago = quitado + abatido;
+        }
+
+        var pagoAMais = alvo >= ultimoMes && sobra > 0.004 ? sobra : 0;
+        return new ResumoDoMes(total, pago, pagoAMais);
     }
 
     /// <summary>
@@ -310,7 +369,11 @@ public sealed partial class Repositorio
     /// É pela data em que o dinheiro SAIU: o salário de outubro pago em 5 de novembro conta em novembro, e é por isso que
     /// o "a pagar" de um mês pode ficar zerado ou negativo (pago a mais do que o mês rendeu).
     /// </summary>
-    public double ObterPagoNoMes(Guid membroId, int ano, int mes)
+    public double ObterPagoNoMes(Guid membroId, int ano, int mes) =>
+        SomarPagoA(membroId, d => d.Year == ano && d.Month == mes);
+
+    /// <summary>As saídas realizadas em nome da pessoa cuja data passa no filtro (ver <see cref="ObterPagoNoMes"/>).</summary>
+    private double SomarPagoA(Guid membroId, Func<DateTime, bool> naData)
     {
         var todos = ListarMembros(incluirInativos: true);
         if (todos.FirstOrDefault(m => m.Id == membroId) is not { } membro) return 0;
@@ -318,7 +381,7 @@ public sealed partial class Repositorio
 
         return ListarLancamentos()
             .Where(l => l.Tipo == TipoLancamento.Saida && !l.Previsto
-                        && l.DataTransacao is { } d && d.Year == ano && d.Month == mes
+                        && l.DataTransacao is { } d && naData(d)
                         && NomesDePessoa.EhDa(l.NomeContraparte, membro.Nome, nomes))
             .Sum(l => l.Valor);
     }
